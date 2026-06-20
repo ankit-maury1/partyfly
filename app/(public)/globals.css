@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════
+   PARTYFLY — Design System
+   Light & Dark Theme via [data-theme] attribute
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Light Theme (default) ─────────────────────────────── */
+:root,
+[data-theme="light"] {
+  --pf-bg:            #faf9fb;
+  --pf-bg-alt:        #f3f1f6;
+  --pf-surface:       #ffffff;
+  --pf-surface-hover: #f5f3f7;
+  --pf-border:        rgba(0, 0, 0, 0.08);
+  --pf-border-hover:  rgba(0, 0, 0, 0.14);
+
+  --pf-text:          #1a1a2e;
+  --pf-text-secondary:#5a5a72;
+  --pf-text-muted:    #8e8ea0;
+  --pf-text-inverse:  #ffffff;
+
+  --pf-accent:        #d946ef;
+  --pf-accent-hover:  #c026d3;
+  --pf-accent-soft:   rgba(217, 70, 239, 0.10);
+  --pf-accent-glow:   rgba(217, 70, 239, 0.25);
+
+  --pf-gradient-start:#d946ef;
+  --pf-gradient-mid:  #ec4899;
+  --pf-gradient-end:  #f97316;
+
+  --pf-header-bg:     rgba(255, 255, 255, 0.72);
+  --pf-header-border: rgba(0, 0, 0, 0.06);
+
+  --pf-card-shadow:   0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  --pf-card-shadow-hover: 0 4px 12px rgba(0,0,0,0.10), 0 8px 32px rgba(0,0,0,0.06);
+
+  --pf-skeleton-base: #e8e5ec;
+  --pf-skeleton-shine:#f5f3f7;
+
+  --pf-success:       #10b981;
+  --pf-warning:       #f59e0b;
+  --pf-danger:        #ef4444;
+
+  --pf-footer-bg:     #1a1a2e;
+  --pf-footer-text:   #c4c4d4;
+  --pf-footer-muted:  #6b6b82;
+
+  color-scheme: light;
+}
+
+/* ── Dark Theme ────────────────────────────────────────── */
+[data-theme="dark"] {
+  --pf-bg:            #07070b;
+  --pf-bg-alt:        #0e0e16;
+  --pf-surface:       rgba(255, 255, 255, 0.03);
+  --pf-surface-hover: rgba(255, 255, 255, 0.06);
+  --pf-border:        rgba(255, 255, 255, 0.06);
+  --pf-border-hover:  rgba(255, 255, 255, 0.12);
+
+  --pf-text:          #ededed;
+  --pf-text-secondary:#a0a0b4;
+  --pf-text-muted:    rgba(255, 255, 255, 0.40);
+  --pf-text-inverse:  #07070b;
+
+  --pf-accent:        #d946ef;
+  --pf-accent-hover:  #e879f9;
+  --pf-accent-soft:   rgba(217, 70, 239, 0.12);
+  --pf-accent-glow:   rgba(217, 70, 239, 0.30);
+
+  --pf-header-bg:     rgba(7, 7, 11, 0.72);
+  --pf-header-border: rgba(255, 255, 255, 0.06);
+
+  --pf-card-shadow:   0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+  --pf-card-shadow-hover: 0 4px 12px rgba(0,0,0,0.4), 0 8px 32px rgba(0,0,0,0.3);
+
+  --pf-skeleton-base: rgba(255, 255, 255, 0.05);
+  --pf-skeleton-shine:rgba(255, 255, 255, 0.10);
+
+  --pf-footer-bg:     #0a0a12;
+  --pf-footer-text:   rgba(255, 255, 255, 0.55);
+  --pf-footer-muted:  rgba(255, 255, 255, 0.30);
+
+  color-scheme: dark;
+}
+
+/* ── Tailwind theme inline ─────────────────────────────── */
+@theme inline {
+  --color-background: var(--pf-bg);
+  --color-foreground: var(--pf-text);
+  --font-sans: var(--font-inter);
+}
+
+/* ── Base Styles ───────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, box-shadow;
+  transition-duration: 0.3s;
+  transition-timing-function: ease;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--pf-bg);
+  color: var(--pf-text);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Skeleton Shimmer Animation ────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0;  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--pf-skeleton-base) 25%,
+    var(--pf-skeleton-shine) 50%,
+    var(--pf-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.skeleton-text {
+  height: 14px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+}
+
+.skeleton-title {
+  height: 24px;
+  margin-bottom: 12px;
+  width: 60%;
+  border-radius: 6px;
+}
+
+.skeleton-avatar {
+  border-radius: 50%;
+}
+
+/* ── Pulse Animation (WhatsApp FAB) ────────────────────── */
+@keyframes pulse-ring {
+  0%   { transform: scale(0.9); opacity: 0.6; }
+  70%  { transform: scale(1.3); opacity: 0; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+
+/* ── Fade-in Animation ─────────────────────────────────── */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.6s ease-out forwards;
+}
+
+/* Staggered children animation */
+.stagger-children > * {
+  opacity: 0;
+  animation: fade-in-up 0.5s ease-out forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.1s;  }
+.stagger-children > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.2s;  }
+.stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.3s;  }
+.stagger-children > *:nth-child(7) { animation-delay: 0.35s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.4s;  }
+
+/* ── Slide-in from right (hamburger menu) ──────────────── */
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0);    }
+}
+
+@keyframes slide-out-right {
+  from { transform: translateX(0);    }
+  to   { transform: translateX(100%); }
+}
+
+/* ── Custom Scrollbar ──────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--pf-text-muted);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pf-text-secondary);
+}
+
+/* Hide scrollbar on horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ── Focus styles ──────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── Selection ─────────────────────────────────────────── */
+::selection {
+  background: var(--pf-accent-soft);
+  color: var(--pf-text);
+}
