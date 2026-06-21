@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { siteConfig, getWhatsAppUrl, getPhoneUrl } from "@/config/site-config";
 
 interface HamburgerMenuProps {
   isOpen: boolean;
@@ -125,7 +126,7 @@ export default function HamburgerMenu({
           </p>
 
           <a
-            href="tel:+919876543210"
+            href={getPhoneUrl()}
             className="flex items-center gap-3 text-sm text-[var(--pf-text-secondary)]
                        transition-colors duration-300 hover:text-[var(--pf-text)]"
           >
@@ -142,7 +143,7 @@ export default function HamburgerMenu({
                 d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
               />
             </svg>
-            +91 98765 43210
+            {siteConfig.contact.whatsapp.displayNumber}
           </a>
 
           <a
@@ -170,7 +171,7 @@ export default function HamburgerMenu({
         {/* WhatsApp CTA */}
         <div className="absolute bottom-8 left-5 right-5">
           <a
-            href="https://wa.me/919876543210?text=Hi!%20I%20want%20to%20book%20a%20decoration."
+            href={getWhatsAppUrl()}
             target="_blank"
             rel="noopener noreferrer"
             className="flex w-full items-center justify-center gap-2.5

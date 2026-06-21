@@ -1,7 +1,9 @@
+import { getWhatsAppUrl } from "@/config/site-config";
+
 export default function WhatsAppFAB() {
   return (
     <a
-      href="https://wa.me/919876543210?text=Hi!%20I%20want%20to%20book%20a%20decoration."
+      href={getWhatsAppUrl()}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"

@@ -1,0 +1,146 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { getWhatsAppUrlSimple } from "@/config/site-config";
+
+interface HeroData {
+  badge: string;
+  heading: string;
+  headingHighlight: string;
+  description: string;
+  primaryCta: { label: string; href: string };
+  secondaryCta: { label: string; href: string };
+}
+
+interface HeroImage {
+  url: string;
+  title: string;
+}
+
+export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, heroImages: HeroImage[] }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+
+  // Append the first image to the end to create a seamless infinite loop.
+  const extendedImages = [...heroImages, heroImages[0]];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setIsTransitioning(true);
+      setCurrentIndex((prev) => prev + 1);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [heroImages.length]);
+
+  // When we reach the cloned slide, wait for the animation to finish, then jump back to the start instantly.
+  useEffect(() => {
+    if (currentIndex === heroImages.length) {
+      const jumpTimer = setTimeout(() => {
+        // Disable transition to jump instantly
+        setIsTransitioning(false);
+        setCurrentIndex(0);
+
+        // Re-enable transition right after the DOM has updated
+        setTimeout(() => {
+          setIsTransitioning(true);
+        }, 50);
+      }, 1000); // 1000ms matches the slide transition duration
+
+      return () => clearTimeout(jumpTimer);
+    }
+  }, [currentIndex, heroImages.length]);
+
+  const handleDotClick = (i: number) => {
+    setIsTransitioning(true);
+    setCurrentIndex(i);
+  };
+
+  // Determine the visually active index for the zoom effect
+  const activeImageIndex = currentIndex % heroImages.length;
+
+  return (
+    <section id="hero" className="relative h-[70vh] min-h-[420px] w-full overflow-hidden bg-[var(--pf-bg)] sm:h-[80vh] lg:h-[85vh] lg:min-h-[500px]">
+      {/* Carousel Container */}
+      <div
+        className="flex h-full w-full will-change-transform"
+        style={{
+          transform: `translateX(-${currentIndex * 100}%)`,
+          transition: isTransitioning ? "transform 1s cubic-bezier(0.645, 0.045, 0.355, 1)" : "none"
+        }}
+      >
+        {extendedImages.map((img, index) => {
+          // Both the original active slide and its clone (when visible) should animate
+          const isActive = index === activeImageIndex || (index === heroImages.length && activeImageIndex === 0 && currentIndex === heroImages.length);
+
+          return (
+            <div key={index} className="relative h-full w-full flex-none overflow-hidden">
+              <Image
+                src={img.url}
+                alt={img.title}
+                fill
+                priority={index === 3}
+                className={`object-cover transition-transform duration-[6000ms] ease-out will-change-transform ${isActive ? "scale-110" : "scale-100"
+                  }`}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Hero Overlay Content */}
+      {/* <div className="pointer-events-none absolute inset-0 flex flex-col justify-end px-4 pb-20 sm:px-8 lg:px-16 lg:pb-24">
+        <div className="pointer-events-auto max-w-4xl animate-fade-in-up">
+          <span className="mb-3 inline-block rounded-full bg-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-md sm:mb-4 sm:px-4 sm:py-1.5 sm:text-xs">
+            {hero.badge}
+          </span>
+          <h1 className="mb-4 text-3xl font-extrabold leading-tight text-white sm:mb-6 sm:text-4xl lg:text-6xl xl:text-7xl">
+            {hero.heading}{" "}
+            <span className="bg-gradient-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
+              {hero.headingHighlight}
+            </span>
+          </h1>
+          <p className="mb-6 max-w-2xl text-sm leading-relaxed text-white/80 sm:mb-10 sm:text-base lg:text-lg">
+            {hero.description}
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
+            <Link
+              href={hero.primaryCta.href}
+              id="hero-cta-primary"
+              className="flex min-h-[48px] items-center justify-center rounded-xl bg-gradient-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]
+                         px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[var(--pf-accent-glow)]
+                         transition-all duration-300 hover:scale-105 hover:shadow-xl active:scale-95 sm:px-8 sm:py-4"
+            >
+              {hero.primaryCta.label}
+            </Link>
+            <a
+              href={getWhatsAppUrlSimple()}
+              target="_blank"
+              rel="noopener noreferrer"
+              id="hero-cta-whatsapp"
+              className="flex min-h-[48px] items-center justify-center rounded-xl border border-white/20 bg-white/10
+                         px-6 py-3.5 text-sm font-bold text-white backdrop-blur-md
+                         transition-all duration-300 hover:bg-white/20 active:scale-95 sm:px-8 sm:py-4"
+            >
+              {hero.secondaryCta.label}
+            </a>
+          </div>
+        </div>
+      </div> */}
+
+      {/* Scroll indicator dots */}
+      <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-2 z-10 pointer-events-auto">
+        {heroImages.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => handleDotClick(i)}
+            aria-label={`Go to slide ${i + 1}`}
+            className={`h-1.5 rounded-full transition-all duration-300 ${i === (currentIndex % heroImages.length) ? "w-6 bg-white" : "w-1.5 bg-white/40 hover:bg-white/60"}`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}

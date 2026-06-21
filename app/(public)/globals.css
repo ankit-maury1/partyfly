@@ -42,6 +42,8 @@
   --pf-warning:       #f59e0b;
   --pf-danger:        #ef4444;
 
+  --pf-star-rating:   #f59e0b;
+
   --pf-footer-bg:     #1a1a2e;
   --pf-footer-text:   #c4c4d4;
   --pf-footer-muted:  #6b6b82;
@@ -81,13 +83,36 @@
   --pf-footer-text:   rgba(255, 255, 255, 0.55);
   --pf-footer-muted:  rgba(255, 255, 255, 0.30);
 
+  --pf-star-rating:   #f59e0b;
+
   color-scheme: dark;
 }
+
+/* ── Tailwind custom variants ────────────────────────────── */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ── Tailwind theme inline ─────────────────────────────── */
 @theme inline {
   --color-background: var(--pf-bg);
   --color-foreground: var(--pf-text);
+
+  --color-pf-bg: var(--pf-bg);
+  --color-pf-bg-alt: var(--pf-bg-alt);
+  --color-pf-surface: var(--pf-surface);
+  --color-pf-surface-hover: var(--pf-surface-hover);
+  --color-pf-border: var(--pf-border);
+  --color-pf-border-hover: var(--pf-border-hover);
+
+  --color-pf-text: var(--pf-text);
+  --color-pf-text-secondary: var(--pf-text-secondary);
+  --color-pf-text-muted: var(--pf-text-muted);
+  --color-pf-text-inverse: var(--pf-text-inverse);
+
+  --color-pf-accent: var(--pf-accent);
+  --color-pf-accent-hover: var(--pf-accent-hover);
+  --color-pf-accent-soft: var(--pf-accent-soft);
+  --color-pf-accent-glow: var(--pf-accent-glow);
+
   --font-sans: var(--font-inter);
 }
 

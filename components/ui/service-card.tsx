@@ -16,19 +16,19 @@ function getDiscountPercent(actual: number, discounted: number): number {
 
 // Rotating accent colours per category
 const categoryColors: Record<string, { bg: string; text: string; glow: string }> = {
-    Birthday: { bg: "bg-pink-500/15", text: "text-pink-400", glow: "shadow-pink-500/20" },
-    Anniversary: { bg: "bg-rose-500/15", text: "text-rose-400", glow: "shadow-rose-500/20" },
-    "Kids Party": { bg: "bg-amber-500/15", text: "text-amber-400", glow: "shadow-amber-500/20" },
-    Engagement: { bg: "bg-violet-500/15", text: "text-violet-400", glow: "shadow-violet-500/20" },
-    "Baby Shower": { bg: "bg-sky-500/15", text: "text-sky-400", glow: "shadow-sky-500/20" },
-    Wedding: { bg: "bg-emerald-500/15", text: "text-emerald-400", glow: "shadow-emerald-500/20" },
+    Birthday: { bg: "bg-pink-500/15", text: "text-pink-600 dark:text-pink-400", glow: "shadow-pink-500/20" },
+    Anniversary: { bg: "bg-rose-500/15", text: "text-rose-600 dark:text-rose-400", glow: "shadow-rose-500/20" },
+    "Kids Party": { bg: "bg-amber-500/15", text: "text-amber-600 dark:text-amber-400", glow: "shadow-amber-500/20" },
+    Engagement: { bg: "bg-violet-500/15", text: "text-violet-600 dark:text-violet-400", glow: "shadow-violet-500/20" },
+    "Baby Shower": { bg: "bg-sky-500/15", text: "text-sky-600 dark:text-sky-400", glow: "shadow-sky-500/20" },
+    Wedding: { bg: "bg-emerald-500/15", text: "text-emerald-600 dark:text-emerald-400", glow: "shadow-emerald-500/20" },
 };
 
 export default function ServiceCard({ service }: { service: ServiceData }) {
     const discount = getDiscountPercent(service.priceActual, service.priceDiscounted);
     const colors = categoryColors[service.category] ?? {
         bg: "bg-fuchsia-500/15",
-        text: "text-fuchsia-400",
+        text: "text-fuchsia-600 dark:text-fuchsia-400",
         glow: "shadow-fuchsia-500/20",
     };
 
@@ -37,12 +37,12 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
             href={`/services/${service.slug}`}
             id={`service-card-${service.slug}`}
             className="group relative flex flex-col overflow-hidden rounded-2xl
-                       border border-white/[0.06] bg-white/[0.03]
-                       backdrop-blur-xl shadow-lg shadow-black/20
+                       border border-pf-border bg-pf-surface
+                       backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/20
                        transition-all duration-500 ease-out
                        active:scale-[0.98]
-                       sm:hover:scale-[1.02] sm:hover:shadow-2xl sm:hover:shadow-black/30
-                       sm:hover:border-white/[0.12]"
+                       sm:hover:scale-[1.02] sm:hover:shadow-2xl sm:hover:shadow-black/10 dark:sm:hover:shadow-black/30
+                       sm:hover:border-pf-border-hover"
         >
             {/* ── Image ──────────────────────────────────────── */}
             <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]">
@@ -103,15 +103,15 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
             <div className="flex flex-1 flex-col gap-2.5 p-4 sm:gap-3 sm:p-5">
                 {/* Title */}
                 <h3
-                    className="text-base font-bold leading-snug text-white/90
-                               transition-colors duration-300 group-hover:text-white
+                    className="text-base font-bold leading-snug text-pf-text
+                               transition-colors duration-300
                                sm:text-lg"
                 >
                     {service.title}
                 </h3>
 
                 {/* Description */}
-                <p className="line-clamp-2 text-[13px] leading-relaxed text-white/45 sm:text-sm">
+                <p className="line-clamp-2 text-[13px] leading-relaxed text-pf-text-secondary sm:text-sm">
                     {service.description}
                 </p>
 
@@ -120,16 +120,16 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
                     {service.features.slice(0, 3).map((f) => (
                         <li
                             key={f}
-                            className="rounded-md bg-white/[0.05] px-2 py-0.5
-                                       text-[10px] text-white/40 sm:text-[11px]"
+                            className="rounded-md bg-pf-surface-hover px-2 py-0.5
+                                       text-[10px] text-pf-text-muted sm:text-[11px]"
                         >
                             {f}
                         </li>
                     ))}
                     {service.features.length > 3 && (
                         <li
-                            className="rounded-md bg-white/[0.05] px-2 py-0.5
-                                       text-[10px] text-white/40 sm:text-[11px]"
+                            className="rounded-md bg-pf-surface-hover px-2 py-0.5
+                                       text-[10px] text-pf-text-muted sm:text-[11px]"
                         >
                             +{service.features.length - 3} more
                         </li>
@@ -137,7 +137,7 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
                 </ul>
 
                 {/* Meta row: location + duration */}
-                <div className="mt-auto flex items-center gap-3 pt-1 text-[11px] text-white/35 sm:gap-4 sm:text-xs">
+                <div className="mt-auto flex items-center gap-3 pt-1 text-[11px] text-pf-text-muted sm:gap-4 sm:text-xs">
                     <span className="flex items-center gap-1">
                         <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
@@ -156,14 +156,14 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
 
             {/* ── Footer / Price ──────────────────────────────── */}
             <div
-                className="flex items-center justify-between border-t border-white/[0.06]
+                className="flex items-center justify-between border-t border-pf-border
                            px-4 py-3.5 sm:px-5 sm:py-4"
             >
                 <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-extrabold text-white sm:text-xl">
+                    <span className="text-lg font-extrabold text-pf-text sm:text-xl">
                         {formatPrice(service.priceDiscounted)}
                     </span>
-                    <span className="text-xs text-white/30 line-through sm:text-sm">
+                    <span className="text-xs text-pf-text-muted line-through sm:text-sm">
                         {formatPrice(service.priceActual)}
                     </span>
                 </div>

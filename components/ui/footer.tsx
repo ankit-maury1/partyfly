@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { siteConfig, getWhatsAppUrlSimple, getPhoneUrl } from "@/config/site-config";
 
 const quickLinks = [
   { label: "Home", href: "/" },
@@ -95,7 +96,7 @@ export default function Footer() {
 
               {/* WhatsApp */}
               <a
-                href="https://wa.me/919876543210"
+                href={getWhatsAppUrlSimple()}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
@@ -189,7 +190,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="tel:+919876543210"
+                  href={getPhoneUrl()}
                   className="flex items-center gap-3 text-sm transition-colors duration-300 hover:text-white"
                   style={{ color: "var(--pf-footer-text)" }}
                 >
@@ -207,12 +208,12 @@ export default function Footer() {
                       d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                     />
                   </svg>
-                  +91 98765 43210
+                  {siteConfig.contact.whatsapp.displayNumber}
                 </a>
               </li>
               <li>
                 <a
-                  href="mailto:hello@partyfly.in"
+                  href={`mailto:${siteConfig.contact.email}`}
                   className="flex items-center gap-3 text-sm transition-colors duration-300 hover:text-white"
                   style={{ color: "var(--pf-footer-text)" }}
                 >

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import ThemeToggle from "./theme-toggle";
 import HamburgerMenu from "./hamburger-menu";
+import { getWhatsAppUrl } from "@/config/site-config";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -102,7 +103,7 @@ export default function Header() {
 
             {/* CTA — Desktop only */}
             <a
-              href="https://wa.me/919876543210?text=Hi!%20I%20want%20to%20book%20a%20decoration."
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               id="header-cta"

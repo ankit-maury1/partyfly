@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { services } from "@/data/services";
+import { siteConfig, getPhoneUrl } from "@/config/site-config";
 import ServiceCard from "@/components/ui/service-card";
 
 function formatPrice(price: number): string {
@@ -89,7 +90,7 @@ export default async function ServiceDetailPage({
     const whatsappMsg = encodeURIComponent(
         `Hi! I'm interested in "${service.title}" (${formatPrice(service.priceDiscounted)}). Can you share more details?`
     );
-    const whatsappUrl = `https://wa.me/919876543210?text=${whatsappMsg}`;
+    const whatsappUrl = `https://wa.me/${siteConfig.contact.whatsapp.number}?text=${whatsappMsg}`;
 
     return (
         <div className="min-h-screen bg-[var(--pf-bg)]">
@@ -338,7 +339,7 @@ export default async function ServiceDetailPage({
 
                                 {/* Secondary: Call */}
                                 <a
-                                    href="tel:+919876543210"
+                                    href={getPhoneUrl()}
                                     id="call-cta"
                                     className="flex w-full items-center justify-center gap-2.5
                                                rounded-xl border border-[var(--pf-border)]
