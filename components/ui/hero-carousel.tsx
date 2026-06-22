@@ -11,7 +11,7 @@ interface HeroData {
   headingHighlight: string;
   description: string;
   primaryCta: { label: string; href: string };
-  secondaryCta: { label: string; href: string };
+  secondaryCta: { label: string; href?: string };
 }
 
 interface HeroImage {
