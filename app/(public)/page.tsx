@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { categories, testimonials, services } from "@/data";
+import { categories, testimonials, services, kidsThemes } from "@/data";
 import { siteConfig, getWhatsAppUrl, getWhatsAppUrlSimple } from "@/config/site-config";
 import ServiceCard from "@/components/ui/service-card";
 import { ServiceCardSkeleton } from "@/components/ui/skeleton";
@@ -14,9 +14,11 @@ async function FeaturedServices() {
     .slice(0, siteConfig.featuredSection.maxItems);
 
   return (
-    <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
+    <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 stagger-children">
       {featured.map((service) => (
-        <ServiceCard key={service._id} service={service} />
+        <div key={service._id}>
+          <ServiceCard service={service} />
+        </div>
       ))}
     </div>
   );
@@ -35,17 +37,17 @@ function SectionHeading({
   center?: boolean;
 }) {
   return (
-    <div className={center ? "mb-12 text-center" : "mb-12"}>
+    <div className={center ? "mb-6 text-center" : "mb-6"}>
       {label && (
-        <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--pf-accent)]">
+        <p className="mb-2 text-xs font-bold uppercase tracking-widest text-pf-accent">
           {label}
         </p>
       )}
-      <h2 className="mb-4 text-2xl font-extrabold text-[var(--pf-text)] sm:text-3xl lg:text-4xl">
+      <h2 className="mb-3 text-2xl font-extrabold text-(--pf-text) sm:text-3xl lg:text-4xl">
         {heading}
       </h2>
       {subtitle && (
-        <p className="mx-auto max-w-2xl text-sm text-[var(--pf-text-secondary)] sm:text-base">
+        <p className="mx-auto max-w-2xl text-sm text-pf-text-secondary sm:text-base">
           {subtitle}
         </p>
       )}
@@ -86,7 +88,12 @@ function ArrowRightIcon() {
 export default function Home() {
   const { hero, categoriesSection, featuredSection, howItWorks, stats, testimonialsSection, ctaBanner } = siteConfig;
   const heroImages = services.slice(0, 5).map((s) => ({ url: s.imageUrl, title: s.title }));
-
+  <Image
+    src="./images/image.png" // Route of the image file
+    height={144} // Desired size with correct aspect ratio
+    width={144} // Desired size with correct aspect ratio
+    alt="Your Name"
+  />
   return (
     <main className="flex flex-col overflow-hidden">
       {/* ══════════════════════════════════════════════════
@@ -97,32 +104,73 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           CATEGORIES GRID
          ══════════════════════════════════════════════════ */}
-      <section id="categories" className="px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
+      <section id="categories" className="px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             heading={categoriesSection.heading}
-            subtitle={categoriesSection.subtitle}
+          // subtitle={categoriesSection.subtitle}
           />
 
-          {/* Horizontal scroll on mobile, grid on larger screens */}
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-6 lg:gap-6">
+          {/* Grid layout for all screens without scroll */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-6">
             {categories.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/services?category=${cat.slug}`}
-                className="group flex min-w-[130px] flex-none flex-col items-center gap-3 rounded-2xl border border-[var(--pf-border)]
-                           bg-[var(--pf-surface)] p-4 text-center transition-all duration-300
-                           hover:border-[var(--pf-border-hover)] hover:bg-[var(--pf-surface-hover)] hover:-translate-y-1 hover:shadow-lg
-                           active:scale-95 sm:min-w-0 sm:flex-auto sm:gap-4 sm:p-6"
-              >
-                <div className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${cat.gradient} text-xl shadow-lg sm:h-14 sm:w-14 sm:text-2xl`}>
-                  {cat.icon}
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[var(--pf-text)] sm:text-base">{cat.name}</h3>
-                  <p className="mt-0.5 text-[10px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">{cat.count}+ Themes</p>
-                </div>
-              </Link>
+              <div key={cat.slug} className="animate-fade-in-up">
+                <Link
+                  href={`/services?category=${cat.slug}`}
+                  className="glass-card group flex flex-col items-center gap-3 rounded-3xl p-4 text-center transition-all duration-400
+                             active:scale-95 sm:gap-4 sm:p-5 h-full"
+                >
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-300 group-hover:scale-105">
+                    {cat.imageUrl ? (
+                      <Image src={cat.imageUrl} alt={cat.name} fill sizes="(max-width: 640px) 80px, 96px" className="object-cover" />
+                    ) : (
+                      <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${cat.gradient} text-3xl sm:text-4xl`}>
+                        {cat.icon}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-(--pf-text) leading-tight sm:text-base">{cat.name}</h3>
+                    <p className="mt-0.5 text-[10px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">{cat.count}+ Themes</p>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════
+          KIDS THEMES GRID
+         ══════════════════════════════════════════════════ */}
+      <section id="kids-themes" className="px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading
+            heading="Kid's Theme Decoration"
+          />
+
+          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-4 sm:grid sm:grid-cols-3 sm:gap-6 lg:grid-cols-6 px-4 -mx-4 sm:px-0 sm:mx-0">
+            {kidsThemes.map((theme) => (
+              <div key={theme.slug} className="snap-center flex-none w-36 sm:w-auto animate-fade-in-up">
+                <Link
+                  href={`/services?category=kids-party&theme=${theme.slug}`}
+                  className="glass-card group flex flex-col items-center gap-3 rounded-3xl p-4 text-center transition-all duration-400
+                             active:scale-95 sm:gap-4 sm:p-5 h-full"
+                >
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-300 group-hover:scale-105">
+                    {theme.imageUrl ? (
+                      <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 80px, 96px" className="object-cover" />
+                    ) : (
+                      <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${theme.gradient} text-3xl sm:text-4xl`}>
+                        {theme.icon}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-(--pf-text) leading-tight sm:text-base">{theme.name}</h3>
+                  </div>
+                </Link>
+              </div>
             ))}
           </div>
         </div>
@@ -131,20 +179,20 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           FEATURED SERVICES (Suspense)
          ══════════════════════════════════════════════════ */}
-      <section id="featured-services" className="bg-[var(--pf-bg-alt)] px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
+      <section id="featured-services" className="bg-[var(--pf-bg-alt)] px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-10 flex flex-col items-start gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <div className="mb-6 flex flex-col items-start gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--pf-accent)]">
-                {featuredSection.label}
+              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-pf-accent">
+                {/* {featuredSection.label} */}
               </p>
-              <h2 className="text-2xl font-extrabold text-[var(--pf-text)] sm:text-3xl lg:text-4xl">
+              <h2 className="text-2xl font-extrabold text-(--pf-text) sm:text-3xl lg:text-4xl">
                 {featuredSection.heading}
               </h2>
             </div>
             <Link
               href={featuredSection.ctaHref}
-              className="group flex items-center gap-2 text-sm font-semibold text-[var(--pf-accent)] transition-colors hover:text-[var(--pf-accent-hover)]"
+              className="group flex items-center gap-2 text-sm font-semibold text-pf-accent transition-colors hover:text-[var(--pf-accent-hover)]"
             >
               {featuredSection.ctaLabel}
               <ArrowRightIcon />
@@ -152,7 +200,7 @@ export default function Home() {
           </div>
 
           <Suspense fallback={
-            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
+            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 stagger-children">
               {Array.from({ length: siteConfig.featuredSection.maxItems }).map((_, i) => (
                 <ServiceCardSkeleton key={i} />
               ))}
@@ -166,25 +214,25 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           HOW IT WORKS
          ══════════════════════════════════════════════════ */}
-      <section id="how-it-works" className="px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
+      <section id="how-it-works" className="px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             heading={howItWorks.heading}
             subtitle={howItWorks.subtitle}
           />
 
-          <div className="grid gap-10 sm:grid-cols-3 sm:gap-12 relative">
+          <div className="grid gap-8 sm:grid-cols-3 sm:gap-10 relative stagger-children">
             {/* Connecting Line (Desktop) */}
-            <div className="absolute left-1/6 right-1/6 top-10 hidden h-0.5 -translate-y-1/2 bg-[var(--pf-border)] sm:block" />
+            <div className="absolute left-1/6 right-1/6 top-10 hidden h-0.5 -translate-y-1/2 bg-pf-border sm:block" />
 
             {howItWorks.steps.map((item, i) => (
               <div key={i} className="relative z-10 flex flex-col items-center text-center">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--pf-surface)] border border-[var(--pf-border)] shadow-xl text-2xl sm:mb-6 sm:h-20 sm:w-20 sm:text-3xl">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-2xl sm:mb-6 sm:h-20 sm:w-20 sm:text-3xl glass-panel animate-float">
                   {item.icon}
                 </div>
-                <span className="mb-1.5 text-xs font-black text-[var(--pf-accent)] sm:mb-2 sm:text-sm">{item.step}</span>
-                <h3 className="mb-2 text-lg font-bold text-[var(--pf-text)] sm:mb-3 sm:text-xl">{item.title}</h3>
-                <p className="text-xs leading-relaxed text-[var(--pf-text-secondary)] sm:text-sm">{item.description}</p>
+                <span className="mb-1.5 text-xs font-black text-pf-accent sm:mb-2 sm:text-sm">{item.step}</span>
+                <h3 className="mb-2 text-lg font-bold text-(--pf-text) sm:mb-3 sm:text-xl">{item.title}</h3>
+                <p className="text-xs leading-relaxed text-pf-text-secondary sm:text-sm">{item.description}</p>
               </div>
             ))}
           </div>
@@ -194,16 +242,19 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           STATS / TRUST
          ══════════════════════════════════════════════════ */}
-      <section id="stats" className="px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
-        <div className="mx-auto max-w-6xl rounded-3xl bg-gradient-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] p-1">
-          <div className="rounded-[23px] bg-[var(--pf-surface)] px-6 py-10 backdrop-blur-3xl sm:px-12 sm:py-16">
-            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4 lg:gap-8">
+      <section id="stats" className="px-4 py-6 sm:px-8 sm:py-8 lg:px-12 relative">
+        <div className="absolute inset-0 bg-linear-to-b from-transparent via-[var(--pf-accent-soft)] to-transparent opacity-20 pointer-events-none blur-3xl"></div>
+        <div className="mx-auto max-w-6xl rounded-3xl bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] p-[1px] shadow-[0_0_40px_var(--pf-accent-glow)]">
+          <div className="rounded-[23px] glass-panel px-6 py-8 backdrop-blur-3xl sm:px-10 sm:py-12 relative overflow-hidden">
+            <div className="absolute -top-24 -right-24 w-48 h-48 bg-[var(--pf-accent)] rounded-full mix-blend-screen filter blur-[80px] opacity-40 animate-glow-pulse"></div>
+            <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[var(--pf-gradient-end)] rounded-full mix-blend-screen filter blur-[80px] opacity-40 animate-glow-pulse" style={{ animationDelay: '1s' }}></div>
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4 lg:gap-8 stagger-children relative z-10">
               {stats.map((stat, i) => (
                 <div key={i} className="text-center">
-                  <div className="mb-1.5 text-3xl font-black bg-gradient-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent sm:mb-2 sm:text-4xl lg:text-5xl">
+                  <div className="mb-1.5 text-3xl font-black bg-linear-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent sm:mb-2 sm:text-4xl lg:text-5xl">
                     {stat.value}
                   </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pf-text-secondary)] sm:text-xs lg:text-sm">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-pf-text-secondary sm:text-xs lg:text-sm">
                     {stat.label}
                   </div>
                 </div>
@@ -216,7 +267,7 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           TESTIMONIALS
          ══════════════════════════════════════════════════ */}
-      <section id="testimonials" className="bg-[var(--pf-bg-alt)] px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
+      <section id="testimonials" className="bg-[var(--pf-bg-alt)] px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             heading={testimonialsSection.heading}
@@ -224,13 +275,12 @@ export default function Home() {
           />
 
           {/* Horizontal scroll on mobile, grid on larger */}
-          <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
+          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-4 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0 lg:grid-cols-4 px-4 -mx-4 sm:px-0 sm:mx-0">
             {testimonials.map((test) => (
               <div
                 key={test.id}
-                className="flex min-w-[280px] flex-none flex-col rounded-2xl border border-[var(--pf-border)]
-                           bg-[var(--pf-surface)] p-5 shadow-sm transition-all duration-300 hover:shadow-lg
-                           sm:min-w-0 sm:flex-auto sm:p-6"
+                className="glass-card snap-center flex min-w-[280px] flex-none flex-col rounded-3xl p-6 transition-all duration-400
+                           sm:min-w-0 sm:flex-auto animate-fade-in-up"
               >
                 {/* Stars */}
                 <div className="mb-3 flex items-center gap-1 text-[var(--pf-star-rating)] sm:mb-4">
@@ -240,17 +290,17 @@ export default function Home() {
                 </div>
 
                 {/* Review */}
-                <p className="mb-4 flex-1 text-xs italic leading-relaxed text-[var(--pf-text-secondary)] sm:mb-6 sm:text-sm">
+                <p className="mb-4 flex-1 text-xs italic leading-relaxed text-pf-text-secondary sm:mb-6 sm:text-sm">
                   &ldquo;{test.review}&rdquo;
                 </p>
 
                 {/* Author */}
                 <div className="mt-auto flex items-center gap-3 border-t border-[var(--pf-border)] pt-3 sm:pt-4">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] text-[10px] font-bold text-white shadow-md sm:h-10 sm:w-10 sm:text-xs">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] text-[10px] font-bold text-white shadow-md sm:h-10 sm:w-10 sm:text-xs">
                     {test.initials}
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-[var(--pf-text)] sm:text-sm">{test.name}</h4>
+                    <h4 className="text-xs font-bold text-(--pf-text) sm:text-sm">{test.name}</h4>
                     <p className="text-[10px] text-[var(--pf-text-muted)]">{test.serviceUsed}</p>
                   </div>
                 </div>
@@ -263,13 +313,13 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           CTA BANNER
          ══════════════════════════════════════════════════ */}
-      <section id="cta-banner" className="px-4 py-16 sm:px-8 sm:py-24 lg:px-12">
-        <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-[var(--pf-text)] text-[var(--pf-text-inverse)] shadow-2xl relative">
+      <section id="cta-banner" className="px-4 py-8 sm:px-8 sm:py-12 lg:px-12 relative z-10">
+        <div className="mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] bg-[var(--pf-text)] text-[var(--pf-text-inverse)] shadow-2xl relative border border-white/10 glass-panel">
           {/* Decorative blurs */}
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-gradient-to-br from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] opacity-30 blur-3xl" />
-          <div className="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-gradient-to-tr from-[var(--pf-gradient-end)] to-[var(--pf-gradient-start)] opacity-30 blur-3xl" />
+          <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-linear-to-br from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] opacity-40 blur-3xl animate-glow-pulse" />
+          <div className="absolute -left-20 -bottom-20 h-80 w-80 rounded-full bg-linear-to-tr from-[var(--pf-gradient-end)] to-[var(--pf-gradient-start)] opacity-40 blur-3xl animate-glow-pulse" style={{ animationDelay: '1.5s' }} />
 
-          <div className="relative z-10 px-5 py-12 text-center sm:px-12 sm:py-20 lg:px-20">
+          <div className="relative z-10 px-5 py-8 text-center sm:px-10 sm:py-12 lg:px-20 animate-fade-in-up">
             <h2 className="mb-4 text-2xl font-black sm:mb-6 sm:text-3xl lg:text-4xl xl:text-5xl">
               {ctaBanner.heading}
             </h2>
@@ -281,7 +331,7 @@ export default function Home() {
               target="_blank"
               rel="noopener noreferrer"
               id="cta-banner-whatsapp"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-gradient-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-linear-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]
                          px-6 py-3.5 text-sm font-bold text-white shadow-xl transition-all duration-300 hover:scale-105
                          active:scale-95 sm:px-8 sm:py-4 sm:text-base"
             >

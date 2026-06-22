@@ -61,7 +61,7 @@ export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, her
   const activeImageIndex = currentIndex % heroImages.length;
 
   return (
-    <section id="hero" className="relative h-[70vh] min-h-[420px] w-full overflow-hidden bg-[var(--pf-bg)] sm:h-[80vh] lg:h-[85vh] lg:min-h-[500px]">
+    <section id="hero" className="relative h-[40vh] min-h-[300px] w-full overflow-hidden bg-(--pf-bg) sm:h-[50vh] lg:h-[60vh] lg:min-h-[400px]">
       {/* Carousel Container */}
       <div
         className="flex h-full w-full will-change-transform"
@@ -80,11 +80,11 @@ export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, her
                 src={img.url}
                 alt={img.title}
                 fill
-                priority={index === 3}
-                className={`object-cover transition-transform duration-[6000ms] ease-out will-change-transform ${isActive ? "scale-110" : "scale-100"
+                priority={index === 0}
+                className={`object-cover transition-transform duration-6000 ease-out will-change-transform ${isActive ? "scale-110" : "scale-100"
                   }`}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+              {/* <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-black/10" /> */}
             </div>
           );
         })}
@@ -98,7 +98,7 @@ export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, her
           </span>
           <h1 className="mb-4 text-3xl font-extrabold leading-tight text-white sm:mb-6 sm:text-4xl lg:text-6xl xl:text-7xl">
             {hero.heading}{" "}
-            <span className="bg-gradient-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
               {hero.headingHighlight}
             </span>
           </h1>
@@ -109,7 +109,7 @@ export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, her
             <Link
               href={hero.primaryCta.href}
               id="hero-cta-primary"
-              className="flex min-h-[48px] items-center justify-center rounded-xl bg-gradient-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]
+              className="flex min-h-[48px] items-center justify-center rounded-xl bg-linear-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]
                          px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[var(--pf-accent-glow)]
                          transition-all duration-300 hover:scale-105 hover:shadow-xl active:scale-95 sm:px-8 sm:py-4"
             >

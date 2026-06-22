@@ -55,7 +55,7 @@ const ServiceSchema: Schema = new Schema<IService>(
         location: {
             type: String,
             required: [false, "Location is required"],
-            default: "Jamshedpur"
+            default: "Kolkata"
         },
         duration: {
             type: String,

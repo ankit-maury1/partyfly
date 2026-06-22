@@ -165,7 +165,7 @@ export function HomePageSkeleton() {
       <HeroSkeleton />
 
       {/* Categories */}
-      <div className="px-5 py-16 sm:px-8 lg:px-12">
+      <div className="px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeaderSkeleton />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -177,7 +177,7 @@ export function HomePageSkeleton() {
       </div>
 
       {/* Featured Services */}
-      <div className="px-5 py-16 sm:px-8 lg:px-12">
+      <div className="px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeaderSkeleton />
           <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">

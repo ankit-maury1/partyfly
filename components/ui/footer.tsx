@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { siteConfig, getWhatsAppUrlSimple, getPhoneUrl } from "@/config/site-config";
 
@@ -9,14 +12,21 @@ const quickLinks = [
 ];
 
 const serviceLinks = [
-  { label: "Birthday Decorations", href: "/services" },
-  { label: "Anniversary Setups", href: "/services" },
-  { label: "Wedding Decor", href: "/services" },
-  { label: "Baby Shower", href: "/services" },
-  { label: "Engagement", href: "/services" },
+  { label: "Birthday Decorations", href: "/services/birthday" },
+  { label: "Anniversary Setups", href: "/services/anniversary" },
+  { label: "Wedding Decor", href: "/services/wedding" },
+  { label: "Baby Shower", href: "/services/baby-shower" },
+  { label: "Engagement", href: "/services/engagement" },
 ];
 
 export default function Footer() {
+  // Prevent hydration mismatch for dynamic dates
+  const [currentYear, setCurrentYear] = useState<number>(2026);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
+
   return (
     <footer
       id="contact"
@@ -40,13 +50,13 @@ export default function Footer() {
             <Link href="/" className="inline-flex items-center gap-2 text-xl font-extrabold text-white">
               <span
                 className="flex h-8 w-8 items-center justify-center rounded-lg
-                           bg-gradient-to-br from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
+                           bg-linear-to-br from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
                            text-sm font-black text-white shadow-lg"
               >
                 P
               </span>
               Party
-              <span className="bg-gradient-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
                 Fly
               </span>
             </Link>
@@ -54,7 +64,7 @@ export default function Footer() {
               className="mt-4 max-w-xs text-sm leading-relaxed"
               style={{ color: "var(--pf-footer-text)" }}
             >
-              Crafting unforgettable event experiences in Jamshedpur. From
+              Crafting unforgettable event experiences in Kolkata. From
               intimate celebrations to grand affairs, we make every moment magical.
             </p>
 
@@ -120,7 +130,7 @@ export default function Footer() {
             </h3>
             <ul className="space-y-3">
               {quickLinks.map((link) => (
-                <li key={link.href}>
+                <li key={`quick-${link.label}-${link.href}`}>
                   <Link
                     href={link.href}
                     className="text-sm transition-colors duration-300 hover:text-white"
@@ -140,7 +150,7 @@ export default function Footer() {
             </h3>
             <ul className="space-y-3">
               {serviceLinks.map((link) => (
-                <li key={link.label}>
+                <li key={`service-${link.label}`}>
                   <Link
                     href={link.href}
                     className="text-sm transition-colors duration-300 hover:text-white"
@@ -183,9 +193,9 @@ export default function Footer() {
                   className="text-sm leading-relaxed"
                   style={{ color: "var(--pf-footer-text)" }}
                 >
-                  Jamshedpur, Jharkhand
+                  Kolkata, West Bengal
                   <br />
-                  India — 831001
+                  India — 700001
                 </span>
               </li>
               <li>
@@ -231,7 +241,7 @@ export default function Footer() {
                       d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
                     />
                   </svg>
-                  hello@partyfly.in
+                  {siteConfig.contact.email}
                 </a>
               </li>
             </ul>
@@ -239,11 +249,9 @@ export default function Footer() {
         </div>
 
         {/* ── Copyright ─────────────────────────────────────── */}
-        <div
-          className="mt-12 border-t border-white/[0.06] pt-6 text-center"
-        >
+        <div className="mt-12 border-t border-white/[0.06] pt-6 text-center">
           <p className="text-xs" style={{ color: "var(--pf-footer-muted)" }}>
-            © {new Date().getFullYear()} PartyFly. All rights reserved. Made with 💜 in Jamshedpur.
+            © {currentYear} PartyFly. All rights reserved. Made with 💜 in Kolkata.
           </p>
         </div>
       </div>

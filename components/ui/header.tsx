@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import ThemeToggle from "./theme-toggle";
 import HamburgerMenu from "./hamburger-menu";
 import { getWhatsAppUrl } from "@/config/site-config";
@@ -51,16 +52,16 @@ export default function Header() {
             className="flex items-center gap-2 text-xl font-extrabold tracking-tight
                        transition-opacity duration-300 hover:opacity-80 sm:text-2xl"
           >
-            <span
-              className="flex h-8 w-8 items-center justify-center rounded-lg
-                         bg-gradient-to-br from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
-                         text-sm font-black text-white shadow-lg sm:h-9 sm:w-9"
-            >
-              P
-            </span>
+            <Image 
+              src="/logo.png" 
+              alt="PartyFly Logo" 
+              width={36} 
+              height={36} 
+              className="h-8 w-8 sm:h-9 sm:w-9 object-contain"
+            />
             <span>
               Party
-              <span className="bg-gradient-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent">
                 Fly
               </span>
             </span>
@@ -81,15 +82,15 @@ export default function Header() {
                               transition-all duration-300
                               ${
                                 isActive
-                                  ? "text-[var(--pf-accent)]"
-                                  : "text-[var(--pf-text-secondary)] hover:text-[var(--pf-text)] hover:bg-[var(--pf-surface-hover)]"
+                                  ? "text-pf-accent"
+                                  : "text-pf-text-secondary hover:text-(--pf-text) hover:bg-pf-surface-hover"
                               }`}
                 >
                   {link.label}
                   {isActive && (
                     <span
                       className="absolute bottom-0 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full
-                                 bg-gradient-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]"
+                                 bg-linear-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)]"
                     />
                   )}
                 </Link>
@@ -108,7 +109,7 @@ export default function Header() {
               rel="noopener noreferrer"
               id="header-cta"
               className="hidden items-center gap-2 rounded-full
-                         bg-gradient-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
+                         bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
                          px-5 py-2.5 text-sm font-bold text-white
                          shadow-lg shadow-[var(--pf-accent-glow)]
                          transition-all duration-300
@@ -133,7 +134,7 @@ export default function Header() {
               className="relative flex h-9 w-9 flex-col items-center justify-center gap-[5px]
                          rounded-full border border-[var(--pf-border)] bg-[var(--pf-surface)]
                          transition-all duration-300
-                         hover:border-[var(--pf-border-hover)] hover:bg-[var(--pf-surface-hover)]
+                         hover:border-[var(--pf-border-hover)] hover:bg-pf-surface-hover
                          active:scale-90 md:hidden sm:h-10 sm:w-10"
             >
               <span

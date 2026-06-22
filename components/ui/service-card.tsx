@@ -36,13 +36,9 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
         <Link
             href={`/services/${service.slug}`}
             id={`service-card-${service.slug}`}
-            className="group relative flex flex-col overflow-hidden rounded-2xl
-                       border border-pf-border bg-pf-surface
-                       backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/20
+            className="glass-card group relative flex flex-col overflow-hidden rounded-3xl
                        transition-all duration-500 ease-out
-                       active:scale-[0.98]
-                       sm:hover:scale-[1.02] sm:hover:shadow-2xl sm:hover:shadow-black/10 dark:sm:hover:shadow-black/30
-                       sm:hover:border-pf-border-hover"
+                       active:scale-[0.98]"
         >
             {/* ── Image ──────────────────────────────────────── */}
             <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]">
@@ -56,13 +52,13 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
                 />
 
                 {/* Gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent" />
 
                 {/* Featured badge */}
                 {service.isFeatured && (
                     <span
                         className="absolute top-3 left-3 flex items-center gap-1.5
-                                   rounded-full bg-gradient-to-r from-amber-500 to-orange-500
+                                   rounded-full bg-linear-to-r from-amber-500 to-orange-500
                                    px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white
                                    shadow-lg shadow-amber-500/30
                                    sm:px-3 sm:text-[11px]"
@@ -170,7 +166,7 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
 
                 <span
                     className={`inline-flex items-center gap-1 rounded-full
-                                bg-gradient-to-r from-fuchsia-600 to-pink-600
+                                bg-linear-to-r from-fuchsia-600 to-pink-600
                                 px-3 py-1.5 text-[10px] font-semibold text-white
                                 shadow-lg ${colors.glow}
                                 transition-all duration-300

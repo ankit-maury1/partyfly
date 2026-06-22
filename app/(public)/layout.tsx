@@ -12,10 +12,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "PartyFly | Premium Event Decorations in Jamshedpur",
+  title: "PartyFly | Premium Event Decorations in Kolkata",
   description:
-    "Jamshedpur's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
-  keywords: "event decoration, birthday party, Jamshedpur events, PartyFly, wedding decor, baby shower",
+    "Kolkata's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
+  keywords: "event decoration, birthday party, Kolkata events, PartyFly, wedding decor, baby shower",
+  icons: {
+    icon: "/favicon.png", 
+  },
 };
 
 export default function RootLayout({
@@ -35,7 +38,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <Header />
-          <div className="flex-1 pt-16 sm:pt-[72px]">
+          <div className="flex-1 pt-16 sm:pt-18">
             {children}
           </div>
           <Footer />

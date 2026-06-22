@@ -6,3 +6,4 @@
 export { categories, type Category } from "./categories";
 export { testimonials, type Testimonial } from "./testimonials";
 export { services, type ServiceData } from "./services";
+export { kidsThemes, type KidsTheme } from "./kids-themes";

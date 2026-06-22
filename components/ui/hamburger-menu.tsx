@@ -47,7 +47,7 @@ export default function HamburgerMenu({
         aria-modal="true"
         aria-label="Navigation menu"
         className={`fixed top-0 right-0 z-50 h-full w-[85%] max-w-sm
-                    bg-[var(--pf-bg)] border-l border-[var(--pf-border)]
+                    bg-(--pf-bg) border-l border-[var(--pf-border)]
                     shadow-2xl shadow-black/20
                     transition-transform duration-500 ease-out md:hidden
                     ${isOpen ? "translate-x-0" : "translate-x-full"}`}
@@ -60,7 +60,7 @@ export default function HamburgerMenu({
             className="flex h-9 w-9 items-center justify-center rounded-full
                        border border-[var(--pf-border)] bg-[var(--pf-surface)]
                        transition-all duration-300
-                       hover:bg-[var(--pf-surface-hover)] active:scale-90
+                       hover:bg-pf-surface-hover active:scale-90
                        sm:h-10 sm:w-10"
           >
             <svg
@@ -97,8 +97,8 @@ export default function HamburgerMenu({
                             transition-all duration-300
                             ${
                               isActive
-                                ? "bg-[var(--pf-accent-soft)] text-[var(--pf-accent)]"
-                                : "text-[var(--pf-text-secondary)] hover:bg-[var(--pf-surface-hover)] hover:text-[var(--pf-text)]"
+                                ? "bg-[var(--pf-accent-soft)] text-pf-accent"
+                                : "text-pf-text-secondary hover:bg-pf-surface-hover hover:text-(--pf-text)"
                             }`}
                 style={{
                   animationDelay: isOpen ? `${i * 60 + 100}ms` : "0ms",
@@ -117,7 +117,7 @@ export default function HamburgerMenu({
         </nav>
 
         {/* Divider */}
-        <div className="mx-5 my-6 h-px bg-[var(--pf-border)]" />
+        <div className="mx-5 my-6 h-px bg-pf-border" />
 
         {/* Contact Info */}
         <div className="px-5 space-y-4">
@@ -127,8 +127,8 @@ export default function HamburgerMenu({
 
           <a
             href={getPhoneUrl()}
-            className="flex items-center gap-3 text-sm text-[var(--pf-text-secondary)]
-                       transition-colors duration-300 hover:text-[var(--pf-text)]"
+            className="flex items-center gap-3 text-sm text-pf-text-secondary
+                       transition-colors duration-300 hover:text-(--pf-text)"
           >
             <svg
               className="h-4 w-4"
@@ -148,8 +148,8 @@ export default function HamburgerMenu({
 
           <a
             href="mailto:hello@partyfly.in"
-            className="flex items-center gap-3 text-sm text-[var(--pf-text-secondary)]
-                       transition-colors duration-300 hover:text-[var(--pf-text)]"
+            className="flex items-center gap-3 text-sm text-pf-text-secondary
+                       transition-colors duration-300 hover:text-(--pf-text)"
           >
             <svg
               className="h-4 w-4"
@@ -175,7 +175,7 @@ export default function HamburgerMenu({
             target="_blank"
             rel="noopener noreferrer"
             className="flex w-full items-center justify-center gap-2.5
-                       rounded-xl bg-gradient-to-r
+                       rounded-xl bg-linear-to-r
                        from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
                        px-6 py-4 text-sm font-bold text-white
                        shadow-lg shadow-[var(--pf-accent-glow)]

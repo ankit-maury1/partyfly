@@ -14,7 +14,7 @@ export default function ThemeToggle() {
       className="relative flex h-9 w-9 items-center justify-center rounded-full
                  border border-[var(--pf-border)] bg-[var(--pf-surface)]
                  transition-all duration-300
-                 hover:border-[var(--pf-border-hover)] hover:bg-[var(--pf-surface-hover)]
+                 hover:border-[var(--pf-border-hover)] hover:bg-pf-surface-hover
                  hover:shadow-lg active:scale-90
                  sm:h-10 sm:w-10"
     >

@@ -109,8 +109,8 @@ export default async function ServiceDetailPage({
                         className="object-cover"
                     />
                     {/* Gradient overlays */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--pf-bg)] via-[var(--pf-bg)]/60 to-transparent" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[var(--pf-bg)]/40 to-transparent" />
+                    {/* <div className="absolute inset-0 bg-linear-to-t from-[var(--pf-bg)] via-[var(--pf-bg)]/60 to-transparent" /> */}
+                    <div className="absolute inset-0 bg-linear-to-r from-[var(--pf-bg)]/40 to-transparent" />
                 </div>
 
                 {/* Back button — floating top-left */}
@@ -188,17 +188,17 @@ export default async function ServiceDetailPage({
                     <div className="space-y-10">
                         {/* Description */}
                         <section id="service-description">
-                            <h2 className="mb-4 text-lg font-bold text-[var(--pf-text)] sm:text-xl">
+                            <h2 className="mb-4 text-lg font-bold text-(--pf-text) sm:text-xl">
                                 About This Service
                             </h2>
-                            <p className="text-base leading-relaxed text-[var(--pf-text-secondary)] sm:text-lg sm:leading-8">
+                            <p className="text-base leading-relaxed text-pf-text-secondary sm:text-lg sm:leading-8">
                                 {service.description}
                             </p>
                         </section>
 
                         {/* ── Features Grid ─────────────────── */}
                         <section id="service-features">
-                            <h2 className="mb-5 text-lg font-bold text-[var(--pf-text)] sm:text-xl">
+                            <h2 className="mb-5 text-lg font-bold text-(--pf-text) sm:text-xl">
                                 What&apos;s Included
                             </h2>
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -214,12 +214,12 @@ export default async function ServiceDetailPage({
                                         {/* Numbered circle */}
                                         <span
                                             className={`flex h-8 w-8 shrink-0 items-center justify-center
-                                                        rounded-lg bg-gradient-to-br ${accent.gradient}
+                                                        rounded-lg bg-linear-to-br ${accent.gradient}
                                                         text-xs font-bold text-white shadow-lg`}
                                         >
                                             {i + 1}
                                         </span>
-                                        <span className="text-sm font-medium text-[var(--pf-text)] leading-relaxed pt-1 sm:text-base">
+                                        <span className="text-sm font-medium text-(--pf-text) leading-relaxed pt-1 sm:text-base">
                                             {feature}
                                         </span>
                                     </div>
@@ -242,7 +242,7 @@ export default async function ServiceDetailPage({
                                                py-5 px-3 text-center"
                                 >
                                     <span className="text-2xl">{item.icon}</span>
-                                    <span className="text-xs font-medium text-[var(--pf-text-secondary)]">
+                                    <span className="text-xs font-medium text-pf-text-secondary">
                                         {item.label}
                                     </span>
                                 </div>
@@ -263,14 +263,14 @@ export default async function ServiceDetailPage({
                                 {/* Decorative glow */}
                                 <div
                                     className={`absolute -top-20 -right-20 h-40 w-40 rounded-full
-                                                bg-gradient-to-br ${accent.gradient} opacity-20 blur-3xl`}
+                                                bg-linear-to-br ${accent.gradient} opacity-20 blur-3xl`}
                                 />
                                 <div className="relative">
-                                    <p className="mb-1 text-xs font-medium uppercase tracking-widest text-[var(--pf-text-secondary)]">
+                                    <p className="mb-1 text-xs font-medium uppercase tracking-widest text-pf-text-secondary">
                                         Starting at
                                     </p>
                                     <div className="flex items-baseline gap-3">
-                                        <span className="text-4xl font-extrabold text-[var(--pf-text)] sm:text-5xl">
+                                        <span className="text-4xl font-extrabold text-(--pf-text) sm:text-5xl">
                                             {formatPrice(service.priceDiscounted)}
                                         </span>
                                     </div>
@@ -288,32 +288,32 @@ export default async function ServiceDetailPage({
                             </div>
 
                             {/* Divider */}
-                            <div className="h-px bg-gradient-to-r from-transparent via-[var(--pf-border)] to-transparent" />
+                            <div className="h-px bg-linear-to-r from-transparent via-[var(--pf-border)] to-transparent" />
 
                             {/* Quick info */}
                             <div className="space-y-3 px-6 py-5">
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-[var(--pf-text-secondary)]">Duration</span>
-                                    <span className="font-medium text-[var(--pf-text)]">{service.duration}</span>
+                                    <span className="text-pf-text-secondary">Duration</span>
+                                    <span className="font-medium text-(--pf-text)">{service.duration}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-[var(--pf-text-secondary)]">Location</span>
-                                    <span className="font-medium text-[var(--pf-text)]">{service.location}</span>
+                                    <span className="text-pf-text-secondary">Location</span>
+                                    <span className="font-medium text-(--pf-text)">{service.location}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-[var(--pf-text-secondary)]">Includes</span>
-                                    <span className="font-medium text-[var(--pf-text)]">
+                                    <span className="text-pf-text-secondary">Includes</span>
+                                    <span className="font-medium text-(--pf-text)">
                                         {service.features.length} items
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-[var(--pf-text-secondary)]">Setup</span>
-                                    <span className="font-medium text-[var(--pf-text)]">Professional Team</span>
+                                    <span className="text-pf-text-secondary">Setup</span>
+                                    <span className="font-medium text-(--pf-text)">Professional Team</span>
                                 </div>
                             </div>
 
                             {/* Divider */}
-                            <div className="h-px bg-gradient-to-r from-transparent via-[var(--pf-border)] to-transparent" />
+                            <div className="h-px bg-linear-to-r from-transparent via-[var(--pf-border)] to-transparent" />
 
                             {/* CTA buttons */}
                             <div className="space-y-3 px-6 py-6">
@@ -324,7 +324,7 @@ export default async function ServiceDetailPage({
                                     rel="noopener noreferrer"
                                     id="whatsapp-cta"
                                     className={`flex w-full items-center justify-center gap-2.5
-                                                rounded-xl bg-gradient-to-r ${accent.gradient}
+                                                rounded-xl bg-linear-to-r ${accent.gradient}
                                                 px-6 py-4 text-sm font-bold text-white
                                                 shadow-lg shadow-black/20
                                                 transition-all duration-300
@@ -344,9 +344,9 @@ export default async function ServiceDetailPage({
                                     className="flex w-full items-center justify-center gap-2.5
                                                rounded-xl border border-[var(--pf-border)]
                                                bg-[var(--pf-surface)] px-6 py-4
-                                               text-sm font-semibold text-[var(--pf-text)]
+                                               text-sm font-semibold text-(--pf-text)
                                                transition-all duration-300
-                                               hover:bg-[var(--pf-surface-hover)] hover:text-[var(--pf-text)]
+                                               hover:bg-pf-surface-hover hover:text-(--pf-text)
                                                active:scale-[0.98]"
                                 >
                                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -358,7 +358,7 @@ export default async function ServiceDetailPage({
 
                             {/* Guarantee strip */}
                             <div className="bg-[var(--pf-surface)] px-6 py-3.5 text-center">
-                                <p className="text-xs text-[var(--pf-text-secondary)]">
+                                <p className="text-xs text-pf-text-secondary">
                                     ✨ Free consultation • No hidden charges • 100% refundable deposit
                                 </p>
                             </div>
@@ -377,9 +377,9 @@ export default async function ServiceDetailPage({
                             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-fuchsia-400/70 mb-2">
                                 You May Also Like
                             </p>
-                            <h2 className="text-2xl font-extrabold text-[var(--pf-text)] sm:text-3xl">
+                            <h2 className="text-2xl font-extrabold text-(--pf-text) sm:text-3xl">
                                 More{" "}
-                                <span className="bg-gradient-to-r from-fuchsia-500 via-pink-500 to-orange-400 bg-clip-text text-transparent">
+                                <span className="bg-linear-to-r from-fuchsia-500 via-pink-500 to-orange-400 bg-clip-text text-transparent">
                                     Services
                                 </span>
                             </h2>

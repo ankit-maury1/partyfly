@@ -7,7 +7,7 @@
 export const siteConfig = {
   // ── Brand ────────────────────────────────────────────
   brand: {
-    name: "PartyFly",
+    name: "Party Fly Kolkata Balloon Decoration & Photography",
     namePart1: "Party",
     namePart2: "Fly",
     logoLetter: "P",
@@ -35,11 +35,11 @@ export const siteConfig = {
 
   // ── SEO Defaults ─────────────────────────────────────
   seo: {
-    title: "PartyFly | Premium Event Decorations in Jamshedpur",
+    title: "PartyFly | Premium Event Decorations in Kolkata",
     description:
-      "Jamshedpur's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
+      "Kolkata's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
     keywords:
-      "event decoration, birthday party, Jamshedpur events, PartyFly, wedding decor, baby shower",
+      "event decoration, birthday party, Kolkata events, PartyFly, wedding decor, baby shower",
   },
 
   // ── Navigation ───────────────────────────────────────
