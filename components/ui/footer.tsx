@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { siteConfig, getWhatsAppUrlSimple, getPhoneUrl } from "@/config/site-config";
+import { getWhatsAppUrlSimple, getPhoneUrl } from "@/config/site-config";
 
 const quickLinks = [
   { label: "Home", href: "/" },
@@ -19,7 +19,7 @@ const serviceLinks = [
   { label: "Engagement", href: "/services/engagement" },
 ];
 
-export default function Footer() {
+export default function Footer({ config }: { config: any }) {
   // Prevent hydration mismatch for dynamic dates
   const [currentYear, setCurrentYear] = useState<number>(2026);
 
@@ -106,7 +106,7 @@ export default function Footer() {
 
               {/* WhatsApp */}
               <a
-                href={getWhatsAppUrlSimple()}
+                href={getWhatsAppUrlSimple(config)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
@@ -200,7 +200,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={getPhoneUrl()}
+                  href={getPhoneUrl(config)}
                   className="flex items-center gap-3 text-sm transition-colors duration-300 hover:text-white"
                   style={{ color: "var(--pf-footer-text)" }}
                 >
@@ -218,12 +218,12 @@ export default function Footer() {
                       d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                     />
                   </svg>
-                  {siteConfig.contact.whatsapp.displayNumber}
+                  {config?.contact?.whatsapp?.displayNumber}
                 </a>
               </li>
               <li>
                 <a
-                  href={`mailto:${siteConfig.contact.email}`}
+                  href={`mailto:${config?.contact?.email}`}
                   className="flex items-center gap-3 text-sm transition-colors duration-300 hover:text-white"
                   style={{ color: "var(--pf-footer-text)" }}
                 >
@@ -241,7 +241,7 @@ export default function Footer() {
                       d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
                     />
                   </svg>
-                  {siteConfig.contact.email}
+                  {config?.contact?.email}
                 </a>
               </li>
             </ul>

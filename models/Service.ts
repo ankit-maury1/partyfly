@@ -14,6 +14,8 @@ export interface IService extends Document {
     features: string[];
     isActive: boolean;
     isFeatured: boolean;
+    theme: string;
+    pageViews: number;
     createdBy: string;
     updatedBy: string | null;
     createdAt: Date;
@@ -84,6 +86,15 @@ const ServiceSchema: Schema = new Schema<IService>(
         updatedBy: {
             type: String,
             default: null
+        },
+        theme: {
+            type: String,
+            default: "",
+            index: true
+        },
+        pageViews: {
+            type: Number,
+            default: 0
         }
     },
     {

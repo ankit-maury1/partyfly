@@ -6,16 +6,9 @@ import Link from "next/link";
 import Image from "next/image";
 import ThemeToggle from "./theme-toggle";
 import HamburgerMenu from "./hamburger-menu";
-import { getWhatsAppUrl } from "@/config/site-config";
+import { getWhatsAppUrl, navLinks } from "@/config/site-config";
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Services", href: "/services" },
-  { label: "Themes", href: "/themes" },
-  { label: "Contact", href: "#contact" },
-];
-
-export default function Header() {
+export default function Header({ config }: { config: any }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -38,11 +31,10 @@ export default function Header() {
         id="site-header"
         className={`fixed top-0 left-0 right-0 z-50
                     transition-all duration-500
-                    ${
-                      scrolled
-                        ? "bg-[var(--pf-header-bg)] backdrop-blur-2xl border-b border-[var(--pf-header-border)] shadow-sm"
-                        : "bg-transparent"
-                    }`}
+                    ${scrolled
+            ? "bg-[var(--pf-header-bg)] backdrop-blur-2xl border-b border-[var(--pf-header-border)] shadow-sm"
+            : "bg-transparent"
+          }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-[72px] sm:px-8 lg:px-12">
           {/* ── Logo ────────────────────────────────────────── */}
@@ -52,12 +44,12 @@ export default function Header() {
             className="flex items-center gap-2 text-xl font-extrabold tracking-tight
                        transition-opacity duration-300 hover:opacity-80 sm:text-2xl"
           >
-            <Image 
-              src="/logo.png" 
-              alt="PartyFly Logo" 
-              width={36} 
-              height={36} 
-              className="h-8 w-8 sm:h-9 sm:w-9 object-contain"
+            <Image
+              src="/logo.png"
+              alt="PartyFly Logo"
+              width={36}
+              height={36}
+              className="h-8 w-8 sm:h-9 sm:w-9 object-contain rounded-full shadow-sm"
             />
             <span>
               Party
@@ -80,11 +72,10 @@ export default function Header() {
                   href={link.href}
                   className={`relative rounded-lg px-4 py-2 text-sm font-medium
                               transition-all duration-300
-                              ${
-                                isActive
-                                  ? "text-pf-accent"
-                                  : "text-pf-text-secondary hover:text-(--pf-text) hover:bg-pf-surface-hover"
-                              }`}
+                              ${isActive
+                      ? "text-pf-accent"
+                      : "text-pf-text-secondary hover:text-(--pf-text) hover:bg-pf-surface-hover"
+                    }`}
                 >
                   {link.label}
                   {isActive && (
@@ -104,7 +95,7 @@ export default function Header() {
 
             {/* CTA — Desktop only */}
             <a
-              href={getWhatsAppUrl()}
+              href={getWhatsAppUrl(config)}
               target="_blank"
               rel="noopener noreferrer"
               id="header-cta"
@@ -160,6 +151,7 @@ export default function Header() {
         onClose={() => setMenuOpen(false)}
         navLinks={navLinks}
         currentPath={pathname}
+        config={config}
       />
     </>
   );

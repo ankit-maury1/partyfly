@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { services } from "@/data/services";
-import { siteConfig, getPhoneUrl } from "@/config/site-config";
+import { getPhoneUrl } from "@/config/site-config";
+import { getServiceBySlug, getServices, getSiteConfig } from "@/lib/data-fetchers";
 import ServiceCard from "@/components/ui/service-card";
 
 function formatPrice(price: number): string {
@@ -57,7 +57,7 @@ export async function generateMetadata({
     params: Promise<{ slug: string }>;
 }) {
     const { slug } = await params;
-    const service = services.find((s) => s.slug === slug);
+    const service = await getServiceBySlug(slug);
     if (!service) return { title: "Service Not Found | PartyFly" };
     return {
         title: `${service.title} | PartyFly`,
@@ -71,8 +71,12 @@ export default async function ServiceDetailPage({
     params: Promise<{ slug: string }>;
 }) {
     const { slug } = await params;
-    const service = services.find((s) => s.slug === slug);
-    if (!service) notFound();
+    const [service, services, siteConfig] = await Promise.all([
+        getServiceBySlug(slug),
+        getServices(),
+        getSiteConfig()
+    ]);
+    if (!service || !siteConfig) notFound();
 
     const accent = categoryAccent[service.category] ?? {
         gradient: "from-fuchsia-500 to-pink-600",
@@ -83,7 +87,7 @@ export default async function ServiceDetailPage({
 
     // Related services: exclude current, pick up to 3
     const related = services
-        .filter((s) => s.isActive && s.slug !== service.slug)
+        .filter((s: any) => s.isActive && s.slug !== service.slug)
         .slice(0, 3);
 
     // WhatsApp pre-filled message
@@ -202,7 +206,7 @@ export default async function ServiceDetailPage({
                                 What&apos;s Included
                             </h2>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                {service.features.map((feature, i) => (
+                                {service.features.map((feature: any, i: number) => (
                                     <div
                                         key={feature}
                                         className="group/feat flex items-start gap-3.5
@@ -234,7 +238,7 @@ export default async function ServiceDetailPage({
                                 { icon: "⏱️", label: "On-Time Setup" },
                                 { icon: "📸", label: "Insta-Worthy" },
                                 { icon: "💯", label: "100% Satisfaction" },
-                            ].map((item) => (
+                            ].map((item: any) => (
                                 <div
                                     key={item.label}
                                     className="flex flex-col items-center gap-2 rounded-xl
@@ -339,7 +343,7 @@ export default async function ServiceDetailPage({
 
                                 {/* Secondary: Call */}
                                 <a
-                                    href={getPhoneUrl()}
+                                    href={getPhoneUrl(siteConfig)}
                                     id="call-cta"
                                     className="flex w-full items-center justify-center gap-2.5
                                                rounded-xl border border-[var(--pf-border)]
@@ -386,7 +390,7 @@ export default async function ServiceDetailPage({
                         </div>
 
                         <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                            {related.map((s) => (
+                            {related.map((s: any) => (
                                 <ServiceCard key={s._id} service={s} />
                             ))}
                         </div>

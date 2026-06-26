@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { siteConfig, getWhatsAppUrl, getPhoneUrl } from "@/config/site-config";
+import { getWhatsAppUrl, getPhoneUrl } from "@/config/site-config";
 
 interface HamburgerMenuProps {
+  config: any;
   isOpen: boolean;
   onClose: () => void;
   navLinks: { label: string; href: string }[];
@@ -16,6 +17,7 @@ export default function HamburgerMenu({
   onClose,
   navLinks,
   currentPath,
+  config,
 }: HamburgerMenuProps) {
   // Lock body scroll when menu is open
   useEffect(() => {
@@ -126,7 +128,7 @@ export default function HamburgerMenu({
           </p>
 
           <a
-            href={getPhoneUrl()}
+            href={getPhoneUrl(config)}
             className="flex items-center gap-3 text-sm text-pf-text-secondary
                        transition-colors duration-300 hover:text-(--pf-text)"
           >
@@ -143,7 +145,7 @@ export default function HamburgerMenu({
                 d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
               />
             </svg>
-            {siteConfig.contact.whatsapp.displayNumber}
+            {config?.contact?.whatsapp?.displayNumber}
           </a>
 
           <a
@@ -164,14 +166,14 @@ export default function HamburgerMenu({
                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
               />
             </svg>
-            hello@partyfly.in
+            {config?.contact?.email}
           </a>
         </div>
 
         {/* WhatsApp CTA */}
         <div className="absolute bottom-8 left-5 right-5">
           <a
-            href={getWhatsAppUrl()}
+            href={getWhatsAppUrl(config)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex w-full items-center justify-center gap-2.5

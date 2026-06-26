@@ -1,17 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { categories, testimonials, services, kidsThemes } from "@/data";
-import { siteConfig, getWhatsAppUrl, getWhatsAppUrlSimple } from "@/config/site-config";
+import { getWhatsAppUrl, getWhatsAppUrlSimple } from "@/config/site-config";
+import { getSiteConfig, getCategories, getKidsThemes, getServices, getTestimonials } from "@/lib/data-fetchers";
 import ServiceCard from "@/components/ui/service-card";
 import { ServiceCardSkeleton } from "@/components/ui/skeleton";
 import HeroCarousel from "@/components/ui/hero-carousel";
 
 // ── Featured Services (async server component) ────────
-async function FeaturedServices() {
+async function FeaturedServices({ services, maxItems }: { services: any[], maxItems: number }) {
   const featured = services
-    .filter((s) => s.isActive && s.isFeatured)
-    .slice(0, siteConfig.featuredSection.maxItems);
+    .filter((s: any) => s.isActive && s.isFeatured)
+    .slice(0, maxItems);
 
   return (
     <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 stagger-children">
@@ -85,9 +85,17 @@ function ArrowRightIcon() {
 // ═══════════════════════════════════════════════════════
 // HOME PAGE
 // ═══════════════════════════════════════════════════════
-export default function Home() {
+export default async function Home() {
+  const siteConfig = await getSiteConfig();
+  const categories = await getCategories();
+  const kidsThemes = await getKidsThemes();
+  const services = await getServices();
+  const testimonials = await getTestimonials();
+
+  if (!siteConfig) return null; // or loading state
+
   const { hero, categoriesSection, featuredSection, howItWorks, stats, testimonialsSection, ctaBanner } = siteConfig;
-  const heroImages = services.slice(0, 5).map((s) => ({ url: s.imageUrl, title: s.title }));
+  const heroImages = services.slice(0, 5).map((s: any) => ({ url: s.imageUrl, title: s.title }));
   <Image
     src="./images/image.png" // Route of the image file
     height={144} // Desired size with correct aspect ratio
@@ -99,7 +107,7 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════
           HERO SECTION (Auto-playing Carousel)
          ══════════════════════════════════════════════════ */}
-      <HeroCarousel hero={hero} heroImages={heroImages} />
+      <HeroCarousel hero={hero} heroImages={heroImages} config={siteConfig} />
 
       {/* ══════════════════════════════════════════════════
           CATEGORIES GRID
@@ -112,13 +120,13 @@ export default function Home() {
           />
 
           {/* Grid layout for all screens without scroll */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-6">
-            {categories.map((cat) => (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-6 lg:grid-cols-6">
+            {categories.map((cat: any) => (
               <div key={cat.slug} className="animate-fade-in-up">
                 <Link
                   href={`/services?category=${cat.slug}`}
-                  className="glass-card group flex flex-col items-center gap-3 rounded-3xl p-4 text-center transition-all duration-400
-                             active:scale-95 sm:gap-4 sm:p-5 h-full"
+                  className="glass-card group flex flex-col items-center gap-2 rounded-2xl p-2 text-center transition-all duration-400
+                             active:scale-95 sm:rounded-3xl sm:gap-4 sm:p-5 h-full"
                 >
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-300 group-hover:scale-105">
                     {cat.imageUrl ? (
@@ -130,8 +138,8 @@ export default function Home() {
                     )}
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-(--pf-text) leading-tight sm:text-base">{cat.name}</h3>
-                    <p className="mt-0.5 text-[10px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">{cat.count}+ Themes</p>
+                    <h3 className="text-xs font-bold text-(--pf-text) leading-tight sm:text-base">{cat.name}</h3>
+                    <p className="mt-0.5 text-[9px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">{cat.count}+ Themes</p>
                   </div>
                 </Link>
               </div>
@@ -149,13 +157,13 @@ export default function Home() {
             heading="Kid's Theme Decoration"
           />
 
-          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-4 sm:grid sm:grid-cols-3 sm:gap-6 lg:grid-cols-6 px-4 -mx-4 sm:px-0 sm:mx-0">
-            {kidsThemes.map((theme) => (
-              <div key={theme.slug} className="snap-center flex-none w-36 sm:w-auto animate-fade-in-up">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-6 lg:grid-cols-6">
+            {kidsThemes.map((theme: any) => (
+              <div key={theme.slug} className="animate-fade-in-up">
                 <Link
                   href={`/services?category=kids-party&theme=${theme.slug}`}
-                  className="glass-card group flex flex-col items-center gap-3 rounded-3xl p-4 text-center transition-all duration-400
-                             active:scale-95 sm:gap-4 sm:p-5 h-full"
+                  className="glass-card group flex flex-col items-center gap-2 rounded-2xl p-2 text-center transition-all duration-400
+                             active:scale-95 sm:rounded-3xl sm:gap-4 sm:p-5 h-full"
                 >
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-300 group-hover:scale-105">
                     {theme.imageUrl ? (
@@ -167,7 +175,7 @@ export default function Home() {
                     )}
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-(--pf-text) leading-tight sm:text-base">{theme.name}</h3>
+                    <h3 className="text-xs font-bold text-(--pf-text) leading-tight sm:text-base">{theme.name}</h3>
                   </div>
                 </Link>
               </div>
@@ -201,12 +209,12 @@ export default function Home() {
 
           <Suspense fallback={
             <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 stagger-children">
-              {Array.from({ length: siteConfig.featuredSection.maxItems }).map((_, i) => (
+              {Array.from({ length: siteConfig.featuredSection.maxItems || 3 }).map((_, i) => (
                 <ServiceCardSkeleton key={i} />
               ))}
             </div>
           }>
-            <FeaturedServices />
+            <FeaturedServices services={services} maxItems={siteConfig.featuredSection.maxItems || 3} />
           </Suspense>
         </div>
       </section>
@@ -225,7 +233,7 @@ export default function Home() {
             {/* Connecting Line (Desktop) */}
             <div className="absolute left-1/6 right-1/6 top-10 hidden h-0.5 -translate-y-1/2 bg-pf-border sm:block" />
 
-            {howItWorks.steps.map((item, i) => (
+            {howItWorks.steps.map((item: any, i: number) => (
               <div key={i} className="relative z-10 flex flex-col items-center text-center">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-2xl sm:mb-6 sm:h-20 sm:w-20 sm:text-3xl glass-panel animate-float">
                   {item.icon}
@@ -249,7 +257,7 @@ export default function Home() {
             <div className="absolute -top-24 -right-24 w-48 h-48 bg-[var(--pf-accent)] rounded-full mix-blend-screen filter blur-[80px] opacity-40 animate-glow-pulse"></div>
             <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[var(--pf-gradient-end)] rounded-full mix-blend-screen filter blur-[80px] opacity-40 animate-glow-pulse" style={{ animationDelay: '1s' }}></div>
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4 lg:gap-8 stagger-children relative z-10">
-              {stats.map((stat, i) => (
+              {stats.map((stat: any, i: number) => (
                 <div key={i} className="text-center">
                   <div className="mb-1.5 text-3xl font-black bg-linear-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent sm:mb-2 sm:text-4xl lg:text-5xl">
                     {stat.value}
@@ -276,7 +284,7 @@ export default function Home() {
 
           {/* Horizontal scroll on mobile, grid on larger */}
           <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-4 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0 lg:grid-cols-4 px-4 -mx-4 sm:px-0 sm:mx-0">
-            {testimonials.map((test) => (
+            {testimonials.map((test: any) => (
               <div
                 key={test.id}
                 className="glass-card snap-center flex min-w-[280px] flex-none flex-col rounded-3xl p-6 transition-all duration-400
@@ -327,7 +335,7 @@ export default function Home() {
               {ctaBanner.description}
             </p>
             <a
-              href={getWhatsAppUrlSimple()}
+              href={getWhatsAppUrlSimple(siteConfig)}
               target="_blank"
               rel="noopener noreferrer"
               id="cta-banner-whatsapp"

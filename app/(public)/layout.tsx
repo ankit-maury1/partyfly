@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider, themeInitScript } from "@/components/ui/theme-provider";
 import Header from "@/components/ui/header";
 import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
+import { getSiteConfig } from "@/lib/data-fetchers";
+
 
 const inter = Inter({
   variable: "--font-inter",
@@ -21,11 +24,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+import Tracker from "@/components/public/tracker";
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const siteConfig = await getSiteConfig();
+
   return (
     <html
       lang="en"
@@ -37,12 +44,15 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <Header />
+          <Suspense fallback={null}>
+            <Tracker />
+          </Suspense>
+          <Header config={siteConfig} />
           <div className="flex-1 pt-16 sm:pt-18">
             {children}
           </div>
-          <Footer />
-          <WhatsAppFAB />
+          <Footer config={siteConfig} />
+          <WhatsAppFAB config={siteConfig} />
         </ThemeProvider>
       </body>
     </html>

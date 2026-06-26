@@ -21,6 +21,8 @@ export interface ServiceData {
     updatedBy: string | null;
     createdAt: string;
     updatedAt: string;
+    theme: string;
+    pageViews: number;
 }
 
 export const services: ServiceData[] = [
@@ -52,6 +54,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-01-15T10:00:00Z",
         updatedAt: "2026-01-15T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
     {
         _id: "svc_002",
@@ -82,6 +86,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-02-01T10:00:00Z",
         updatedAt: "2026-02-01T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
     {
         _id: "svc_003",
@@ -111,6 +117,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-02-10T10:00:00Z",
         updatedAt: "2026-02-10T10:00:00Z",
+        theme: "carnival",
+        pageViews: 0
     },
     {
         _id: "svc_004",
@@ -141,6 +149,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-03-05T10:00:00Z",
         updatedAt: "2026-03-05T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
     {
         _id: "svc_005",
@@ -170,6 +180,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-03-20T10:00:00Z",
         updatedAt: "2026-03-20T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
     {
         _id: "svc_006",
@@ -200,6 +212,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-04-01T10:00:00Z",
         updatedAt: "2026-04-01T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
     {
         _id: "svc_007",
@@ -229,6 +243,8 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-04-15T10:00:00Z",
         updatedAt: "2026-04-15T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
     {
         _id: "svc_008",
@@ -260,5 +276,7 @@ export const services: ServiceData[] = [
         updatedBy: null,
         createdAt: "2026-05-01T10:00:00Z",
         updatedAt: "2026-05-01T10:00:00Z",
+        theme: "",
+        pageViews: 0
     },
 ];
