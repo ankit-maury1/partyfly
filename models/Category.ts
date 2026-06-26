@@ -1,0 +1,62 @@
+import mongoose, { Schema, Document, Model } from "mongoose";
+
+export interface ICategory extends Document {
+  name: string;
+  slug: string;
+  icon?: string;
+  imageUrl?: string;
+  description?: string;
+  gradient?: string;
+  count: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const CategorySchema: Schema = new Schema<ICategory>(
+  {
+    name: {
+      type: String,
+      required: [true, "Name is required"],
+      trim: true,
+    },
+    slug: {
+      type: String,
+      required: [true, "Slug is required"],
+      unique: true,
+      index: true,
+      trim: true,
+    },
+    icon: {
+      type: String,
+      default: "",
+    },
+    imageUrl: {
+      type: String,
+      default: "",
+    },
+    description: {
+      type: String,
+      default: "",
+    },
+    gradient: {
+      type: String,
+      default: "from-gray-500 to-gray-700",
+    },
+    count: {
+      type: Number,
+      default: 0,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+const Category: Model<ICategory> = mongoose.models.Category || mongoose.model<ICategory>("Category", CategorySchema);
+
+export default Category;

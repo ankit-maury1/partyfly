@@ -1,0 +1,139 @@
+"use client";
+
+import { useState, useRef, type ChangeEvent } from "react";
+import { useToast } from "./toast";
+
+interface ImageUploadProps {
+  value: string;
+  onChange: (url: string) => void;
+  label?: string;
+}
+
+export default function ImageUpload({ value, onChange, label = "Image" }: ImageUploadProps) {
+  const [uploading, setUploading] = useState(false);
+  const [dragover, setDragover] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { showToast } = useToast();
+
+  async function uploadFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      showToast("Please select an image file", "error");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast("Image must be less than 10MB", "error");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+
+      onChange(data.url);
+      showToast("Image uploaded successfully", "success");
+    } catch (err: any) {
+      showToast(err.message || "Upload failed", "error");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) uploadFile(file);
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragover(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) uploadFile(file);
+  }
+
+  return (
+    <div>
+      <label className="admin-label">{label}</label>
+
+      {value ? (
+        <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", marginBottom: 8 }}>
+          <img
+            src={value}
+            alt="Preview"
+            style={{ width: "100%", height: 180, objectFit: "cover", display: "block", borderRadius: 12 }}
+          />
+          <div style={{
+            position: "absolute", inset: 0,
+            background: "linear-gradient(to top, rgba(0,0,0,0.6), transparent)",
+            display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 12,
+          }}>
+            <button
+              className="admin-btn admin-btn-secondary admin-btn-sm"
+              onClick={() => inputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? <span className="admin-spinner" /> : "Change Image"}
+            </button>
+            <button
+              className="admin-btn admin-btn-danger admin-btn-sm"
+              style={{ marginLeft: 8 }}
+              onClick={() => onChange("")}
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`admin-upload-zone ${dragover ? "dragover" : ""}`}
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setDragover(true); }}
+          onDragLeave={() => setDragover(false)}
+          onDrop={handleDrop}
+        >
+          {uploading ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+              <span className="admin-spinner" />
+              <span style={{ color: "var(--admin-text-muted)", fontSize: 13 }}>Uploading...</span>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--admin-text-muted)" strokeWidth="1.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17" />
+              </svg>
+              <span style={{ color: "var(--admin-text-secondary)", fontSize: 14, fontWeight: 500 }}>
+                Drop image or click to browse
+              </span>
+              <span style={{ color: "var(--admin-text-muted)", fontSize: 12 }}>
+                PNG, JPG, WebP — Max 10MB
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* URL input fallback */}
+      <input
+        type="text"
+        className="admin-input"
+        style={{ marginTop: 8, fontSize: 12 }}
+        placeholder="Or paste image URL directly..."
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        style={{ display: "none" }}
+      />
+    </div>
+  );
+}

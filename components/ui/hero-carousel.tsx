@@ -19,14 +19,14 @@ interface HeroImage {
   title: string;
 }
 
-export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, heroImages: HeroImage[] }) {
+export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroData, heroImages: HeroImage[], config?: any }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
 
-  // Append the first image to the end to create a seamless infinite loop.
-  const extendedImages = [...heroImages, heroImages[0]];
+  const extendedImages = heroImages.length > 0 ? [...heroImages, heroImages[0]] : [];
 
   useEffect(() => {
+    if (heroImages.length === 0) return;
     const timer = setInterval(() => {
       setIsTransitioning(true);
       setCurrentIndex((prev) => prev + 1);
@@ -58,10 +58,12 @@ export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, her
   };
 
   // Determine the visually active index for the zoom effect
-  const activeImageIndex = currentIndex % heroImages.length;
+  const activeImageIndex = heroImages.length > 0 ? currentIndex % heroImages.length : 0;
+
+  if (heroImages.length === 0) return null;
 
   return (
-    <section id="hero" className="relative h-[40vh] min-h-[300px] w-full overflow-hidden bg-(--pf-bg) sm:h-[50vh] lg:h-[60vh] lg:min-h-[400px]">
+    <section id="hero" className="relative h-[30vh] min-h-[250px] w-full overflow-hidden bg-(--pf-bg) sm:h-[40vh] lg:h-[50vh] lg:min-h-[350px]">
       {/* Carousel Container */}
       <div
         className="flex h-full w-full will-change-transform"
@@ -116,7 +118,7 @@ export default function HeroCarousel({ hero, heroImages }: { hero: HeroData, her
               {hero.primaryCta.label}
             </Link>
             <a
-              href={getWhatsAppUrlSimple()}
+              href={config ? getWhatsAppUrlSimple(config) : ""}
               target="_blank"
               rel="noopener noreferrer"
               id="hero-cta-whatsapp"

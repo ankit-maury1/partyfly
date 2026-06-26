@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ServiceData } from "@/data/services";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -24,7 +23,7 @@ const categoryColors: Record<string, { bg: string; text: string; glow: string }>
     Wedding: { bg: "bg-emerald-500/15", text: "text-emerald-600 dark:text-emerald-400", glow: "shadow-emerald-500/20" },
 };
 
-export default function ServiceCard({ service }: { service: ServiceData }) {
+export default function ServiceCard({ service }: { service: any }) {
     const discount = getDiscountPercent(service.priceActual, service.priceDiscounted);
     const colors = categoryColors[service.category] ?? {
         bg: "bg-fuchsia-500/15",
@@ -113,7 +112,7 @@ export default function ServiceCard({ service }: { service: ServiceData }) {
 
                 {/* Features (first 3) */}
                 <ul className="flex flex-wrap gap-1.5">
-                    {service.features.slice(0, 3).map((f) => (
+                    {service.features.slice(0, 3).map((f: any) => (
                         <li
                             key={f}
                             className="rounded-md bg-pf-surface-hover px-2 py-0.5
