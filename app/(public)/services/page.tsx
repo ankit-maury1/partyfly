@@ -39,10 +39,8 @@ export default async function ServicesPage({ searchParams }: Props) {
     const mainResults = await Service.find(query).sort({ isFeatured: -1, createdAt: -1 }).lean();
     
     // Convert ObjectIds to strings to avoid passing complex objects to Client Components
-    const serializedResults = mainResults.map((doc: any) => {
-        const { _id, ...rest } = doc;
-        return { ...rest, _id: _id.toString() };
-    });
+    const serializedResults = JSON.parse(JSON.stringify(mainResults));
+
 
     // If there is no specific filtering, we separate into featured vs others
     const isFiltering = !!(categoryQuery || themeQuery);
@@ -66,10 +64,7 @@ export default async function ServicesPage({ searchParams }: Props) {
             category: { $regex: new RegExp(`^${categoryQuery.replace(/-/g, " ")}$`, "i") }
         };
         const suggestions = await Service.find(suggestionsQuery).limit(3).lean();
-        similarSuggestions = suggestions.map((doc: any) => {
-            const { _id, ...rest } = doc;
-            return { ...rest, _id: _id.toString() };
-        });
+        similarSuggestions = JSON.parse(JSON.stringify(suggestions));
     }
 
     return (

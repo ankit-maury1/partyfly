@@ -5,13 +5,15 @@ import { useToast } from "./toast";
 
 interface ImageUploadProps {
   value: string;
-  onChange: (url: string) => void;
+  deleteUrl?: string;
+  onChange: (url: string, deleteUrl?: string) => void;
   label?: string;
 }
 
-export default function ImageUpload({ value, onChange, label = "Image" }: ImageUploadProps) {
+export default function ImageUpload({ value, deleteUrl, onChange, label = "Image" }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [dragover, setDragover] = useState(false);
+  const [localDeleteUrl, setLocalDeleteUrl] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
 
@@ -25,6 +27,16 @@ export default function ImageUpload({ value, onChange, label = "Image" }: ImageU
       return;
     }
 
+    // Delete previous image if one was uploaded
+    const urlToDelete = deleteUrl || localDeleteUrl;
+    if (urlToDelete) {
+      fetch("/api/admin/upload/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deleteUrl: urlToDelete }),
+      }).catch(err => console.error("Failed to delete old image:", err));
+    }
+
     setUploading(true);
     try {
       const formData = new FormData();
@@ -35,13 +47,32 @@ export default function ImageUpload({ value, onChange, label = "Image" }: ImageU
 
       if (!res.ok) throw new Error(data.error || "Upload failed");
 
-      onChange(data.url);
+      setLocalDeleteUrl(data.deleteUrl || "");
+      onChange(data.url, data.deleteUrl);
       showToast("Image uploaded successfully", "success");
     } catch (err: any) {
       showToast(err.message || "Upload failed", "error");
     } finally {
       setUploading(false);
     }
+  }
+
+  async function handleRemove() {
+    const urlToDelete = deleteUrl || localDeleteUrl;
+    if (urlToDelete) {
+      try {
+        await fetch("/api/admin/upload/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deleteUrl: urlToDelete }),
+        });
+        showToast("Image removed from server", "success");
+      } catch (err) {
+        console.error("Failed to delete image from ImgBB:", err);
+      }
+    }
+    onChange("", "");
+    setLocalDeleteUrl("");
   }
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -82,7 +113,7 @@ export default function ImageUpload({ value, onChange, label = "Image" }: ImageU
             <button
               className="admin-btn admin-btn-danger admin-btn-sm"
               style={{ marginLeft: 8 }}
-              onClick={() => onChange("")}
+              onClick={handleRemove}
             >
               Remove
             </button>

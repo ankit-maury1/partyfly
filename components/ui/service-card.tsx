@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import ImageCarousel from "@/components/ui/image-carousel";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -31,24 +34,34 @@ export default function ServiceCard({ service }: { service: any }) {
         glow: "shadow-fuchsia-500/20",
     };
 
+    const nameSlug = service.title?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || service.slug;
     return (
         <Link
-            href={`/services/${service.slug}`}
-            id={`service-card-${service.slug}`}
+            href={`/services/${service.shortId ? `${nameSlug}-${service.shortId}` : service.slug}`}
+            id={`service-card-${service.shortId || service.slug}`}
             className="glass-card group relative flex flex-col overflow-hidden rounded-3xl
                        transition-all duration-500 ease-out
                        active:scale-[0.98]"
         >
             {/* ── Image ──────────────────────────────────────── */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]">
-                <Image
-                    src={service.imageUrl}
-                    alt={service.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-700 ease-out
-                               group-hover:scale-110"
-                />
+            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]" onClick={(e) => {
+                // Prevent link click when interacting with carousel
+                if ((e.target as HTMLElement).closest('button')) {
+                    e.preventDefault();
+                }
+            }}>
+                {service.images && service.images.length > 0 ? (
+                    <ImageCarousel images={service.images} altPrefix={service.title} />
+                ) : (
+                    <Image
+                        src={service.imageUrl}
+                        alt={service.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-700 ease-out
+                                   group-hover:scale-110"
+                    />
+                )}
 
                 {/* Gradient overlay */}
                 <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent" />

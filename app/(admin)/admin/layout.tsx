@@ -44,6 +44,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  // Read theme on mount
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("admin-theme") as "dark" | "light";
+    if (savedTheme) {
+      setTheme(savedTheme);
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    } else {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    localStorage.setItem("admin-theme", nextTheme);
+    document.documentElement.setAttribute("data-theme", nextTheme);
+  }, [theme]);
 
   const isPublicPage = publicPages.some((p) => pathname === p);
 
@@ -87,12 +106,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return "Admin";
   })();
 
+  const headScript = `
+    (function() {
+      try {
+        var saved = localStorage.getItem('admin-theme');
+        var theme = saved || 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  `;
+
   // Public pages (login, unauthorized) — no sidebar/header
   if (isPublicPage) {
     return (
-      <html lang="en" className={`${inter.variable} h-full`}>
+      <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
         <head>
           <title>PartyFly Admin</title>
+          <script dangerouslySetInnerHTML={{ __html: headScript }} />
         </head>
         <body style={{ minHeight: "100dvh" }}>
           <ToastProvider>{children}</ToastProvider>
@@ -104,9 +134,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // Loading state
   if (loading) {
     return (
-      <html lang="en" className={`${inter.variable} h-full`}>
+      <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
         <head>
           <title>PartyFly Admin</title>
+          <script dangerouslySetInnerHTML={{ __html: headScript }} />
         </head>
         <body style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ textAlign: "center" }}>
@@ -120,9 +151,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // Authenticated layout with sidebar + header
   return (
-    <html lang="en" className={`${inter.variable} h-full`}>
+    <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
         <title>{`${pageTitle} — PartyFly Admin`}</title>
+        <script dangerouslySetInnerHTML={{ __html: headScript }} />
       </head>
       <body style={{ minHeight: "100dvh" }}>
         <ToastProvider>
@@ -142,6 +174,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onMenuClick={toggleMobile}
               userName={user?.name}
               userAvatar={user?.avatar}
+              theme={theme}
+              onToggleTheme={toggleTheme}
             />
 
             <main style={{ padding: "16px", minHeight: "calc(100dvh - var(--admin-header-height))" }}>

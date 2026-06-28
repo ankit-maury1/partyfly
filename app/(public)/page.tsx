@@ -161,7 +161,7 @@ export default async function Home() {
             {kidsThemes.map((theme: any) => (
               <div key={theme.slug} className="animate-fade-in-up">
                 <Link
-                  href={`/services?category=kids-party&theme=${theme.slug}`}
+                  href={`/services?theme=${theme.slug}`}
                   className="glass-card group flex flex-col items-center gap-2 rounded-2xl p-2 text-center transition-all duration-400
                              active:scale-95 sm:rounded-3xl sm:gap-4 sm:p-5 h-full"
                 >

@@ -95,13 +95,16 @@ export default function AnalyticsPage() {
                   <stop offset="100%" stopColor="#d946ef" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#9ca0b0" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "#9ca0b0" }} axisLine={false} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-border)" />
+              <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--admin-text-secondary)" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: "var(--admin-text-secondary)" }} axisLine={false} tickLine={false} />
               <Tooltip
                 contentStyle={{
-                  background: "#121318", border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: 10, fontSize: 13, color: "#e8e9ed",
+                  background: "var(--admin-bg-alt)",
+                  border: "1px solid var(--admin-border)",
+                  borderRadius: 10,
+                  fontSize: 13,
+                  color: "var(--admin-text)",
                 }}
               />
               <Area type="monotone" dataKey="views" stroke="#d946ef" strokeWidth={2} fill="url(#viewsGradient)" />
@@ -120,10 +123,10 @@ export default function AnalyticsPage() {
             <>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={data.topServices.slice(0, 7).map((s: any) => ({ name: s.title?.slice(0, 18) || "Untitled", views: s.pageViews || 0 }))}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#9ca0b0" }} axisLine={false} tickLine={false} angle={-20} textAnchor="end" height={50} />
-                  <YAxis tick={{ fontSize: 10, fill: "#9ca0b0" }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ background: "#121318", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, fontSize: 13, color: "#e8e9ed" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-border)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: "var(--admin-text-secondary)" }} axisLine={false} tickLine={false} angle={-20} textAnchor="end" height={50} />
+                  <YAxis tick={{ fontSize: 10, fill: "var(--admin-text-secondary)" }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ background: "var(--admin-bg-alt)", border: "1px solid var(--admin-border)", borderRadius: 10, fontSize: 13, color: "var(--admin-text)" }} />
                   <Bar dataKey="views" fill="#d946ef" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

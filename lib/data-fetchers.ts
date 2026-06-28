@@ -55,13 +55,36 @@ export const getServices = unstable_cache(
 );
 
 export const getServiceBySlug = unstable_cache(
-  async (slug: string) => {
+  async (slugParam: string) => {
     await dbConnect();
-    const service = await Service.findOne({ slug, isActive: true }).lean();
+    
+    // 1. Try extracting shortId
+    const parts = slugParam.split("-");
+    const possibleShortId = parts.length > 1 ? parts.pop() : null;
+    
+    let service = null;
+    
+    if (possibleShortId) {
+      service = await Service.findOne({ shortId: possibleShortId, isActive: true }).lean();
+    }
+    
+    // 2. Fallback to exact slug match (for legacy URLs)
+    if (!service) {
+      service = await Service.findOne({ slug: slugParam, isActive: true }).lean();
+    }
+
     if (!service) return null;
-    return JSON.parse(JSON.stringify(service));
+    
+    // Determine the expected slug
+    const nameSlug = service.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const expectedSlug = service.shortId ? `${nameSlug}-${service.shortId}` : service.slug;
+
+    return { 
+      service: JSON.parse(JSON.stringify(service)), 
+      expectedSlug 
+    };
   },
-  ['service-by-slug'],
+  ['service-by-slug-hybrid'],
   { revalidate: REVALIDATE_TIME, tags: ['services'] }
 );
 

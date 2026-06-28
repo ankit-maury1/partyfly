@@ -13,7 +13,7 @@ export default function KidsThemesPage() {
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
-  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
 
   async function load() {
     setLoading(true);
@@ -26,13 +26,13 @@ export default function KidsThemesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ name: "", slug: "", icon: "", imageUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+    setForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
     setModalOpen(true);
   }
 
   function openEdit(t: any) {
     setEditing(t);
-    setForm({ name: t.name, slug: t.slug, icon: t.icon || "", imageUrl: t.imageUrl || "", gradient: t.gradient || "", isActive: t.isActive ?? true });
+    setForm({ name: t.name, slug: t.slug, icon: t.icon || "", imageUrl: t.imageUrl || "", imageDeleteUrl: t.imageDeleteUrl || "", gradient: t.gradient || "", isActive: t.isActive ?? true });
     setModalOpen(true);
   }
 
@@ -112,7 +112,7 @@ export default function KidsThemesPage() {
             <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: editing ? p.slug : e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }))} required /></div>
             <div><label className="admin-label">Slug *</label><input className="admin-input" value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} required /></div>
             <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="🦁" /></div>
-            <ImageUpload value={form.imageUrl} onChange={(url) => setForm(p => ({ ...p, imageUrl: url }))} />
+            <ImageUpload value={form.imageUrl} deleteUrl={form.imageDeleteUrl} onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
             <div><label className="admin-label">Gradient</label><input className="admin-input" value={form.gradient} onChange={e => setForm(p => ({ ...p, gradient: e.target.value }))} /></div>
           </div>
         </form>

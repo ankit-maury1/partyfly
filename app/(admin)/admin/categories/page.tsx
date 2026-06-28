@@ -13,7 +13,7 @@ export default function CategoriesPage() {
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
-  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
+  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
 
   async function load() {
     setLoading(true);
@@ -29,13 +29,13 @@ export default function CategoriesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ name: "", slug: "", icon: "", imageUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
+    setForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
     setModalOpen(true);
   }
 
   function openEdit(cat: any) {
     setEditing(cat);
-    setForm({ name: cat.name, slug: cat.slug, icon: cat.icon || "", imageUrl: cat.imageUrl || "", description: cat.description || "", gradient: cat.gradient || "", count: cat.count || 0, isActive: cat.isActive ?? true });
+    setForm({ name: cat.name, slug: cat.slug, icon: cat.icon || "", imageUrl: cat.imageUrl || "", imageDeleteUrl: cat.imageDeleteUrl || "", description: cat.description || "", gradient: cat.gradient || "", count: cat.count || 0, isActive: cat.isActive ?? true });
     setModalOpen(true);
   }
 
@@ -128,7 +128,7 @@ export default function CategoriesPage() {
             <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: editing ? p.slug : e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }))} required /></div>
             <div><label className="admin-label">Slug *</label><input className="admin-input" value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} required /></div>
             <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="🎂" /></div>
-            <ImageUpload value={form.imageUrl} onChange={(url) => setForm(p => ({ ...p, imageUrl: url }))} />
+            <ImageUpload value={form.imageUrl} deleteUrl={form.imageDeleteUrl} onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
             <div><label className="admin-label">Description</label><textarea className="admin-textarea" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>
             <div><label className="admin-label">Gradient</label><input className="admin-input" value={form.gradient} onChange={e => setForm(p => ({ ...p, gradient: e.target.value }))} placeholder="from-pink-500 to-rose-600" /></div>
             <div><label className="admin-label">Theme Count</label><input className="admin-input" type="number" value={form.count} onChange={e => setForm(p => ({ ...p, count: Number(e.target.value) }))} /></div>

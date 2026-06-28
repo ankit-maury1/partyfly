@@ -13,7 +13,7 @@ export default function HeroImagesPage() {
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
-  const [form, setForm] = useState({ title: "", url: "", order: 0, isActive: true });
+  const [form, setForm] = useState({ title: "", url: "", imageDeleteUrl: "", order: 0, isActive: true });
 
   async function load() {
     setLoading(true);
@@ -26,13 +26,13 @@ export default function HeroImagesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ title: "", url: "", order: images.length, isActive: true });
+    setForm({ title: "", url: "", imageDeleteUrl: "", order: images.length, isActive: true });
     setModalOpen(true);
   }
 
   function openEdit(img: any) {
     setEditing(img);
-    setForm({ title: img.title, url: img.url, order: img.order, isActive: img.isActive ?? true });
+    setForm({ title: img.title, url: img.url, imageDeleteUrl: img.imageDeleteUrl || "", order: img.order, isActive: img.isActive ?? true });
     setModalOpen(true);
   }
 
@@ -123,7 +123,7 @@ export default function HeroImagesPage() {
         <form onSubmit={handleSave}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div><label className="admin-label">Title *</label><input className="admin-input" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} required placeholder="Summer Sale Banner" /></div>
-            <ImageUpload value={form.url} onChange={(url) => setForm(p => ({ ...p, url }))} label="Hero Image *" />
+            <ImageUpload value={form.url} deleteUrl={form.imageDeleteUrl} onChange={(url, deleteUrl) => setForm(p => ({ ...p, url, imageDeleteUrl: deleteUrl || "" }))} label="Hero Image *" />
             <div><label className="admin-label">Display Order</label><input className="admin-input" type="number" value={form.order} onChange={e => setForm(p => ({ ...p, order: Number(e.target.value) }))} min={0} /></div>
           </div>
         </form>

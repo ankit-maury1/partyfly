@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import KidsTheme from "@/models/KidsTheme";
 import { getSession } from "@/lib/auth";
+import { deleteFromImgbb } from "@/lib/imgbb";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -38,7 +39,13 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     await dbConnect();
     const { id } = await params;
-    await KidsTheme.findByIdAndDelete(id);
+    const theme = await KidsTheme.findById(id);
+    if (theme) {
+      if (theme.imageDeleteUrl) {
+        await deleteFromImgbb(theme.imageDeleteUrl);
+      }
+      await theme.deleteOne();
+    }
     return Response.json({ success: true });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });

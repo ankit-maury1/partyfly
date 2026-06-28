@@ -3,6 +3,7 @@ import mongoose, { Schema, Document, Model } from "mongoose";
 export interface IHeroImage extends Document {
   title: string;
   url: string;
+  imageDeleteUrl?: string;
   order: number;
   isActive: boolean;
   createdAt: Date;
@@ -20,6 +21,10 @@ const HeroImageSchema: Schema = new Schema<IHeroImage>(
       type: String,
       required: [true, "Image URL is required"],
     },
+    imageDeleteUrl: {
+      type: String,
+      default: "",
+    },
     order: {
       type: Number,
       default: 0,
@@ -33,6 +38,10 @@ const HeroImageSchema: Schema = new Schema<IHeroImage>(
     timestamps: true,
   }
 );
+
+if (process.env.NODE_ENV === "development") {
+  delete mongoose.models.HeroImage;
+}
 
 const HeroImage: Model<IHeroImage> = mongoose.models.HeroImage || mongoose.model<IHeroImage>("HeroImage", HeroImageSchema);
 

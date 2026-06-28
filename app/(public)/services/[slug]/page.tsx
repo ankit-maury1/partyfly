@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect, RedirectType } from "next/navigation";
 import { getPhoneUrl } from "@/config/site-config";
 import { getServiceBySlug, getServices, getSiteConfig } from "@/lib/data-fetchers";
 import ServiceCard from "@/components/ui/service-card";
+import ImageCarousel from "@/components/ui/image-carousel";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -57,11 +58,11 @@ export async function generateMetadata({
     params: Promise<{ slug: string }>;
 }) {
     const { slug } = await params;
-    const service = await getServiceBySlug(slug);
-    if (!service) return { title: "Service Not Found | PartyFly" };
+    const result = await getServiceBySlug(slug);
+    if (!result || !result.service) return { title: "Service Not Found | PartyFly" };
     return {
-        title: `${service.title} | PartyFly`,
-        description: service.description,
+        title: `${result.service.title} | PartyFly`,
+        description: result.service.description,
     };
 }
 
@@ -71,14 +72,21 @@ export default async function ServiceDetailPage({
     params: Promise<{ slug: string }>;
 }) {
     const { slug } = await params;
-    const [service, services, siteConfig] = await Promise.all([
+    const [result, services, siteConfig] = await Promise.all([
         getServiceBySlug(slug),
         getServices(),
         getSiteConfig()
     ]);
-    if (!service || !siteConfig) notFound();
+    if (!result || !result.service || !siteConfig) notFound();
 
-    const accent = categoryAccent[service.category] ?? {
+    const { service, expectedSlug } = result;
+
+    if (slug !== expectedSlug) {
+        redirect(`/services/${expectedSlug}`, RedirectType.replace);
+    }
+
+    const firstCategory = Array.isArray(service.category) ? service.category[0] : service.category;
+    const accent = categoryAccent[firstCategory] ?? {
         gradient: "from-fuchsia-500 to-pink-600",
         ring: "ring-fuchsia-500/30",
         badge: "bg-fuchsia-500/10 text-fuchsia-400",
@@ -104,17 +112,21 @@ export default async function ServiceDetailPage({
             <section className="relative">
                 {/* Hero image — full width, controlled height */}
                 <div className="relative h-[60vh] min-h-[320px] max-h-[560px] w-full overflow-hidden sm:h-[55vh] lg:h-[50vh]">
-                    <Image
-                        src={service.imageUrl}
-                        alt={service.title}
-                        fill
-                        priority
-                        sizes="100vw"
-                        className="object-cover"
-                    />
+                    {service.images && service.images.length > 0 ? (
+                        <ImageCarousel images={service.images} altPrefix={service.title} />
+                    ) : (
+                        <Image
+                            src={service.imageUrl}
+                            alt={service.title}
+                            fill
+                            priority
+                            sizes="100vw"
+                            className="object-cover"
+                        />
+                    )}
                     {/* Gradient overlays */}
                     {/* <div className="absolute inset-0 bg-linear-to-t from-[var(--pf-bg)] via-[var(--pf-bg)]/60 to-transparent" /> */}
-                    <div className="absolute inset-0 bg-linear-to-r from-[var(--pf-bg)]/40 to-transparent" />
+                    <div className="absolute inset-0 bg-linear-to-r from-[var(--pf-bg)]/40 to-transparent pointer-events-none" />
                 </div>
 
                 {/* Back button — floating top-left */}
@@ -139,13 +151,24 @@ export default async function ServiceDetailPage({
                 <div className="absolute bottom-0 left-0 right-0 px-5 pb-6 sm:px-8 lg:px-12">
                     <div className="mx-auto max-w-6xl">
                         {/* Category badge */}
-                        <span
-                            className={`inline-block rounded-full px-4 py-1.5 text-xs
-                                        font-semibold uppercase tracking-wider backdrop-blur-md
-                                        ${accent.badge} mb-4`}
-                        >
-                            {service.category}
-                        </span>
+                        {Array.isArray(service.category) ? service.category.map((cat: string) => (
+                            <span
+                                key={cat}
+                                className={`inline-block rounded-full px-4 py-1.5 text-xs
+                                            font-semibold uppercase tracking-wider backdrop-blur-md
+                                            ${categoryAccent[cat]?.badge || accent.badge} mr-2 mb-4`}
+                            >
+                                {cat}
+                            </span>
+                        )) : (
+                            <span
+                                className={`inline-block rounded-full px-4 py-1.5 text-xs
+                                            font-semibold uppercase tracking-wider backdrop-blur-md
+                                            ${accent.badge} mb-4`}
+                            >
+                                {service.category}
+                            </span>
+                        )}
 
                         {/* Title */}
                         <h1

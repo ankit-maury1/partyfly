@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Category from "@/models/Category";
+import Service from "@/models/Service";
 import { getSession } from "@/lib/auth";
+import { deleteFromImgbb } from "@/lib/imgbb";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -38,7 +40,24 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     await dbConnect();
     const { id } = await params;
-    await Category.findByIdAndDelete(id);
+    const category = await Category.findById(id);
+    if (category) {
+      // 1. Delete category's own image from ImgBB
+      if (category.imageDeleteUrl) {
+        await deleteFromImgbb(category.imageDeleteUrl);
+      }
+      
+      // 2. Cascade delete all Services belonging to this category and clean up their images
+      const services = await Service.find({ category: category.slug });
+      for (const service of services) {
+        if (service.imageDeleteUrl) {
+          await deleteFromImgbb(service.imageDeleteUrl);
+        }
+        await service.deleteOne();
+      }
+
+      await category.deleteOne();
+    }
     return Response.json({ success: true });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });
