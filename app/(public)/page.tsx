@@ -139,7 +139,9 @@ export default async function Home() {
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-(--pf-text) leading-tight sm:text-base">{cat.name}</h3>
-                    <p className="mt-0.5 text-[9px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">{cat.count}+ Themes</p>
+                    <p className="mt-0.5 text-[9px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">
+                      {cat.count + 1} {cat.count === 0 ? 'Theme' : 'Themes'}
+                    </p>
                   </div>
                 </Link>
               </div>
@@ -176,6 +178,9 @@ export default async function Home() {
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-(--pf-text) leading-tight sm:text-base">{theme.name}</h3>
+                    <p className="mt-0.5 text-[9px] text-[var(--pf-text-muted)] sm:mt-1 sm:text-xs">
+                      {theme.count} {theme.count === 1 ? 'Theme' : 'Themes'}
+                    </p>
                   </div>
                 </Link>
               </div>
@@ -222,7 +227,7 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════════
           HOW IT WORKS
          ══════════════════════════════════════════════════ */}
-      <section id="how-it-works" className="px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
+      {/* <section id="how-it-works" className="px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             heading={howItWorks.heading}
@@ -230,7 +235,6 @@ export default async function Home() {
           />
 
           <div className="grid gap-8 sm:grid-cols-3 sm:gap-10 relative stagger-children">
-            {/* Connecting Line (Desktop) */}
             <div className="absolute left-1/6 right-1/6 top-10 hidden h-0.5 -translate-y-1/2 bg-pf-border sm:block" />
 
             {howItWorks.steps.map((item: any, i: number) => (
@@ -245,12 +249,13 @@ export default async function Home() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
+
 
       {/* ══════════════════════════════════════════════════
           STATS / TRUST
          ══════════════════════════════════════════════════ */}
-      <section id="stats" className="px-4 py-6 sm:px-8 sm:py-8 lg:px-12 relative">
+      {/* <section id="stats" className="px-4 py-6 sm:px-8 sm:py-8 lg:px-12 relative">
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-[var(--pf-accent-soft)] to-transparent opacity-20 pointer-events-none blur-3xl"></div>
         <div className="mx-auto max-w-6xl rounded-3xl bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] p-[1px] shadow-[0_0_40px_var(--pf-accent-glow)]">
           <div className="rounded-[23px] glass-panel px-6 py-8 backdrop-blur-3xl sm:px-10 sm:py-12 relative overflow-hidden">
@@ -270,7 +275,7 @@ export default async function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* ══════════════════════════════════════════════════
           TESTIMONIALS

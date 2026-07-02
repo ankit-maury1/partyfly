@@ -27,8 +27,26 @@ export const getSiteConfig = unstable_cache(
 export const getCategories = unstable_cache(
   async () => {
     await dbConnect();
-    const categories = await Category.find({ isActive: true }).sort({ order: 1 }).lean();
-    return JSON.parse(JSON.stringify(categories));
+    const [categories, serviceCounts] = await Promise.all([
+      Category.find({ isActive: true }).sort({ order: 1 }).lean(),
+      Service.aggregate([
+        { $match: { isActive: true } },
+        { $unwind: "$category" },
+        { $group: { _id: "$category", count: { $sum: 1 } } }
+      ])
+    ]);
+
+    const countMap = serviceCounts.reduce((acc: Record<string, number>, curr: any) => {
+      acc[curr._id] = curr.count;
+      return acc;
+    }, {});
+
+    const mappedCategories = categories.map((cat: any) => ({
+      ...cat,
+      count: countMap[cat.name] || 0
+    }));
+
+    return JSON.parse(JSON.stringify(mappedCategories));
   },
   ['categories'],
   { revalidate: REVALIDATE_TIME, tags: ['categories'] }
@@ -37,8 +55,26 @@ export const getCategories = unstable_cache(
 export const getKidsThemes = unstable_cache(
   async () => {
     await dbConnect();
-    const themes = await KidsTheme.find({ isActive: true }).sort({ order: 1 }).lean();
-    return JSON.parse(JSON.stringify(themes));
+    const [themes, themeCounts] = await Promise.all([
+      KidsTheme.find({ isActive: true }).sort({ order: 1 }).lean(),
+      Service.aggregate([
+        { $match: { isActive: true } },
+        { $unwind: "$theme" },
+        { $group: { _id: "$theme", count: { $sum: 1 } } }
+      ])
+    ]);
+
+    const countMap = themeCounts.reduce((acc: Record<string, number>, curr: any) => {
+      acc[curr._id] = curr.count;
+      return acc;
+    }, {});
+
+    const mappedThemes = themes.map((t: any) => ({
+      ...t,
+      count: countMap[t.name] || 0
+    }));
+
+    return JSON.parse(JSON.stringify(mappedThemes));
   },
   ['kids-themes'],
   { revalidate: REVALIDATE_TIME, tags: ['kids-themes'] }

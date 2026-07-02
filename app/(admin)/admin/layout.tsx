@@ -19,6 +19,7 @@ const publicPages = ["/admin/login", "/admin/unauthorized"];
 // Page titles mapping
 const pageTitles: Record<string, string> = {
   "/admin/dashboard": "Dashboard",
+  "/admin/bookings": "Bookings",
   "/admin/services": "Services",
   "/admin/services/create": "Create Service",
   "/admin/categories": "Categories",
@@ -103,6 +104,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
     // Handle dynamic routes like /admin/services/[id]/edit
     if (pathname?.includes("/edit")) return "Edit Service";
+    if (pathname?.startsWith("/admin/bookings/")) return "Booking Details";
     return "Admin";
   })();
 

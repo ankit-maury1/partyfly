@@ -1,0 +1,20 @@
+"I want to plan a contact page when user click on any service details it will show button to Book Now and when click on Book Now and when click it will open contact form with the details of that product and productid so admin can see and ask for user to ->
+ Name, PhoneNo, email-address(to send email that Thank you for showing Interest in this product(show product name clickable to user in their email), booking date(must be able to select after 2 days like if I want to book any service i can select date after 2 days from this ex-- if today is 2 july then I can only select to 5 july and after that so on I can select within 2 days booking), time, mesage(optional & and a template prebuilt in the placeholder (not the actual text)), 
+ a send button this is very crucail as we have to save in database and show in admin panel, and after successfully send it should show a message to user that We will get in touch with you soon. Thank you for your booking. we have to show the confirmation in the dashboard  in the bookings section in admin and  it should send email to client with thank you email and an email to admin so they can see the booking coming in email with customer details and services Interested, option to view quickly to admin from email and after that redirect user to whatsapp with the texts taken in form and service url so they can send it on whatsapp to admin phone number 
+  and we will get it touch soon.. for further procedure something like this..
+and )
+the email sending and saving to database is in background workers work they don't interfare to the user and show them a seamless direction to admin whatsaapp link like wa.me/{adminNumber}/text="{placeholder}"
+
+
+in the bookings page where we are showing the service name make it clickable and inside the details page of that booking make it to show details of the service and the price at booking time and ensure to check the at booking time fetch the details from the db of the products to aovid the frontend value changes save details of that product at the time of purchase and in future if that service price changes then it should not affect the already booked services. and ensure to show proper loading and make any flaws fixed
+
+
+
+we are not using the pages like id we are using slug+extrarandomhcukn like this -> haldi-mehndi-fiesta-b429cf
+so ensure this shows the same in the admin and email and everywhere and also check how is this going in the whole application  and all
+
+
+when we are adding services to the categories plese update the count of them in database and show the actual count of the themes where showing {number}+ themes in home page "What are you celebrating" section
+
+
+Our website's background is very simple and only a colour and looing boring the background make it feel good with some animations and bg looks attractive like some gradients textures and  
