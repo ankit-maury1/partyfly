@@ -36,8 +36,6 @@ const ServiceSchema: Schema = new Schema<IService>(
         slug: {
             type: String,
             required: [true, "Slug is required"],
-            unique: true,
-            index: true,
             trim: true
         },
         description: {

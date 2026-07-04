@@ -9,7 +9,9 @@ export interface ICategory extends Document {
   description?: string;
   gradient?: string;
   count: number;
+  order: number;
   isActive: boolean;
+  shortId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -24,9 +26,12 @@ const CategorySchema: Schema = new Schema<ICategory>(
     slug: {
       type: String,
       required: [true, "Slug is required"],
-      unique: true,
-      index: true,
       trim: true,
+    },
+    shortId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
     icon: {
       type: String,
@@ -49,6 +54,10 @@ const CategorySchema: Schema = new Schema<ICategory>(
       default: "from-gray-500 to-gray-700",
     },
     count: {
+      type: Number,
+      default: 0,
+    },
+    order: {
       type: Number,
       default: 0,
     },

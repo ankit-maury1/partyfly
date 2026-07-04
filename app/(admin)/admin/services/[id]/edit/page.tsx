@@ -120,8 +120,10 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
       const newThemeData = await res.json();
       showToast("Theme created!", "success");
-      setKidsThemes(prev => [...prev, newThemeData.theme || themeForm]);
-      setForm(prev => ({ ...prev, theme: [...prev.theme, themeForm.slug] }));
+      const createdTheme = newThemeData.theme;
+      const themeId = createdTheme.shortId ? `${createdTheme.slug}-${createdTheme.shortId}` : createdTheme.slug;
+      setKidsThemes(prev => [...prev, createdTheme]);
+      setForm(prev => ({ ...prev, theme: [...prev.theme, themeId] }));
       setThemeModalOpen(false);
       setThemeForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
     } catch (err: any) { showToast(err.message, "error"); }
@@ -138,8 +140,10 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
       const newCatData = await res.json();
       showToast("Category created!", "success");
-      setCategories(prev => [...prev, newCatData.category || catForm]);
-      setForm(prev => ({ ...prev, category: [...prev.category, catForm.slug] }));
+      const createdCat = newCatData.category;
+      const catId = createdCat.shortId ? `${createdCat.slug}-${createdCat.shortId}` : createdCat.slug;
+      setCategories(prev => [...prev, createdCat]);
+      setForm(prev => ({ ...prev, category: [...prev.category, catId] }));
       setCatModalOpen(false);
       setCatForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
     } catch (err: any) { showToast(err.message, "error"); }
@@ -169,8 +173,8 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
                   <button
                     key={c._id}
                     type="button"
-                    onClick={() => toggleArrayField("category", c.slug)}
-                    className={`admin-btn admin-btn-sm ${form.category.includes(c.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
+                    onClick={() => toggleArrayField("category", c.shortId ? `${c.slug}-${c.shortId}` : c.slug)}
+                    className={`admin-btn admin-btn-sm ${form.category.includes(c.shortId ? `${c.slug}-${c.shortId}` : c.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
                   >
                     {c.name}
                   </button>
@@ -198,8 +202,8 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
                   <button
                     key={t._id}
                     type="button"
-                    onClick={() => toggleArrayField("theme", t.slug)}
-                    className={`admin-btn admin-btn-sm ${form.theme.includes(t.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
+                    onClick={() => toggleArrayField("theme", t.shortId ? `${t.slug}-${t.shortId}` : t.slug)}
+                    className={`admin-btn admin-btn-sm ${form.theme.includes(t.shortId ? `${t.slug}-${t.shortId}` : t.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
                   >
                     {t.name}
                   </button>
@@ -256,8 +260,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         <button type="button" className="admin-btn admin-btn-primary" onClick={handleSaveTheme} disabled={savingTheme}>{savingTheme ? "Saving..." : "Save"}</button></>
       }>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div><label className="admin-label">Name *</label><input className="admin-input" value={themeForm.name} onChange={e => setThemeForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }))} required /></div>
-          <div><label className="admin-label">Slug *</label><input className="admin-input" value={themeForm.slug} onChange={e => setThemeForm(p => ({ ...p, slug: e.target.value }))} required /></div>
+          <div><label className="admin-label">Name *</label><input className="admin-input" value={themeForm.name} onChange={e => setThemeForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
           <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={themeForm.icon} onChange={e => setThemeForm(p => ({ ...p, icon: e.target.value }))} placeholder="🦁" /></div>
           <ImageUpload value={themeForm.imageUrl} deleteUrl={themeForm.imageDeleteUrl} onChange={(url, deleteUrl) => setThemeForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
           <div><label className="admin-label">Gradient</label><input className="admin-input" value={themeForm.gradient} onChange={e => setThemeForm(p => ({ ...p, gradient: e.target.value }))} /></div>
@@ -269,8 +272,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         <button type="button" className="admin-btn admin-btn-primary" onClick={handleSaveCat} disabled={savingCat}>{savingCat ? "Saving..." : "Save"}</button></>
       }>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div><label className="admin-label">Name *</label><input className="admin-input" value={catForm.name} onChange={e => setCatForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }))} required /></div>
-          <div><label className="admin-label">Slug *</label><input className="admin-input" value={catForm.slug} onChange={e => setCatForm(p => ({ ...p, slug: e.target.value }))} required /></div>
+          <div><label className="admin-label">Name *</label><input className="admin-input" value={catForm.name} onChange={e => setCatForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
           <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={catForm.icon} onChange={e => setCatForm(p => ({ ...p, icon: e.target.value }))} placeholder="🎂" /></div>
           <ImageUpload value={catForm.imageUrl} deleteUrl={catForm.imageDeleteUrl} onChange={(url, deleteUrl) => setCatForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
           <div><label className="admin-label">Description</label><textarea className="admin-textarea" value={catForm.description} onChange={e => setCatForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>

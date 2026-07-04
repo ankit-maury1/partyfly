@@ -13,7 +13,7 @@ export default function KidsThemesPage() {
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
-  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true, gender: "both" });
 
   async function load() {
     setLoading(true);
@@ -26,13 +26,13 @@ export default function KidsThemesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+    setForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true, gender: "both" });
     setModalOpen(true);
   }
 
   function openEdit(t: any) {
     setEditing(t);
-    setForm({ name: t.name, slug: t.slug, icon: t.icon || "", imageUrl: t.imageUrl || "", imageDeleteUrl: t.imageDeleteUrl || "", gradient: t.gradient || "", isActive: t.isActive ?? true });
+    setForm({ name: t.name, slug: t.slug, icon: t.icon || "", imageUrl: t.imageUrl || "", imageDeleteUrl: t.imageDeleteUrl || "", gradient: t.gradient || "", isActive: t.isActive ?? true, gender: t.gender || "both" });
     setModalOpen(true);
   }
 
@@ -92,7 +92,10 @@ export default function KidsThemesPage() {
                 </div>
               )}
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{t.name}</div>
-              <div style={{ fontSize: 11, color: "var(--admin-text-muted)", marginBottom: 10 }}>{t.slug}</div>
+              <div style={{ fontSize: 11, color: "var(--admin-text-muted)", marginBottom: 4 }}>{t.slug}</div>
+              <div style={{ display: "inline-block", fontSize: 10, padding: "2px 6px", borderRadius: 4, background: "var(--admin-bg-alt)", border: "1px solid var(--admin-border)", marginBottom: 10, textTransform: "capitalize" }}>
+                Gender: {t.gender || "both"}
+              </div>
               <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8 }}>
                 <button className={`admin-toggle ${t.isActive ? "active" : ""}`} onClick={() => toggleActive(t)} />
                 <button className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => openEdit(t)}><MdEdit size={15} /></button>
@@ -109,9 +112,52 @@ export default function KidsThemesPage() {
       }>
         <form onSubmit={handleSave}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: editing ? p.slug : e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }))} required /></div>
-            <div><label className="admin-label">Slug *</label><input className="admin-input" value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} required /></div>
+            <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
             <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="🦁" /></div>
+            <div>
+              <label className="admin-label">Gender</label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button 
+                  type="button" 
+                  onClick={() => setForm(p => ({ ...p, gender: "both" }))}
+                  style={{
+                    flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid", fontWeight: 600, fontSize: "13px", cursor: "pointer",
+                    backgroundColor: form.gender === "both" ? "var(--admin-accent)" : "transparent",
+                    color: form.gender === "both" ? "#fff" : "var(--admin-text-muted)",
+                    borderColor: form.gender === "both" ? "var(--admin-accent)" : "var(--admin-border)",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  Both (Unisex)
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => setForm(p => ({ ...p, gender: "boy" }))}
+                  style={{
+                    flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid", fontWeight: 600, fontSize: "13px", cursor: "pointer",
+                    backgroundColor: form.gender === "boy" ? "#3b82f6" : "transparent",
+                    color: form.gender === "boy" ? "#fff" : "var(--admin-text-muted)",
+                    borderColor: form.gender === "boy" ? "#3b82f6" : "var(--admin-border)",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  Boy
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => setForm(p => ({ ...p, gender: "girl" }))}
+                  style={{
+                    flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid", fontWeight: 600, fontSize: "13px", cursor: "pointer",
+                    backgroundColor: form.gender === "girl" ? "#ec4899" : "transparent",
+                    color: form.gender === "girl" ? "#fff" : "var(--admin-text-muted)",
+                    borderColor: form.gender === "girl" ? "#ec4899" : "var(--admin-border)",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  Girl
+                </button>
+              </div>
+            </div>
             <ImageUpload value={form.imageUrl} deleteUrl={form.imageDeleteUrl} onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
             <div><label className="admin-label">Gradient</label><input className="admin-input" value={form.gradient} onChange={e => setForm(p => ({ ...p, gradient: e.target.value }))} /></div>
           </div>

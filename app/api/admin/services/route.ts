@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import { getSession } from "@/lib/auth";
@@ -67,6 +68,10 @@ export async function POST(request: NextRequest) {
 
     body.createdBy = session.name || session.email;
     const service = await Service.create(body);
+
+    revalidateTag("services", "max");
+    revalidateTag("categories", "max");
+    revalidateTag("kids-themes", "max");
 
     return Response.json({ service }, { status: 201 });
   } catch (error: any) {

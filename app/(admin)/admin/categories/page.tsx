@@ -125,8 +125,7 @@ export default function CategoriesPage() {
       }>
         <form onSubmit={handleSave}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: editing ? p.slug : e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-") }))} required /></div>
-            <div><label className="admin-label">Slug *</label><input className="admin-input" value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} required /></div>
+            <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
             <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="🎂" /></div>
             <ImageUpload value={form.imageUrl} deleteUrl={form.imageDeleteUrl} onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
             <div><label className="admin-label">Description</label><textarea className="admin-textarea" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>

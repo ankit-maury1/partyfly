@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ImageCarousel from "@/components/ui/image-carousel";
+import { formatDisplaySlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -28,16 +29,17 @@ const categoryColors: Record<string, { bg: string; text: string; glow: string }>
 
 export default function ServiceCard({ service }: { service: any }) {
     const discount = getDiscountPercent(service.priceActual, service.priceDiscounted);
-    const colors = categoryColors[service.category] ?? {
+    const categoryString = Array.isArray(service.category) ? service.category[0] : service.category;
+    const formattedCategory = formatDisplaySlug(categoryString);
+    const colors = categoryColors[formattedCategory] ?? {
         bg: "bg-fuchsia-500/15",
         text: "text-fuchsia-600 dark:text-fuchsia-400",
         glow: "shadow-fuchsia-500/20",
     };
 
-    const nameSlug = service.title?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || service.slug;
     return (
         <Link
-            href={`/services/${service.shortId ? `${nameSlug}-${service.shortId}` : service.slug}`}
+            href={`/services/${service.shortId || service.slug}`}
             id={`service-card-${service.shortId || service.slug}`}
             className="glass-card group relative flex flex-col overflow-hidden rounded-3xl
                        transition-all duration-500 ease-out
@@ -102,7 +104,7 @@ export default function ServiceCard({ service }: { service: any }) {
                                     px-2.5 py-1 text-[10px] font-semibold tracking-wide
                                     sm:px-3 sm:text-xs`}
                     >
-                        {service.category}
+                        {formattedCategory}
                     </span>
                 </div>
             </div>

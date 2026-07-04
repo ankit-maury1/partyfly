@@ -6,6 +6,7 @@ import { getServiceBySlug, getServices, getSiteConfig } from "@/lib/data-fetcher
 import ServiceCard from "@/components/ui/service-card";
 import ImageCarousel from "@/components/ui/image-carousel";
 import BookingCTA from "@/components/BookingCTA";
+import { formatDisplaySlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -87,7 +88,8 @@ export default async function ServiceDetailPage({
     }
 
     const firstCategory = Array.isArray(service.category) ? service.category[0] : service.category;
-    const accent = categoryAccent[firstCategory] ?? {
+    const formattedCategory = formatDisplaySlug(firstCategory);
+    const accent = categoryAccent[formattedCategory] ?? {
         gradient: "from-fuchsia-500 to-pink-600",
         ring: "ring-fuchsia-500/30",
         badge: "bg-fuchsia-500/10 text-fuchsia-400",
@@ -152,22 +154,24 @@ export default async function ServiceDetailPage({
                 <div className="absolute bottom-0 left-0 right-0 px-5 pb-6 sm:px-8 lg:px-12">
                     <div className="mx-auto max-w-6xl">
                         {/* Category badge */}
-                        {Array.isArray(service.category) ? service.category.map((cat: string) => (
+                        {Array.isArray(service.category) ? service.category.map((cat: string) => {
+                            const formattedCat = formatDisplaySlug(cat);
+                            return (
                             <span
                                 key={cat}
                                 className={`inline-block rounded-full px-4 py-1.5 text-xs
                                             font-semibold uppercase tracking-wider backdrop-blur-md
-                                            ${categoryAccent[cat]?.badge || accent.badge} mr-2 mb-4`}
+                                            ${categoryAccent[formattedCat]?.badge || accent.badge} mr-2 mb-4`}
                             >
-                                {cat}
+                                {formattedCat}
                             </span>
-                        )) : (
+                        )}) : (
                             <span
                                 className={`inline-block rounded-full px-4 py-1.5 text-xs
                                             font-semibold uppercase tracking-wider backdrop-blur-md
                                             ${accent.badge} mb-4`}
                             >
-                                {service.category}
+                                {formatDisplaySlug(service.category)}
                             </span>
                         )}
 

@@ -43,7 +43,7 @@ export const getCategories = unstable_cache(
 
     const mappedCategories = categories.map((cat: any) => ({
       ...cat,
-      count: countMap[cat.name] || 0
+      count: countMap[cat.shortId || cat.slug] || 0
     }));
 
     return JSON.parse(JSON.stringify(mappedCategories));
@@ -71,7 +71,7 @@ export const getKidsThemes = unstable_cache(
 
     const mappedThemes = themes.map((t: any) => ({
       ...t,
-      count: countMap[t.name] || 0
+      count: countMap[t.shortId || t.slug] || 0
     }));
 
     return JSON.parse(JSON.stringify(mappedThemes));
@@ -94,26 +94,27 @@ export const getServiceBySlug = unstable_cache(
   async (slugParam: string) => {
     await dbConnect();
     
-    // 1. Try extracting shortId
-    const parts = slugParam.split("-");
-    const possibleShortId = parts.length > 1 ? parts.pop() : null;
-    
-    let service = null;
-    
-    if (possibleShortId) {
-      service = await Service.findOne({ shortId: possibleShortId, isActive: true }).lean();
-    }
+    // 1. Try finding by shortId directly
+    let service = await Service.findOne({ shortId: slugParam, isActive: true }).lean();
     
     // 2. Fallback to exact slug match (for legacy URLs)
     if (!service) {
       service = await Service.findOne({ slug: slugParam, isActive: true }).lean();
     }
+    
+    // 3. Fallback for composite slug-shortId
+    if (!service) {
+      const parts = slugParam.split("-");
+      const possibleShortId = parts.length > 1 ? parts.pop() : null;
+      if (possibleShortId) {
+        service = await Service.findOne({ shortId: possibleShortId, isActive: true }).lean();
+      }
+    }
 
     if (!service) return null;
     
     // Determine the expected slug
-    const nameSlug = service.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    const expectedSlug = service.shortId ? `${nameSlug}-${service.shortId}` : service.slug;
+    const expectedSlug = service.shortId || service.slug;
 
     return { 
       service: JSON.parse(JSON.stringify(service)), 
@@ -132,4 +133,41 @@ export const getTestimonials = unstable_cache(
   },
   ['testimonials'],
   { revalidate: REVALIDATE_TIME, tags: ['testimonials'] }
+);
+
+export const getGoogleReviews = unstable_cache(
+  async () => {
+    // The user provided GOOGLE_PLACE_API_KEY and GOOGLE_PLACE_ID in .env
+    const apiKey = process.env.GOOGLE_PLACE_API_KEY;
+    const placeId = process.env.GOOGLE_PLACE_ID;
+
+    if (!apiKey || !placeId) {
+      return null;
+    }
+
+    try {
+      const res = await fetch(
+        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,rating,user_ratings_total,reviews&key=${apiKey}`
+      );
+      
+      if (!res.ok) {
+        console.error("Failed to fetch Google Reviews:", res.statusText);
+        return null;
+      }
+      
+      const data = await res.json();
+      
+      if (data.status !== "OK") {
+        console.error("Google Places API error:", data.status, data.error_message);
+        return null;
+      }
+
+      return data.result;
+    } catch (error) {
+      console.error("Error fetching Google Reviews:", error);
+      return null;
+    }
+  },
+  ['google-reviews'],
+  { revalidate: 86400, tags: ['google-reviews'] } // Cache for 24 hours to save quota
 );

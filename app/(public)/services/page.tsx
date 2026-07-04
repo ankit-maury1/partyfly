@@ -24,14 +24,21 @@ export default async function ServicesPage({ searchParams }: Props) {
     const query: any = { isActive: true };
     
     if (categoryQuery) {
-        // e.g. "kids-party" => match exact or regex
-        // We'll use case-insensitive regex for flexibility
-        query.category = { $regex: new RegExp(`^${categoryQuery.replace(/-/g, " ")}$`, "i") };
+        const parts = categoryQuery.split("-");
+        const possibleShortId = parts.length > 1 ? parts[parts.length - 1] : null;
+        const legacyRegex = new RegExp(`^${categoryQuery.replace(/-/g, " ")}$`, "i");
+        query.category = possibleShortId 
+            ? { $in: [possibleShortId, categoryQuery, legacyRegex] }
+            : { $in: [categoryQuery, legacyRegex] };
     }
     
     if (themeQuery) {
-        // The user explicitly requested searching the theme schema field
-        query.theme = { $regex: themeQuery, $options: "i" };
+        const parts = themeQuery.split("-");
+        const possibleShortId = parts.length > 1 ? parts[parts.length - 1] : null;
+        const legacyRegex = new RegExp(`^${themeQuery.replace(/-/g, " ")}$`, "i");
+        query.theme = possibleShortId
+            ? { $in: [possibleShortId, themeQuery, legacyRegex] }
+            : { $in: [themeQuery, legacyRegex] };
     }
 
     // 2. Fetch main results
@@ -58,10 +65,16 @@ export default async function ServicesPage({ searchParams }: Props) {
     let similarSuggestions: any[] = [];
     if (themeQuery && categoryQuery) {
         const excludeIds = mainResults.map(r => r._id);
+        let suggestionsQueryCategory: any = { $in: [categoryQuery, new RegExp(`^${categoryQuery.replace(/-/g, " ")}$`, "i")] };
+        const parts = categoryQuery.split("-");
+        if (parts.length > 1) {
+            suggestionsQueryCategory.$in.push(parts[parts.length - 1]);
+        }
+
         const suggestionsQuery = {
             isActive: true,
             _id: { $nin: excludeIds },
-            category: { $regex: new RegExp(`^${categoryQuery.replace(/-/g, " ")}$`, "i") }
+            category: suggestionsQueryCategory
         };
         const suggestions = await Service.find(suggestionsQuery).limit(3).lean();
         similarSuggestions = JSON.parse(JSON.stringify(suggestions));

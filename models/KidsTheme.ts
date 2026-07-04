@@ -8,6 +8,8 @@ export interface IKidsTheme extends Document {
   imageDeleteUrl?: string;
   gradient?: string;
   isActive: boolean;
+  gender: "boy" | "girl" | "both";
+  shortId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,9 +24,12 @@ const KidsThemeSchema: Schema = new Schema<IKidsTheme>(
     slug: {
       type: String,
       required: [true, "Slug is required"],
-      unique: true,
-      index: true,
       trim: true,
+    },
+    shortId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
     icon: {
       type: String,
@@ -45,6 +50,11 @@ const KidsThemeSchema: Schema = new Schema<IKidsTheme>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    gender: {
+      type: String,
+      enum: ["boy", "girl", "both"],
+      default: "both",
     },
   },
   {

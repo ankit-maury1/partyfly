@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/admin/toast";
 import { MdAdd, MdEdit, MdDelete, MdSearch, MdVisibility, MdVisibilityOff } from "react-icons/md";
+import { formatDisplaySlug } from "@/lib/format";
 
 export default function ServicesPage() {
   const [services, setServices] = useState<any[]>([]);
@@ -114,7 +115,11 @@ export default function ServicesPage() {
                         </div>
                       </div>
                     </td>
-                    <td><span className="admin-badge admin-badge-info">{s.category}</span></td>
+                    <td>
+                      <span className="admin-badge admin-badge-info">
+                        {Array.isArray(s.category) ? s.category.map(formatDisplaySlug).join(", ") : formatDisplaySlug(s.category)}
+                      </span>
+                    </td>
                     <td>
                       <div style={{ fontSize: 13 }}>
                         <span style={{ textDecoration: "line-through", color: "var(--admin-text-muted)", marginRight: 6 }}>₹{s.priceActual}</span>
@@ -153,7 +158,9 @@ export default function ServicesPage() {
                   {s.imageUrl && <img src={s.imageUrl} alt="" style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover" }} />}
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{s.title}</div>
-                    <span className="admin-badge admin-badge-info" style={{ marginRight: 6 }}>{s.category}</span>
+                    <span className="admin-badge admin-badge-info" style={{ marginRight: 6 }}>
+                      {Array.isArray(s.category) ? s.category.map(formatDisplaySlug).join(", ") : formatDisplaySlug(s.category)}
+                    </span>
                     {s.isFeatured && <span className="admin-badge admin-badge-accent">Featured</span>}
                   </div>
                 </div>
