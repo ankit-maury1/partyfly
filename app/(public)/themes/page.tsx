@@ -1,18 +1,3 @@
-export const metadata = {
-  title: "Party Themes",
-  description:
-    "Explore our wide range of party themes — birthdays, baby showers, weddings, anniversaries, and seasonal celebrations in Kolkata.",
-  openGraph: {
-    title: "Party Themes | PartyFly",
-    description:
-      "Discover stunning party themes for every occasion — birthdays, baby showers, weddings & more in Kolkata.",
-    url: "https://partyfly.in/themes",
-  },
-  alternates: {
-    canonical: "https://partyfly.in/themes",
-  },
-};
-
 export default function ThemesPage() {
   return (
     <div className="min-h-screen bg-(--pf-bg) px-5 py-24 sm:px-8 lg:px-12">

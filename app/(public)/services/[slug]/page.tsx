@@ -61,30 +61,10 @@ export async function generateMetadata({
 }) {
     const { slug } = await params;
     const result = await getServiceBySlug(slug);
-    if (!result || !result.service) return { title: "Service Not Found" };
-
-    const service = result.service;
-    const imageUrl = service.images?.[0] || service.imageUrl || "/og-image.png";
-
+    if (!result || !result.service) return { title: "Service Not Found | PartyFly" };
     return {
-        title: service.title,
-        description: service.description?.slice(0, 160) || `Book ${service.title} decoration service in Kolkata with PartyFly.`,
-        openGraph: {
-            title: `${service.title} | PartyFly`,
-            description: service.description?.slice(0, 160) || `Book ${service.title} in Kolkata.`,
-            url: `https://partyfly.in/services/${result.expectedSlug}`,
-            images: [{ url: imageUrl, width: 1200, height: 630, alt: service.title }],
-            type: "website",
-        },
-        twitter: {
-            card: "summary_large_image",
-            title: `${service.title} | PartyFly`,
-            description: service.description?.slice(0, 160),
-            images: [imageUrl],
-        },
-        alternates: {
-            canonical: `https://partyfly.in/services/${result.expectedSlug}`,
-        },
+        title: `${result.service.title} | PartyFly`,
+        description: result.service.description,
     };
 }
 
@@ -129,28 +109,6 @@ export default async function ServiceDetailPage({
 
     return (
         <div className="min-h-screen bg-[var(--pf-bg)]">
-            {/* JSON-LD structured data for this service */}
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                    __html: JSON.stringify({
-                        "@context": "https://schema.org",
-                        "@type": "Product",
-                        name: service.title,
-                        description: service.description,
-                        image: service.images?.[0] || service.imageUrl,
-                        url: `https://partyfly.in/services/${slug}`,
-                        brand: { "@type": "Brand", name: "PartyFly" },
-                        offers: {
-                            "@type": "Offer",
-                            price: service.priceDiscounted,
-                            priceCurrency: "INR",
-                            availability: "https://schema.org/InStock",
-                            url: `https://partyfly.in/services/${slug}`,
-                        },
-                    }),
-                }}
-            />
             {/* ══════════════════════════════════════════════════
                 HERO SECTION
                ══════════════════════════════════════════════════ */}

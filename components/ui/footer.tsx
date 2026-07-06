@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getWhatsAppUrlSimple, getPhoneUrl } from "@/config/site-config";
-import { usePlatform } from "./capacitor-wrapper";
 
 const quickLinks = [
   { label: "Home", href: "/" },
@@ -21,16 +20,12 @@ const serviceLinks = [
 ];
 
 export default function Footer({ config }: { config: any }) {
-  const { isNative } = usePlatform();
   // Prevent hydration mismatch for dynamic dates
   const [currentYear, setCurrentYear] = useState<number>(2026);
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
   }, []);
-
-  // Don't render the full footer in the native app — bottom nav handles navigation
-  if (isNative) return null;
 
   return (
     <footer
