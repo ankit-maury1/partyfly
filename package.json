@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/core": "^8.4.1",
     "@types/nodemailer": "^8.0.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
