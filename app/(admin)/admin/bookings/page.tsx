@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useToast } from "@/components/admin/toast";
 import Link from "next/link";
+import { getServiceUrlSlug } from "@/lib/format";
 import {
   MdDelete,
   MdVisibility,
@@ -237,7 +238,7 @@ export default function BookingsPage() {
                     </td>
                     <td>
                       <a
-                        href={`/services/${booking.serviceSnapshot?.shortId ? `${booking.serviceSnapshot.slug}-${booking.serviceSnapshot.shortId}` : booking.serviceSnapshot?.slug || booking.serviceId}`}
+                        href={`/services/${getServiceUrlSlug(booking.serviceSnapshot) || booking.serviceId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ fontWeight: 600, fontSize: 13, color: "var(--admin-accent)", textDecoration: "none" }}
@@ -310,7 +311,7 @@ export default function BookingsPage() {
                     <span style={{ color: "var(--admin-text-muted)", fontSize: 11 }}>Service</span>
                     <div>
                       <a
-                        href={`/services/${booking.serviceSnapshot?.shortId ? `${booking.serviceSnapshot.slug}-${booking.serviceSnapshot.shortId}` : booking.serviceSnapshot?.slug || booking.serviceId}`}
+                        href={`/services/${getServiceUrlSlug(booking.serviceSnapshot) || booking.serviceId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ fontWeight: 600, color: "var(--admin-accent)", textDecoration: "none" }}

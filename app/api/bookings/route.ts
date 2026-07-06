@@ -3,6 +3,7 @@ import dbConnect from "@/lib/mongodb";
 import Booking from "@/models/Booking";
 import Service from "@/models/Service";
 import { sendCustomerConfirmationEmail, sendAdminNotificationEmail } from "@/lib/email";
+import { getServiceUrlSlug } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
   try {
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
 
     // ── Fire-and-forget emails ───────────────────────────
     const adminUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const serviceUrlSlug = service.shortId ? `${service.slug}-${service.shortId}` : service.slug;
+    const serviceUrlSlug = getServiceUrlSlug(service);
     const resolvedServiceUrl = serviceUrl || `${adminUrl}/services/${serviceUrlSlug}`;
 
     Promise.all([

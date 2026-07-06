@@ -16,7 +16,7 @@ async function FeaturedServices({ services, maxItems }: { services: any[], maxIt
     .slice(0, maxItems);
 
   return (
-    <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 stagger-children">
+    <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
       {featured.map((service) => (
         <div key={service._id}>
           <ServiceCard service={service} />

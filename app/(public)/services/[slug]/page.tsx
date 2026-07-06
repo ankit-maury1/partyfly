@@ -98,7 +98,7 @@ export default async function ServiceDetailPage({
 
     // Related services: exclude current, pick up to 3
     const related = services
-        .filter((s: any) => s.isActive && s.slug !== service.slug)
+        .filter((s: any) => s.isActive && s._id?.toString() !== service._id?.toString())
         .slice(0, 3);
 
     // WhatsApp pre-filled message

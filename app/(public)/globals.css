@@ -116,13 +116,16 @@
   --font-sans: var(--font-inter);
 }
 
-/* ── Base Styles ───────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  transition-property: background-color, border-color, box-shadow;
-  transition-duration: 0.3s;
-  transition-timing-function: ease;
+/* ── Base & Performance Optimization Styles ──────────────── */
+a, button, input, select, textarea, [data-theme] {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 0.2s;
+  transition-timing-function: ease-out;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 320px;
 }
 
 html {

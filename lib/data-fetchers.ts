@@ -5,6 +5,7 @@ import KidsTheme from "@/models/KidsTheme";
 import Service from "@/models/Service";
 import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
+import { getServiceUrlSlug } from "@/lib/format";
 
 // Cache for 60 seconds (Time-based stale-while-revalidate)
 // It serves from cache immediately, and in the background fetches new data if cache is older than 60s.
@@ -113,11 +114,12 @@ export const getServiceBySlug = unstable_cache(
 
     if (!service) return null;
     
-    // Determine the expected slug
-    const expectedSlug = service.shortId || service.slug;
+    // Determine the expected canonical SEO slug
+    const plainService = JSON.parse(JSON.stringify(service));
+    const expectedSlug = getServiceUrlSlug(plainService);
 
     return { 
-      service: JSON.parse(JSON.stringify(service)), 
+      service: plainService, 
       expectedSlug 
     };
   },

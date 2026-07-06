@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getServiceUrlSlug } from "@/lib/format";
 
 interface ServiceData {
   _id: string;
@@ -92,8 +93,8 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
           ...formData,
           serviceId: service._id,
           serviceName: service.title,
-          // Build the serviceUrl based on slug and shortId exactly as requested
-          serviceUrl: `${window.location.origin}/services/${service.shortId ? `${service.slug}-${service.shortId}` : service.slug}`,
+          // Build the serviceUrl based on slug and shortId using getServiceUrlSlug
+          serviceUrl: `${window.location.origin}/services/${getServiceUrlSlug(service)}`,
         }),
       });
 
@@ -117,7 +118,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     let text = `Hi, I just submitted a booking request for *${service.title}*.\n\n`;
     text += `*Name:* ${formData.customerName}\n`;
     text += `*Date:* ${formData.bookingDate} at ${formData.bookingTime}\n`;
-    const serviceUrl = `${window.location.origin}/services/${service.shortId ? `${service.slug}-${service.shortId}` : service.slug}`;
+    const serviceUrl = `${window.location.origin}/services/${getServiceUrlSlug(service)}`;
     text += `\n🔗 Service: ${serviceUrl}`;
     window.open(`https://wa.me/${phone.replace(/[\s-+]/g, "")}?text=${encodeURIComponent(text)}`, "_blank");
   };

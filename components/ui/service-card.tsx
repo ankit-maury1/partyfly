@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ImageCarousel from "@/components/ui/image-carousel";
-import { formatDisplaySlug } from "@/lib/format";
+import { formatDisplaySlug, getServiceUrlSlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -36,13 +36,14 @@ export default function ServiceCard({ service }: { service: any }) {
         text: "text-fuchsia-600 dark:text-fuchsia-400",
         glow: "shadow-fuchsia-500/20",
     };
+    const serviceSlug = getServiceUrlSlug(service);
 
     return (
         <Link
-            href={`/services/${service.shortId || service.slug}`}
-            id={`service-card-${service.shortId || service.slug}`}
-            className="glass-card group relative flex flex-col overflow-hidden rounded-3xl
-                       transition-all duration-500 ease-out
+            href={`/services/${serviceSlug}`}
+            id={`service-card-${serviceSlug}`}
+            className="glass-card cv-auto transform-gpu group relative flex flex-col overflow-hidden rounded-3xl
+                       transition-all duration-300 ease-out
                        active:scale-[0.98]"
         >
             {/* ── Image ──────────────────────────────────────── */}
