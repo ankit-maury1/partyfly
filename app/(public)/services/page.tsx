@@ -4,9 +4,18 @@ import ServiceCard from "@/components/ui/service-card";
 import Link from "next/link";
 
 export const metadata = {
-    title: "Our Services | PartyFly",
+    title: "Our Services",
     description:
         "Browse our premium event decoration services — birthdays, anniversaries, weddings, baby showers, and more in Kolkata.",
+    openGraph: {
+        title: "Our Services | PartyFly",
+        description:
+            "Browse premium event decoration services in Kolkata — birthdays, anniversaries, weddings, baby showers & more.",
+        url: "https://partyfly.in/services",
+    },
+    alternates: {
+        canonical: "https://partyfly.in/services",
+    },
 };
 
 type Props = {
