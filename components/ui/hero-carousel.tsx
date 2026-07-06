@@ -69,13 +69,10 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
         className="flex h-full w-full transform-gpu will-change-transform"
         style={{
           transform: `translate3d(-${currentIndex * 100}%, 0, 0)`,
-          transition: isTransitioning ? "transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none"
+          transition: isTransitioning ? "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)" : "none"
         }}
       >
         {extendedImages.map((img, index) => {
-          // Both the original active slide and its clone (when visible) should animate
-          const isActive = index === activeImageIndex || (index === heroImages.length && activeImageIndex === 0 && currentIndex === heroImages.length);
-
           return (
             <div key={index} className="relative h-full w-full flex-none overflow-hidden">
               <Image
@@ -84,8 +81,7 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
                 fill
                 priority={index === 0}
                 sizes="100vw"
-                className={`object-cover transition-transform duration-6000 ease-out will-change-transform ${isActive ? "scale-105" : "scale-100"
-                  }`}
+                className="object-cover"
               />
             </div>
           );

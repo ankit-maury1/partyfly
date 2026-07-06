@@ -82,7 +82,7 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
         className="flex w-full h-full transform-gpu will-change-transform"
         style={{ 
           transform: `translate3d(-${currentIndex * 100}%, 0, 0)`,
-          transition: isTransitioning ? "transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)" : "none"
+          transition: isTransitioning ? "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)" : "none"
         }}
         onTransitionEnd={handleTransitionEnd}
       >

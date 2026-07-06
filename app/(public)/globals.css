@@ -119,8 +119,8 @@
 /* ── Base & Performance Optimization Styles ──────────────── */
 a, button, input, select, textarea, [data-theme] {
   transition-property: background-color, border-color, color, opacity, transform;
-  transition-duration: 0.2s;
-  transition-timing-function: ease-out;
+  transition-duration: 0.15s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cv-auto {
