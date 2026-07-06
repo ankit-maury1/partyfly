@@ -88,7 +88,17 @@ export default function ImageCarousel({ images, altPrefix }: { images: {url: str
       >
         {extendedImages.map((img, idx) => (
           <div key={idx} className="relative w-full h-full flex-shrink-0 bg-black">
-            {/* Main Image (uncropped) — no duplicate blurred background */}
+            {/* Blurred background */}
+            <div className="absolute inset-0 z-0">
+              <Image 
+                src={img.url} 
+                alt={`${altPrefix} bg`} 
+                fill 
+                className="object-cover opacity-40 blur-2xl scale-125" 
+                priority={idx === 1} // Priority for the actual first image
+              />
+            </div>
+            {/* Main Image (uncropped) */}
             <Image
               src={img.url}
               alt={`${altPrefix} image`}
@@ -96,7 +106,6 @@ export default function ImageCarousel({ images, altPrefix }: { images: {url: str
               className="object-contain z-10"
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               priority={idx === 1}
-              loading={idx === 1 ? undefined : "lazy"}
             />
           </div>
         ))}

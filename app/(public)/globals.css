@@ -117,12 +117,10 @@
 }
 
 /* ── Base Styles ───────────────────────────────────────── */
-/* Transitions only on interactive elements — NOT on every DOM node */
-a, button, [role="button"],
-input, select, textarea,
-.glass-card, .glass-panel,
-.animate-fade-in-up {
-  transition-property: background-color, border-color, box-shadow, transform, opacity;
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, box-shadow;
   transition-duration: 0.3s;
   transition-timing-function: ease;
 }
@@ -291,9 +289,11 @@ body {
   100% { background-position: 0% 50%; }
 }
 
-/* ── Glassmorphism Utilities (lightweight — no blur, no infinite animations) ── */
+/* ── Glassmorphism Utilities ───────────────────────────── */
 .glass-panel {
   background: var(--pf-surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--pf-border);
   box-shadow: var(--pf-card-shadow);
   transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
@@ -301,6 +301,8 @@ body {
 
 [data-theme="light"] .glass-panel {
   background: linear-gradient(135deg, rgba(255, 230, 243, 0.9), rgba(234, 225, 255, 0.9), rgba(255, 240, 245, 0.9));
+  background-size: 200% 200%;
+  animation: gradient-shift 10s ease infinite;
 }
 
 .glass-panel:hover {
@@ -312,10 +314,13 @@ body {
 
 [data-theme="light"] .glass-panel:hover {
   background: linear-gradient(135deg, rgba(255, 220, 238, 0.95), rgba(225, 215, 255, 0.95), rgba(255, 230, 240, 0.95));
+  background-size: 200% 200%;
 }
 
 .glass-card {
   background: var(--pf-surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--pf-border);
   box-shadow: var(--pf-card-shadow);
   transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
@@ -323,12 +328,16 @@ body {
 
 [data-theme="light"] .glass-card {
   background: linear-gradient(135deg, rgba(255, 230, 243, 0.95), rgba(234, 225, 255, 0.85), rgba(255, 245, 235, 0.9));
+  background-size: 200% 200%;
+  animation: gradient-shift 12s ease infinite;
   border-top-color: rgba(255, 255, 255, 1);
   border-left-color: rgba(255, 255, 255, 0.9);
 }
 
 [data-theme="dark"] .glass-card {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.05));
+  background-size: 200% 200%;
+  animation: gradient-shift 15s ease infinite;
   border-top-color: rgba(255, 255, 255, 0.12);
   border-left-color: rgba(255, 255, 255, 0.08);
 }
@@ -342,10 +351,12 @@ body {
 
 [data-theme="light"] .glass-card:hover {
   background: linear-gradient(135deg, rgba(255, 220, 238, 1), rgba(225, 215, 255, 0.95), rgba(255, 235, 225, 0.95));
+  background-size: 200% 200%;
 }
 
 [data-theme="dark"] .glass-card:hover {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
+  background-size: 200% 200%;
 }
 
 /* ── Floating Animation ────────────────────────────────── */
@@ -368,19 +379,22 @@ body {
   animation: glow-pulse 3s infinite;
 }
 
-/* ── WhatsApp Pulse (lightweight single box-shadow animation) ── */
-@keyframes whatsapp-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5); }
-  70%  { box-shadow: 0 0 0 14px rgba(37, 211, 102, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+/* ── Blob Animation for Background ─────────────────────── */
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px, 0px) scale(1); }
 }
 
-/* ── Reduced Motion: Respect user accessibility preferences ── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+@utility animate-blob {
+  animation: blob 15s infinite;
+}
+
+@utility animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+@utility animation-delay-4000 {
+  animation-delay: 4s;
 }

@@ -8,8 +8,6 @@ import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import AnimatedBackground from "@/components/ui/animated-background";
-import { PlatformProvider } from "@/components/ui/capacitor-wrapper";
-import BottomNavigationBar from "@/components/ui/bottom-navigation-bar";
 
 
 const inter = Inter({
@@ -47,20 +45,17 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col relative z-0">
         <AnimatedBackground />
-        <PlatformProvider>
-          <ThemeProvider>
-            <Suspense fallback={null}>
-              <Tracker />
-            </Suspense>
-            <Header config={siteConfig} />
-            <div className="flex-1 pt-16 sm:pt-18 pb-20 md:pb-0">
-              {children}
-            </div>
-            <Footer config={siteConfig} />
-            <WhatsAppFAB config={siteConfig} />
-            <BottomNavigationBar />
-          </ThemeProvider>
-        </PlatformProvider>
+        <ThemeProvider>
+          <Suspense fallback={null}>
+            <Tracker />
+          </Suspense>
+          <Header config={siteConfig} />
+          <div className="flex-1 pt-16 sm:pt-18">
+            {children}
+          </div>
+          <Footer config={siteConfig} />
+          <WhatsAppFAB config={siteConfig} />
+        </ThemeProvider>
       </body>
     </html>
   );
