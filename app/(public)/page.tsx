@@ -9,6 +9,9 @@ import HeroCarousel from "@/components/ui/hero-carousel";
 import SectionHeading from "@/components/ui/section-heading";
 import KidsThemesSection from "@/components/ui/kids-themes-section";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 // ── Featured Services (async server component) ────────
 async function FeaturedServices({ services, maxItems }: { services: any[], maxItems: number }) {
   const featured = services
@@ -93,12 +96,7 @@ export default async function Home() {
     // Show Google reviews first
     displayTestimonials = [...mappedGoogleReviews, ...testimonials];
   }
-  <Image
-    src="./images/image.png" // Route of the image file
-    height={144} // Desired size with correct aspect ratio
-    width={144} // Desired size with correct aspect ratio
-    alt="Your Name"
-  />
+
   return (
     <main className="flex flex-col overflow-hidden">
       {/* ══════════════════════════════════════════════════

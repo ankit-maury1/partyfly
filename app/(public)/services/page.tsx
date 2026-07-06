@@ -3,6 +3,9 @@ import { getCategories, getKidsThemes, getServices } from "@/lib/data-fetchers";
 import { formatDisplaySlug } from "@/lib/format";
 import Link from "next/link";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata = {
     title: "Our Services | PartyFly",
     description:
