@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { MdLightMode, MdDarkMode } from "react-icons/md";
 
 function LoginForm() {
   const router = useRouter();
@@ -14,6 +15,21 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(errorParam || "");
   const [showPassword, setShowPassword] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("admin-theme") as "dark" | "light";
+    if (saved) {
+      setTheme(saved);
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    localStorage.setItem("admin-theme", next);
+    document.documentElement.setAttribute("data-theme", next);
+  };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,6 +75,36 @@ function LoginForm() {
         overflow: "hidden",
       }}
     >
+      {/* Floating Theme Toggle */}
+      <div style={{ position: "absolute", top: 16, right: 16, zIndex: 10 }}>
+        <button
+          onClick={toggleTheme}
+          style={{
+            background: "var(--admin-bg-alt)",
+            border: "1px solid var(--admin-border)",
+            color: "var(--admin-text-secondary)",
+            cursor: "pointer",
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 0,
+            outline: "none",
+            boxShadow: "var(--admin-shadow)",
+            transition: "all 0.25s cubic-bezier(0.25, 1, 0.5, 1)",
+          }}
+          className="admin-theme-toggle"
+          title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        >
+          {theme === "dark" ? (
+            <MdLightMode size={20} className="theme-icon-sun" style={{ color: "#fbbf24" }} />
+          ) : (
+            <MdDarkMode size={20} className="theme-icon-moon" style={{ color: "#d946ef" }} />
+          )}
+        </button>
+      </div>
       {/* Background decorations */}
       <div
         style={{

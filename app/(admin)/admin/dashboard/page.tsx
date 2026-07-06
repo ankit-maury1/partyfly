@@ -106,7 +106,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Recent Items */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 24, '@media (min-width: 768px)': { gridTemplateColumns: '1fr 1fr' } } as any}>
+      <div className="admin-recent-grid">
         {/* Recent Services */}
         <div className="admin-card" style={{ padding: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>

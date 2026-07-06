@@ -1,5 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import ImageCarousel from "@/components/ui/image-carousel";
+import { formatDisplaySlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -25,7 +29,9 @@ const categoryColors: Record<string, { bg: string; text: string; glow: string }>
 
 export default function ServiceCard({ service }: { service: any }) {
     const discount = getDiscountPercent(service.priceActual, service.priceDiscounted);
-    const colors = categoryColors[service.category] ?? {
+    const categoryString = Array.isArray(service.category) ? service.category[0] : service.category;
+    const formattedCategory = formatDisplaySlug(categoryString);
+    const colors = categoryColors[formattedCategory] ?? {
         bg: "bg-fuchsia-500/15",
         text: "text-fuchsia-600 dark:text-fuchsia-400",
         glow: "shadow-fuchsia-500/20",
@@ -33,22 +39,31 @@ export default function ServiceCard({ service }: { service: any }) {
 
     return (
         <Link
-            href={`/services/${service.slug}`}
-            id={`service-card-${service.slug}`}
+            href={`/services/${service.shortId || service.slug}`}
+            id={`service-card-${service.shortId || service.slug}`}
             className="glass-card group relative flex flex-col overflow-hidden rounded-3xl
                        transition-all duration-500 ease-out
                        active:scale-[0.98]"
         >
             {/* ── Image ──────────────────────────────────────── */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]">
-                <Image
-                    src={service.imageUrl}
-                    alt={service.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-700 ease-out
-                               group-hover:scale-110"
-                />
+            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]" onClick={(e) => {
+                // Prevent link click when interacting with carousel
+                if ((e.target as HTMLElement).closest('button')) {
+                    e.preventDefault();
+                }
+            }}>
+                {service.images && service.images.length > 0 ? (
+                    <ImageCarousel images={service.images} altPrefix={service.title} />
+                ) : (
+                    <Image
+                        src={service.imageUrl}
+                        alt={service.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-700 ease-out
+                                   group-hover:scale-110"
+                    />
+                )}
 
                 {/* Gradient overlay */}
                 <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent" />
@@ -89,7 +104,7 @@ export default function ServiceCard({ service }: { service: any }) {
                                     px-2.5 py-1 text-[10px] font-semibold tracking-wide
                                     sm:px-3 sm:text-xs`}
                     >
-                        {service.category}
+                        {formattedCategory}
                     </span>
                 </div>
             </div>

@@ -5,10 +5,13 @@ export interface ICategory extends Document {
   slug: string;
   icon?: string;
   imageUrl?: string;
+  imageDeleteUrl?: string;
   description?: string;
   gradient?: string;
   count: number;
+  order: number;
   isActive: boolean;
+  shortId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,15 +26,22 @@ const CategorySchema: Schema = new Schema<ICategory>(
     slug: {
       type: String,
       required: [true, "Slug is required"],
-      unique: true,
-      index: true,
       trim: true,
+    },
+    shortId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
     icon: {
       type: String,
       default: "",
     },
     imageUrl: {
+      type: String,
+      default: "",
+    },
+    imageDeleteUrl: {
       type: String,
       default: "",
     },
@@ -47,6 +57,10 @@ const CategorySchema: Schema = new Schema<ICategory>(
       type: Number,
       default: 0,
     },
+    order: {
+      type: Number,
+      default: 0,
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -56,6 +70,10 @@ const CategorySchema: Schema = new Schema<ICategory>(
     timestamps: true,
   }
 );
+
+if (process.env.NODE_ENV === "development") {
+  delete mongoose.models.Category;
+}
 
 const Category: Model<ICategory> = mongoose.models.Category || mongoose.model<ICategory>("Category", CategorySchema);
 

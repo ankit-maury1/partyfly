@@ -7,6 +7,7 @@ import Header from "@/components/ui/header";
 import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import AnimatedBackground from "@/components/ui/animated-background";
 
 
 const inter = Inter({
@@ -42,7 +43,8 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col relative z-0">
+        <AnimatedBackground />
         <ThemeProvider>
           <Suspense fallback={null}>
             <Tracker />

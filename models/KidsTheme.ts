@@ -5,8 +5,11 @@ export interface IKidsTheme extends Document {
   slug: string;
   icon?: string;
   imageUrl?: string;
+  imageDeleteUrl?: string;
   gradient?: string;
   isActive: boolean;
+  gender: "boy" | "girl" | "both";
+  shortId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,15 +24,22 @@ const KidsThemeSchema: Schema = new Schema<IKidsTheme>(
     slug: {
       type: String,
       required: [true, "Slug is required"],
-      unique: true,
-      index: true,
       trim: true,
+    },
+    shortId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
     icon: {
       type: String,
       default: "",
     },
     imageUrl: {
+      type: String,
+      default: "",
+    },
+    imageDeleteUrl: {
       type: String,
       default: "",
     },
@@ -41,11 +51,20 @@ const KidsThemeSchema: Schema = new Schema<IKidsTheme>(
       type: Boolean,
       default: true,
     },
+    gender: {
+      type: String,
+      enum: ["boy", "girl", "both"],
+      default: "both",
+    },
   },
   {
     timestamps: true,
   }
 );
+
+if (process.env.NODE_ENV === "development") {
+  delete mongoose.models.KidsTheme;
+}
 
 const KidsTheme: Model<IKidsTheme> = mongoose.models.KidsTheme || mongoose.model<IKidsTheme>("KidsTheme", KidsThemeSchema);
 

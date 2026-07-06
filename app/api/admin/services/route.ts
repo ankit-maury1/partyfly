@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import { getSession } from "@/lib/auth";
+import crypto from "crypto";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -18,7 +20,7 @@ export async function GET(request: NextRequest) {
 
     const query: any = {};
     if (search) query.title = { $regex: search, $options: "i" };
-    if (category) query.category = category;
+    if (category) query.category = category; // Mongoose automatically handles finding this in an array
     if (active === "true") query.isActive = true;
     if (active === "false") query.isActive = false;
 
@@ -58,9 +60,18 @@ export async function POST(request: NextRequest) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
     }
+    
+    // Generate static unique short ID for hybrid routing
+    if (!body.shortId) {
+      body.shortId = crypto.randomBytes(3).toString("hex");
+    }
 
     body.createdBy = session.name || session.email;
     const service = await Service.create(body);
+
+    revalidateTag("services", "max");
+    revalidateTag("categories", "max");
+    revalidateTag("kids-themes", "max");
 
     return Response.json({ service }, { status: 201 });
   } catch (error: any) {

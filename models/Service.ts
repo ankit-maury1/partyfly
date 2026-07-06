@@ -5,16 +5,19 @@ export interface IService extends Document {
     title: string;
     slug: string;
     description: string;
-    category: string;
+    category: string[];
     priceActual: number;
     priceDiscounted: number;
     location: string;
     duration: string;
     imageUrl: string;
+    imageDeleteUrl?: string;
+    images: { url: string; deleteUrl: string }[];
     features: string[];
     isActive: boolean;
     isFeatured: boolean;
-    theme: string;
+    theme: string[];
+    shortId?: string;
     pageViews: number;
     createdBy: string;
     updatedBy: string | null;
@@ -33,8 +36,6 @@ const ServiceSchema: Schema = new Schema<IService>(
         slug: {
             type: String,
             required: [true, "Slug is required"],
-            unique: true,
-            index: true,
             trim: true
         },
         description: {
@@ -42,9 +43,8 @@ const ServiceSchema: Schema = new Schema<IService>(
             required: [true, "Description is required"]
         },
         category: {
-            type: String,
-            required: [true, "Category is required"],
-            trim: true
+            type: [String],
+            required: [true, "At least one category is required"]
         },
         priceActual: {
             type: Number,
@@ -67,6 +67,19 @@ const ServiceSchema: Schema = new Schema<IService>(
             type: String,
             required: [true, "Image URL from Cloudinary is required"]
         },
+        imageDeleteUrl: {
+            type: String,
+            default: ""
+        },
+        images: {
+            type: [
+                {
+                    url: String,
+                    deleteUrl: String
+                }
+            ],
+            default: []
+        },
         features: {
             type: [String],
             default: []
@@ -88,9 +101,13 @@ const ServiceSchema: Schema = new Schema<IService>(
             default: null
         },
         theme: {
+            type: [String],
+            default: []
+        },
+        shortId: {
             type: String,
-            default: "",
-            index: true
+            unique: true,
+            sparse: true
         },
         pageViews: {
             type: Number,
@@ -101,6 +118,10 @@ const ServiceSchema: Schema = new Schema<IService>(
         timestamps: true
     }
 );
+
+if (process.env.NODE_ENV === "development") {
+    delete mongoose.models.Service;
+}
 
 // 3. Model ko strongly typed banaya Model<IService> ki madad se
 const Service: Model<IService> = mongoose.models.Service || mongoose.model<IService>("Service", ServiceSchema);

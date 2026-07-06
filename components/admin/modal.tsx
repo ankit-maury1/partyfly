@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface ModalProps {
   isOpen: boolean;
@@ -12,11 +13,29 @@ interface ModalProps {
 }
 
 export default function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalProps) {
-  if (!isOpen) return null;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
+  if (!isOpen || !mounted) return null;
 
   const maxWidth = size === "sm" ? "420px" : size === "lg" ? "720px" : "560px";
 
-  return (
+  const modalContent = (
     <div className="admin-modal-overlay" onClick={onClose}>
       <div
         className="admin-modal"
@@ -58,4 +77,6 @@ export default function Modal({ isOpen, onClose, title, children, footer, size =
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }

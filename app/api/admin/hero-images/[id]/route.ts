@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import HeroImage from "@/models/HeroImage";
 import { getSession } from "@/lib/auth";
+import { deleteFromImgbb } from "@/lib/imgbb";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -38,7 +39,13 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     await dbConnect();
     const { id } = await params;
-    await HeroImage.findByIdAndDelete(id);
+    const image = await HeroImage.findById(id);
+    if (image) {
+      if (image.imageDeleteUrl) {
+        await deleteFromImgbb(image.imageDeleteUrl);
+      }
+      await image.deleteOne();
+    }
     return Response.json({ success: true });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });

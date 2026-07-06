@@ -4,6 +4,9 @@ import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/toast";
 import ImageUpload from "@/components/admin/image-upload";
+import MultiImageUpload, { ImageType } from "@/components/admin/multi-image-upload";
+import Modal from "@/components/admin/modal";
+import { MdAdd } from "react-icons/md";
 
 export default function EditServicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -12,34 +15,61 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [categories, setCategories] = useState<any[]>([]);
+  const [kidsThemes, setKidsThemes] = useState<any[]>([]);
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeForm, setThemeForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [savingCat, setSavingCat] = useState(false);
+  const [catForm, setCatForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
   const [featureInput, setFeatureInput] = useState("");
   const [form, setForm] = useState({
-    title: "", slug: "", description: "", category: "", priceActual: "", priceDiscounted: "",
-    location: "Kolkata", duration: "", imageUrl: "", features: [] as string[],
-    isActive: true, isFeatured: false, theme: "",
+    title: "", slug: "", description: "", category: [] as string[], priceActual: "", priceDiscounted: "",
+    location: "Kolkata", duration: "", imageUrl: "", imageDeleteUrl: "", images: [] as ImageType[], features: [] as string[],
+    isActive: true, isFeatured: false, theme: [] as string[],
   });
 
   useEffect(() => {
     Promise.all([
       fetch(`/api/admin/services/${id}`).then(r => r.json()),
       fetch("/api/admin/categories").then(r => r.json()),
-    ]).then(([serviceData, catData]) => {
+      fetch("/api/admin/kids-themes").then(r => r.json()),
+    ]).then(([serviceData, catData, kidsThemesData]) => {
       if (serviceData.service) {
         const s = serviceData.service;
         setForm({
           title: s.title || "", slug: s.slug || "", description: s.description || "",
-          category: s.category || "", priceActual: String(s.priceActual || ""),
+          category: Array.isArray(s.category) ? s.category : (s.category ? [s.category] : []), 
+          priceActual: String(s.priceActual || ""),
           priceDiscounted: String(s.priceDiscounted || ""), location: s.location || "Kolkata",
-          duration: s.duration || "", imageUrl: s.imageUrl || "", features: s.features || [],
-          isActive: s.isActive ?? true, isFeatured: s.isFeatured ?? false, theme: s.theme || "",
+          duration: s.duration || "", imageUrl: s.imageUrl || "", imageDeleteUrl: s.imageDeleteUrl || "", 
+          images: s.images?.length > 0 ? s.images : (s.imageUrl ? [{ url: s.imageUrl, deleteUrl: s.imageDeleteUrl || "" }] : []),
+          features: s.features || [],
+          isActive: s.isActive ?? true, isFeatured: s.isFeatured ?? false, 
+          theme: Array.isArray(s.theme) ? s.theme : (s.theme ? [s.theme] : []),
         });
       }
       setCategories(catData.categories || []);
+      setKidsThemes(kidsThemesData.themes || []);
     }).finally(() => setFetching(false));
   }, [id]);
 
   function updateField(field: string, value: any) {
-    setForm(prev => ({ ...prev, [field]: value }));
+    setForm(prev => {
+      const updated = { ...prev, [field]: value };
+      if (field === "title" && !prev.slug) {
+        updated.slug = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      }
+      return updated;
+    });
+  }
+
+  function toggleArrayField(field: "category" | "theme", value: string) {
+    setForm(prev => {
+      const current = prev[field] as string[];
+      const updated = current.includes(value) ? current.filter(item => item !== value) : [...current, value];
+      return { ...prev, [field]: updated };
+    });
   }
 
   function addFeature() {
@@ -57,9 +87,21 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
     e.preventDefault();
     setLoading(true);
     try {
-      const body = { ...form, priceActual: Number(form.priceActual), priceDiscounted: Number(form.priceDiscounted) };
+      if (form.category.length === 0) {
+        showToast("Please select at least one category.", "error");
+        setLoading(false);
+        return;
+      }
+      
+      const payload = { 
+        ...form, 
+        priceActual: Number(form.priceActual), 
+        priceDiscounted: Number(form.priceDiscounted),
+        imageUrl: form.images.length > 0 ? form.images[0].url : "",
+        imageDeleteUrl: form.images.length > 0 ? form.images[0].deleteUrl : ""
+      };
       const res = await fetch(`/api/admin/services/${id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
       showToast("Service updated!", "success");
@@ -68,25 +110,76 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
     finally { setLoading(false); }
   }
 
+  async function handleSaveTheme(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingTheme(true);
+    try {
+      const res = await fetch("/api/admin/kids-themes", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(themeForm)
+      });
+      if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+      const newThemeData = await res.json();
+      showToast("Theme created!", "success");
+      const createdTheme = newThemeData.theme;
+      const themeId = createdTheme.shortId ? `${createdTheme.slug}-${createdTheme.shortId}` : createdTheme.slug;
+      setKidsThemes(prev => [...prev, createdTheme]);
+      setForm(prev => ({ ...prev, theme: [...prev.theme, themeId] }));
+      setThemeModalOpen(false);
+      setThemeForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+    } catch (err: any) { showToast(err.message, "error"); }
+    finally { setSavingTheme(false); }
+  }
+
+  async function handleSaveCat(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingCat(true);
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(catForm)
+      });
+      if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+      const newCatData = await res.json();
+      showToast("Category created!", "success");
+      const createdCat = newCatData.category;
+      const catId = createdCat.shortId ? `${createdCat.slug}-${createdCat.shortId}` : createdCat.slug;
+      setCategories(prev => [...prev, createdCat]);
+      setForm(prev => ({ ...prev, category: [...prev.category, catId] }));
+      setCatModalOpen(false);
+      setCatForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
+    } catch (err: any) { showToast(err.message, "error"); }
+    finally { setSavingCat(false); }
+  }
+
   if (fetching) {
     return <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="admin-spinner" style={{ width: 36, height: 36 }} /></div>;
   }
 
   return (
     <div className="admin-animate-in" style={{ maxWidth: 720, margin: "0 auto" }}>
-      <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 24 }}>Edit Service</h2>
+      <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 24 }}>Edit {form.title || "Service"}</h2>
 
       <form onSubmit={handleSubmit}>
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Basic Info</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Title *</label><input className="admin-input" value={form.title} onChange={e => updateField("title", e.target.value)} required /></div>
-            <div><label className="admin-label">Slug *</label><input className="admin-input" value={form.slug} onChange={e => updateField("slug", e.target.value)} required /></div>
-            <div><label className="admin-label">Category *</label>
-              <select className="admin-select" value={form.category} onChange={e => updateField("category", e.target.value)} required>
-                <option value="">Select</option>
-                {categories.map(c => <option key={c._id} value={c.slug}>{c.name}</option>)}
-              </select>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <label className="admin-label" style={{ marginBottom: 0 }}>Categories *</label>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => setCatModalOpen(true)}><MdAdd size={14} /> New Category</button>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {categories.map(c => (
+                  <button
+                    key={c._id}
+                    type="button"
+                    onClick={() => toggleArrayField("category", c.shortId ? `${c.slug}-${c.shortId}` : c.slug)}
+                    className={`admin-btn admin-btn-sm ${form.category.includes(c.shortId ? `${c.slug}-${c.shortId}` : c.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
             </div>
             <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Description *</label><textarea className="admin-textarea" value={form.description} onChange={e => updateField("description", e.target.value)} required rows={3} /></div>
           </div>
@@ -99,13 +192,34 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
             <div><label className="admin-label">Discounted Price (₹) *</label><input className="admin-input" type="number" value={form.priceDiscounted} onChange={e => updateField("priceDiscounted", e.target.value)} required /></div>
             <div><label className="admin-label">Location</label><input className="admin-input" value={form.location} onChange={e => updateField("location", e.target.value)} /></div>
             <div><label className="admin-label">Duration *</label><input className="admin-input" value={form.duration} onChange={e => updateField("duration", e.target.value)} required /></div>
-            <div><label className="admin-label">Theme Tag</label><input className="admin-input" value={form.theme} onChange={e => updateField("theme", e.target.value)} /></div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <label className="admin-label" style={{ marginBottom: 0 }}>Kids Theme Tags</label>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => setThemeModalOpen(true)}><MdAdd size={14} /> New Theme</button>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {kidsThemes.map(t => (
+                  <button
+                    key={t._id}
+                    type="button"
+                    onClick={() => toggleArrayField("theme", t.shortId ? `${t.slug}-${t.shortId}` : t.slug)}
+                    className={`admin-btn admin-btn-sm ${form.theme.includes(t.shortId ? `${t.slug}-${t.shortId}` : t.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Image</h3>
-          <ImageUpload value={form.imageUrl} onChange={(url) => updateField("imageUrl", url)} />
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Images</h3>
+          <MultiImageUpload 
+            images={form.images} 
+            onChange={(images) => updateField("images", images)} 
+            maxImages={7}
+          />
         </div>
 
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
@@ -140,6 +254,30 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
           </button>
         </div>
       </form>
+
+      <Modal isOpen={themeModalOpen} onClose={() => setThemeModalOpen(false)} title="New Kids Theme" footer={
+        <><button type="button" className="admin-btn admin-btn-secondary" onClick={() => setThemeModalOpen(false)}>Cancel</button>
+        <button type="button" className="admin-btn admin-btn-primary" onClick={handleSaveTheme} disabled={savingTheme}>{savingTheme ? "Saving..." : "Save"}</button></>
+      }>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div><label className="admin-label">Name *</label><input className="admin-input" value={themeForm.name} onChange={e => setThemeForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
+          <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={themeForm.icon} onChange={e => setThemeForm(p => ({ ...p, icon: e.target.value }))} placeholder="🦁" /></div>
+          <ImageUpload value={themeForm.imageUrl} deleteUrl={themeForm.imageDeleteUrl} onChange={(url, deleteUrl) => setThemeForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
+          <div><label className="admin-label">Gradient</label><input className="admin-input" value={themeForm.gradient} onChange={e => setThemeForm(p => ({ ...p, gradient: e.target.value }))} /></div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={catModalOpen} onClose={() => setCatModalOpen(false)} title="New Category" footer={
+        <><button type="button" className="admin-btn admin-btn-secondary" onClick={() => setCatModalOpen(false)}>Cancel</button>
+        <button type="button" className="admin-btn admin-btn-primary" onClick={handleSaveCat} disabled={savingCat}>{savingCat ? "Saving..." : "Save"}</button></>
+      }>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div><label className="admin-label">Name *</label><input className="admin-input" value={catForm.name} onChange={e => setCatForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
+          <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={catForm.icon} onChange={e => setCatForm(p => ({ ...p, icon: e.target.value }))} placeholder="🎂" /></div>
+          <ImageUpload value={catForm.imageUrl} deleteUrl={catForm.imageDeleteUrl} onChange={(url, deleteUrl) => setCatForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
+          <div><label className="admin-label">Description</label><textarea className="admin-textarea" value={catForm.description} onChange={e => setCatForm(p => ({ ...p, description: e.target.value }))} rows={2} /></div>
+        </div>
+      </Modal>
     </div>
   );
 }
