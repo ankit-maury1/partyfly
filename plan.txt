@@ -65,3 +65,18 @@ Ganesh chaturthi decoration
 New shop opening decoration 
 New car reveal decoration 
 Something else 🔍
+
+
+
+
+
+
+
+
+
+
+
+
+
+I have to make my app/website very lightweight fast performance even in low config phones and speed bcz for now it is getting slower and hang the phone maybe due to the caches or whatever is that please ensure to not give too much load on the frontend and end user device and ensure it wor ks smooth everywhere.
+I notices some lags on the home page when fully data loaded maybe we need some different architecture or whatever please analyse codebase and suggest best method and also mention why it is getting slower.

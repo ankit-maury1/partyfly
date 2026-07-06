@@ -59,12 +59,16 @@ function ArrowRightIcon() {
 // HOME PAGE
 // ═══════════════════════════════════════════════════════
 export default async function Home() {
-  const siteConfig = await getSiteConfig();
-  const categories = await getCategories();
-  const kidsThemes = await getKidsThemes();
-  const services = await getServices();
-  const testimonials = await getTestimonials();
-  const googlePlaceData = await getGoogleReviews();
+  // Parallel data fetching — all 6 queries run simultaneously instead of sequentially
+  const [siteConfig, categories, kidsThemes, services, testimonials, googlePlaceData] =
+    await Promise.all([
+      getSiteConfig(),
+      getCategories(),
+      getKidsThemes(),
+      getServices(),
+      getTestimonials(),
+      getGoogleReviews(),
+    ]);
 
   if (!siteConfig) return null; // or loading state
 
@@ -93,12 +97,7 @@ export default async function Home() {
     // Show Google reviews first
     displayTestimonials = [...mappedGoogleReviews, ...testimonials];
   }
-  <Image
-    src="./images/image.png" // Route of the image file
-    height={144} // Desired size with correct aspect ratio
-    width={144} // Desired size with correct aspect ratio
-    alt="Your Name"
-  />
+
   return (
     <main className="flex flex-col overflow-hidden">
       {/* ══════════════════════════════════════════════════
