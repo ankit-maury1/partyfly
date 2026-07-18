@@ -41,6 +41,7 @@ export default function ServiceCard({ service }: { service: any }) {
     return (
         <Link
             href={`/services/${serviceSlug}`}
+            prefetch={false}
             id={`service-card-${serviceSlug}`}
             className="glass-card cv-auto transform-gpu group relative flex flex-col overflow-hidden rounded-3xl
                        transition-all duration-300 ease-out

@@ -62,18 +62,27 @@ function ArrowRightIcon() {
 // HOME PAGE
 // ═══════════════════════════════════════════════════════
 export default async function Home() {
-  const siteConfig = await getSiteConfig();
-  const categories = await getCategories();
-  const kidsThemes = await getKidsThemes();
-  const services = await getServices();
-  const testimonials = await getTestimonials();
-  const googlePlaceData = await getGoogleReviews();
+  const [
+    siteConfig,
+    categories,
+    kidsThemes,
+    services,
+    testimonials,
+    googlePlaceData
+  ] = await Promise.all([
+    getSiteConfig(),
+    getCategories(),
+    getKidsThemes(),
+    getServices(),
+    getTestimonials(),
+    getGoogleReviews()
+  ]);
 
   if (!siteConfig) return null; // or loading state
 
   const { hero, categoriesSection, featuredSection, howItWorks, stats, testimonialsSection, ctaBanner } = siteConfig;
   const heroImages = services.slice(0, 5).map((s: any) => ({ url: s.imageUrl, title: s.title }));
-  
+
   // Merge Google Reviews with existing Testimonials
   let displayTestimonials = [...testimonials];
   let googleRating = null;
@@ -92,7 +101,7 @@ export default async function Home() {
       profilePhotoUrl: gr.profile_photo_url,
       isGoogle: true
     }));
-    
+
     // Show Google reviews first
     displayTestimonials = [...mappedGoogleReviews, ...testimonials];
   }
@@ -114,13 +123,31 @@ export default async function Home() {
           // subtitle={categoriesSection.subtitle}
           />
 
-          {/* Grid layout for all screens without scroll */}
-          <div className="grid grid-cols-4 gap-2 sm:gap-6 lg:grid-cols-6">
+          {/*
+            Mobile: 2-row grid that scrolls horizontally
+            — grid-auto-flow:column pushes cards across columns
+            — 2 fixed rows + overflow-x-auto = horizontal 2-row carousel
+            Desktop (sm+): normal responsive grid
+          */}
+          <div
+            className="overflow-x-auto no-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0
+                        sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible lg:grid-cols-6"
+            style={{
+              // Mobile only: 2-row grid flowing right
+              display: "grid" as const,
+              gridTemplateRows: "repeat(2, auto)",
+              gridAutoFlow: "column",
+              gridAutoColumns: "max-content",
+              gap: "8px",
+              paddingBottom: "6px",
+            } as React.CSSProperties}
+          >
             {categories.map((cat: any) => (
-              <div key={cat.slug} className="animate-fade-in-up h-full">
+              <div key={cat.slug} className="animate-fade-in-up w-[88px] sm:w-auto">
                 <Link
                   href={`/services?category=${cat.shortId ? `${cat.slug}-${cat.shortId}` : cat.slug}`}
-                  className="glass-card group flex flex-col items-center justify-start gap-2 rounded-xl p-2 text-center transition-all duration-400
+                  prefetch={false}
+                  className="glass-card group flex flex-col items-center justify-start gap-2 rounded-xl p-2 text-center transition-all duration-300
                              active:scale-95 sm:rounded-3xl sm:gap-4 sm:p-5 h-full"
                 >
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-300 group-hover:scale-105">
@@ -145,6 +172,7 @@ export default async function Home() {
         </div>
       </section>
 
+
       {/* ══════════════════════════════════════════════════
           KIDS THEMES GRID (Client Component with Gender Slider)
          ══════════════════════════════════════════════════ */}
@@ -153,12 +181,11 @@ export default async function Home() {
       {/* ══════════════════════════════════════════════════
           FEATURED SERVICES (Suspense)
          ══════════════════════════════════════════════════ */}
-      <section id="featured-services" className="bg-(--pf-bg-alt) px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
+      {/* <section id="featured-services" className="bg-(--pf-bg-alt) px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <div className="mb-6 flex flex-col items-start gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div>
               <p className="mb-2 text-xs font-bold uppercase tracking-widest text-pf-accent">
-                {/* {featuredSection.label} */}
               </p>
               <h2 className="text-2xl font-extrabold text-(--pf-text) sm:text-3xl lg:text-4xl">
                 {featuredSection.heading}
@@ -183,7 +210,7 @@ export default async function Home() {
             <FeaturedServices services={services} maxItems={siteConfig.featuredSection.maxItems || 3} />
           </Suspense>
         </div>
-      </section>
+      </section> */}
 
       {/* ══════════════════════════════════════════════════
           HOW IT WORKS
@@ -247,7 +274,7 @@ export default async function Home() {
             heading={testimonialsSection.heading}
             subtitle={testimonialsSection.subtitle}
           />
-          
+
           {googleRating && (
             <div className="mb-6 flex flex-col items-center justify-center gap-2 sm:mb-8 animate-fade-in-up">
               <div className="flex items-center gap-2">

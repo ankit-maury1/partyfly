@@ -1,0 +1,35 @@
+import { getCategories, getSiteConfig } from "@/lib/data-fetchers";
+import ContactForm from "./ContactForm";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+export const metadata = {
+  title: "Contact Us | PartyFly",
+  description: "Plan your dream celebration in Kolkata. Contact PartyFly for custom birthday, anniversary, and wedding decorations.",
+};
+
+export default async function ContactPage() {
+  const [categories, siteConfig] = await Promise.all([
+    getCategories(),
+    getSiteConfig(),
+  ]);
+
+  const whatsappNumber = siteConfig?.contact?.whatsapp?.number || "919876543210";
+
+  return (
+    <main className="min-h-screen" style={{ background: "var(--pf-bg)" }}>
+      {/* Background radial gradient to look premium */}
+      <div
+        className="absolute inset-0 opacity-10 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 0%, var(--pf-gradient-start) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, var(--pf-gradient-end) 0%, transparent 60%)",
+        }}
+      />
+      <div className="relative z-10">
+        <ContactForm categories={categories} whatsappNumber={whatsappNumber} />
+      </div>
+    </main>
+  );
+}

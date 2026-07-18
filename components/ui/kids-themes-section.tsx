@@ -25,7 +25,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
         <SectionHeading heading="Kid's Theme Decoration" />
 
         {/* High-Visibility Gender Toggle */}
-        <div className="flex justify-center mb-8">
+        <div className="flex justify-center mb-6">
           <div className="relative flex items-center p-1 rounded-full bg-(--pf-surface) border border-(--pf-border) shadow-md w-64 h-12">
             {/* Sliding Active Pill */}
             <div 
@@ -61,27 +61,29 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
 
         <div 
           key={filter} 
-          className="grid grid-cols-4 gap-2 sm:gap-6 lg:grid-cols-6 min-h-[150px]"
+          className="grid grid-cols-3 gap-1.5 sm:gap-4 sm:grid-cols-4 lg:grid-cols-6 min-h-[150px]"
         >
           {filteredThemes.length > 0 ? (
             filteredThemes.map((theme: any) => (
               <div key={theme.slug || theme._id} className="h-full">
                 <Link
                   href={`/services?theme=${theme.shortId ? `${theme.slug}-${theme.shortId}` : theme.slug}`}
-                  className="glass-card group flex flex-col items-center justify-start gap-2 rounded-xl p-2 text-center transition-all duration-200
-                             active:scale-95 sm:rounded-3xl sm:gap-4 sm:p-5 h-full"
+                  prefetch={false}
+                  className="glass-card group flex flex-col items-center justify-start gap-1 rounded-xl p-1.5 text-center transition-all duration-200
+                             active:scale-95 sm:rounded-3xl sm:gap-3 sm:p-4 h-full"
                 >
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-200 group-hover:scale-105">
+                  {/* Larger image: h-20 w-20 on mobile (was h-14 w-14), h-28 w-28 on sm */}
+                  <div className="relative h-20 w-full shrink-0 overflow-hidden rounded-lg shadow-md sm:h-28 sm:w-28 sm:rounded-full transition-transform duration-200 group-hover:scale-105">
                     {theme.imageUrl ? (
-                      <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 56px, 96px" className="object-cover" />
+                      <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 96px, 112px" className="object-cover" />
                     ) : (
-                      <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${theme.gradient} text-2xl sm:text-4xl`}>
+                      <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${theme.gradient} text-3xl sm:text-4xl`}>
                         {theme.icon}
                       </div>
                     )}
                   </div>
                   <div className="flex flex-col items-center justify-center w-full grow">
-                    <h3 className="text-[10px] font-bold text-(--pf-text) leading-tight sm:text-base line-clamp-2">{theme.name}</h3>
+                    <h3 className="text-[10px] font-bold text-(--pf-text) leading-tight sm:text-sm line-clamp-2">{theme.name}</h3>
                     <p className="mt-0.5 text-[9px] text-(--pf-text-muted) sm:mt-1 sm:text-xs hidden sm:block">
                       {theme.count} {theme.count === 1 ? 'Theme' : 'Themes'}
                     </p>
@@ -90,7 +92,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
               </div>
             ))
           ) : (
-            <div className="col-span-4 lg:col-span-6 flex items-center justify-center h-32 text-sm text-(--pf-text-secondary)">
+            <div className="col-span-3 sm:col-span-4 lg:col-span-6 flex items-center justify-center h-32 text-sm text-(--pf-text-secondary)">
               No themes found for this gender yet.
             </div>
           )}
@@ -99,3 +101,4 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
     </section>
   );
 }
+

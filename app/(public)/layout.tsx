@@ -6,6 +6,7 @@ import { ThemeProvider, themeInitScript } from "@/components/ui/theme-provider";
 import Header from "@/components/ui/header";
 import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
+import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import AnimatedBackground from "@/components/ui/animated-background";
 
@@ -50,11 +51,16 @@ export default async function RootLayout({
             <Tracker />
           </Suspense>
           <Header config={siteConfig} />
-          <div className="flex-1 pt-16 sm:pt-18">
+          <div className="flex-1 pt-16 sm:pt-18 pb-[62px] md:pb-0">
             {children}
           </div>
           <Footer config={siteConfig} />
-          <WhatsAppFAB config={siteConfig} />
+          {/* Desktop WhatsApp FAB — hidden on mobile (bottom nav handles it) */}
+          <div className="hidden md:block">
+            <WhatsAppFAB config={siteConfig} />
+          </div>
+          {/* Mobile Bottom Navigation with WhatsApp above */}
+          <BottomNav config={siteConfig} />
         </ThemeProvider>
       </body>
     </html>

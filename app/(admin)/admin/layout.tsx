@@ -7,6 +7,7 @@ import "./globals.css";
 import Sidebar from "@/components/admin/sidebar";
 import AdminHeader from "@/components/admin/admin-header";
 import { ToastProvider } from "@/components/admin/toast";
+import NotificationAlert from "@/components/admin/NotificationAlert";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -160,6 +161,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </head>
       <body style={{ minHeight: "100dvh" }}>
         <ToastProvider>
+          {/* Real-time notification alert — polls every 20s, full-screen on new booking/contact */}
+          <NotificationAlert />
+
           <Sidebar
             collapsed={sidebarCollapsed}
             mobileOpen={mobileOpen}

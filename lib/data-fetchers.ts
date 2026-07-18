@@ -1,3 +1,4 @@
+import { cache } from "react";
 import dbConnect from "./mongodb";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
@@ -6,16 +7,16 @@ import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
 import { getServiceUrlSlug } from "@/lib/format";
 
-export async function getSiteConfig() {
+export const getSiteConfig = cache(async () => {
   await dbConnect();
   const config = await SiteConfigModel.findOne().lean();
   if (!config) return null;
   
   const plainConfig = JSON.parse(JSON.stringify(config));
   return plainConfig;
-}
+});
 
-export async function getCategories() {
+export const getCategories = cache(async () => {
   await dbConnect();
   const [categories, serviceCounts] = await Promise.all([
     Category.find({ isActive: true }).sort({ order: 1 }).lean(),
@@ -37,9 +38,9 @@ export async function getCategories() {
   }));
 
   return JSON.parse(JSON.stringify(mappedCategories));
-}
+});
 
-export async function getKidsThemes() {
+export const getKidsThemes = cache(async () => {
   await dbConnect();
   const [themes, themeCounts] = await Promise.all([
     KidsTheme.find({ isActive: true }).sort({ order: 1 }).lean(),
@@ -61,15 +62,15 @@ export async function getKidsThemes() {
   }));
 
   return JSON.parse(JSON.stringify(mappedThemes));
-}
+});
 
-export async function getServices() {
+export const getServices = cache(async () => {
   await dbConnect();
   const services = await Service.find({ isActive: true }).sort({ order: 1 }).lean();
   return JSON.parse(JSON.stringify(services));
-}
+});
 
-export async function getServiceBySlug(slugParam: string) {
+export const getServiceBySlug = cache(async (slugParam: string) => {
   await dbConnect();
   
   // 1. Try finding by shortId directly
@@ -99,15 +100,15 @@ export async function getServiceBySlug(slugParam: string) {
     service: plainService, 
     expectedSlug 
   };
-}
+});
 
-export async function getTestimonials() {
+export const getTestimonials = cache(async () => {
   await dbConnect();
   const testimonials = await Testimonial.find({ isActive: true }).sort({ order: 1 }).lean();
   return JSON.parse(JSON.stringify(testimonials));
-}
+});
 
-export async function getGoogleReviews() {
+export const getGoogleReviews = cache(async () => {
   const apiKey = process.env.GOOGLE_PLACE_API_KEY;
   const placeId = process.env.GOOGLE_PLACE_ID;
 
@@ -118,7 +119,7 @@ export async function getGoogleReviews() {
   try {
     const res = await fetch(
       `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,rating,user_ratings_total,reviews&key=${apiKey}`,
-      { cache: "no-store" }
+      { next: { revalidate: 3600 } } // Cache for 1 hour using Next.js official fetch revalidation
     );
     
     if (!res.ok) {
@@ -138,4 +139,4 @@ export async function getGoogleReviews() {
     console.error("Error fetching Google Reviews:", error);
     return null;
   }
-}
+});

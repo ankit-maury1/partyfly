@@ -8,7 +8,7 @@ import crypto from "crypto";
 export async function POST() {
   try {
     await dbConnect();
-    
+
     // 1. Generate shortId for all Categories that don't have one
     const categories = await Category.find({});
     for (const cat of categories) {
@@ -44,7 +44,7 @@ export async function POST() {
 
     for (const service of services) {
       let needsSave = false;
-      
+
       // Ensure service has shortId
       if (!service.shortId) {
         service.shortId = crypto.randomBytes(3).toString("hex");
@@ -56,7 +56,7 @@ export async function POST() {
         const newCategories = service.category.map((cat: string) => {
           return categoryMap[cat] || cat; // If it's a slug, map it to shortId, else leave it
         });
-        
+
         // Check if anything changed
         if (JSON.stringify(newCategories) !== JSON.stringify(service.category)) {
           service.category = newCategories;
@@ -69,7 +69,7 @@ export async function POST() {
         const newThemes = service.theme.map((t: string) => {
           return themeMap[t] || t; // If it's a slug, map it to shortId, else leave it
         });
-        
+
         // Check if anything changed
         if (JSON.stringify(newThemes) !== JSON.stringify(service.theme)) {
           service.theme = newThemes;

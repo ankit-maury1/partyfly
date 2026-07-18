@@ -49,6 +49,7 @@ export default function Header({ config }: { config: any }) {
               alt="PartyFly Logo"
               width={36}
               height={36}
+              priority
               className="h-8 w-8 sm:h-9 sm:w-9 object-contain rounded-full shadow-sm"
             />
             <span>
@@ -117,42 +118,20 @@ export default function Header({ config }: { config: any }) {
               Book Now
             </a>
 
-            {/* Hamburger — Mobile only */}
-            <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              id="hamburger-btn"
-              aria-label="Toggle navigation menu"
-              className="relative flex h-9 w-9 flex-col items-center justify-center gap-[5px]
-                         rounded-full border border-[var(--pf-border)] bg-[var(--pf-surface)]
-                         transition-all duration-300
-                         hover:border-[var(--pf-border-hover)] hover:bg-pf-surface-hover
-                         active:scale-90 md:hidden sm:h-10 sm:w-10"
-            >
-              <span
-                className={`h-[2px] w-4 rounded-full bg-[var(--pf-text)] transition-all duration-300 sm:w-[18px]
-                            ${menuOpen ? "translate-y-[7px] rotate-45" : ""}`}
-              />
-              <span
-                className={`h-[2px] w-4 rounded-full bg-[var(--pf-text)] transition-all duration-300 sm:w-[18px]
-                            ${menuOpen ? "opacity-0 scale-0" : ""}`}
-              />
-              <span
-                className={`h-[2px] w-4 rounded-full bg-[var(--pf-text)] transition-all duration-300 sm:w-[18px]
-                            ${menuOpen ? "-translate-y-[7px] -rotate-45" : ""}`}
-              />
-            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Menu Overlay */}
-      <HamburgerMenu
-        isOpen={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        navLinks={navLinks}
-        currentPath={pathname}
-        config={config}
-      />
+      {/* Desktop slide-out menu (desktop only, bottom nav handles mobile) */}
+      <div className="hidden md:block">
+        <HamburgerMenu
+          isOpen={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          navLinks={navLinks}
+          currentPath={pathname}
+          config={config}
+        />
+      </div>
     </>
   );
 }

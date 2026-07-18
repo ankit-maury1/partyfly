@@ -11,13 +11,13 @@ const quickLinks = [
   { label: "Contact Us", href: "#contact" },
 ];
 
-const serviceLinks = [
-  { label: "Birthday Decorations", href: "/services/birthday" },
-  { label: "Anniversary Setups", href: "/services/anniversary" },
-  { label: "Wedding Decor", href: "/services/wedding" },
-  { label: "Baby Shower", href: "/services/baby-shower" },
-  { label: "Engagement", href: "/services/engagement" },
-];
+// const serviceLinks = [
+//   { label: "Birthday Decorations", href: "/services/birthday" },
+//   { label: "Anniversary Setups", href: "/services/anniversary" },
+//   { label: "Wedding Decor", href: "/services/wedding" },
+//   { label: "Baby Shower", href: "/services/baby-shower" },
+//   { label: "Engagement", href: "/services/engagement" },
+// ];
 
 export default function Footer({ config }: { config: any }) {
   // Prevent hydration mismatch for dynamic dates
@@ -31,7 +31,8 @@ export default function Footer({ config }: { config: any }) {
     <footer
       id="contact"
       className="relative overflow-hidden"
-      style={{ background: "var(--pf-footer-bg)" }}
+      data-theme="dark"
+      style={{ background: "var(--pf-footer-bg, #1C1D24)" }}
     >
       {/* Top gradient accent line */}
       <div
@@ -144,7 +145,7 @@ export default function Footer({ config }: { config: any }) {
           </div>
 
           {/* Services */}
-          <div>
+          {/* <div>
             <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-white/80">
               Services
             </h3>
@@ -161,7 +162,7 @@ export default function Footer({ config }: { config: any }) {
                 </li>
               ))}
             </ul>
-          </div>
+          </div> */}
 
           {/* Contact */}
           <div>
@@ -202,7 +203,7 @@ export default function Footer({ config }: { config: any }) {
                 <a
                   href={getPhoneUrl(config)}
                   className="flex items-center gap-3 text-sm transition-colors duration-300 hover:text-white"
-                  style={{ color: "var(--pf-footer-text)" }}
+                  style={{ color: "#C2C4D1" }}
                 >
                   <svg
                     className="h-4 w-4 shrink-0"
@@ -210,7 +211,7 @@ export default function Footer({ config }: { config: any }) {
                     viewBox="0 0 24 24"
                     stroke="currentColor"
                     strokeWidth={1.5}
-                    style={{ color: "var(--pf-footer-muted)" }}
+                    style={{ color: "#7A7C8E" }}
                   >
                     <path
                       strokeLinecap="round"
@@ -218,7 +219,7 @@ export default function Footer({ config }: { config: any }) {
                       d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                     />
                   </svg>
-                  {config?.contact?.whatsapp?.displayNumber}
+                  <span className="font-medium">{config?.contact?.whatsapp?.displayNumber || config?.contact?.phone}</span>
                 </a>
               </li>
               <li>
