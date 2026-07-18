@@ -66,16 +66,13 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
     <section id="hero" className="relative h-[30vh] min-h-[250px] w-full overflow-hidden bg-(--pf-bg) sm:h-[40vh] lg:h-[50vh] lg:min-h-[350px]">
       {/* Carousel Container */}
       <div
-        className="flex h-full w-full will-change-transform"
+        className="flex h-full w-full transform-gpu will-change-transform"
         style={{
-          transform: `translateX(-${currentIndex * 100}%)`,
-          transition: isTransitioning ? "transform 1s cubic-bezier(0.645, 0.045, 0.355, 1)" : "none"
+          transform: `translate3d(-${currentIndex * 100}%, 0, 0)`,
+          transition: isTransitioning ? "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)" : "none"
         }}
       >
         {extendedImages.map((img, index) => {
-          // Both the original active slide and its clone (when visible) should animate
-          const isActive = index === activeImageIndex || (index === heroImages.length && activeImageIndex === 0 && currentIndex === heroImages.length);
-
           return (
             <div key={index} className="relative h-full w-full flex-none overflow-hidden">
               <Image
@@ -83,10 +80,9 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
                 alt={img.title}
                 fill
                 priority={index === 0}
-                className={`object-cover transition-transform duration-6000 ease-out will-change-transform ${isActive ? "scale-110" : "scale-100"
-                  }`}
+                sizes="100vw"
+                className="object-cover"
               />
-              {/* <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-black/10" /> */}
             </div>
           );
         })}

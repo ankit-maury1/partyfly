@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 
-export default function ImageCarousel({ images, altPrefix }: { images: {url: string}[], altPrefix: string }) {
+export default function ImageCarousel({ images, altPrefix, priority = false }: { images: {url: string}[], altPrefix: string, priority?: boolean }) {
   const [currentIndex, setCurrentIndex] = useState(1); // 1-indexed because of clone
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -79,24 +79,23 @@ export default function ImageCarousel({ images, altPrefix }: { images: {url: str
     >
       <div 
         ref={containerRef}
-        className="flex w-full h-full"
+        className="flex w-full h-full transform-gpu will-change-transform"
         style={{ 
-          transform: `translateX(-${currentIndex * 100}%)`,
-          transition: isTransitioning ? "transform 0.4s ease-in-out" : "none"
+          transform: `translate3d(-${currentIndex * 100}%, 0, 0)`,
+          transition: isTransitioning ? "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)" : "none"
         }}
         onTransitionEnd={handleTransitionEnd}
       >
         {extendedImages.map((img, idx) => (
-          <div key={idx} className="relative w-full h-full flex-shrink-0 bg-black">
-            {/* Main Image (uncropped) — no duplicate blurred background */}
+          <div key={idx} className="relative w-full h-full flex-shrink-0 bg-neutral-900">
             <Image
               src={img.url}
-              alt={`${altPrefix} image`}
+              alt={`${altPrefix} image ${idx}`}
               fill
-              className="object-contain z-10"
+              className="object-cover"
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              priority={idx === 1}
-              loading={idx === 1 ? undefined : "lazy"}
+              priority={priority && idx === 1}
+              loading={priority && idx === 1 ? "eager" : "lazy"}
             />
           </div>
         ))}

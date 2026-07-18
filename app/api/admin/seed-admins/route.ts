@@ -6,11 +6,11 @@ import { hashPassword } from "@/lib/auth";
 export async function GET() {
     try {
         await dbConnect();
-        
+
         // 1. Google Auth User (No password needed)
         await AdminUser.findOneAndUpdate(
             { email: "ankit.maury168@gmail.com" },
-            { 
+            {
                 email: "ankit.maury168@gmail.com",
                 name: "Ankit Maurya",
                 role: "admin",

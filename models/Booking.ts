@@ -18,6 +18,7 @@ export interface IBooking extends mongoose.Document {
   customerName: string;
   customerPhone: string;
   customerEmail: string;
+  customerAddress?: string;
   bookingDate: Date;
   bookingTime: string;
   message?: string;
@@ -58,6 +59,10 @@ const BookingSchema = new mongoose.Schema(
     customerEmail: {
       type: String,
       required: [true, "Customer email is required"],
+    },
+    customerAddress: {
+      type: String,
+      default: "",
     },
     bookingDate: {
       type: Date,

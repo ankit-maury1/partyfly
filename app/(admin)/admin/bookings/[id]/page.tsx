@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/toast";
 import Link from "next/link";
+import { getServiceUrlSlug } from "@/lib/format";
 import {
   MdArrowBack,
   MdEmail,
@@ -256,7 +257,7 @@ export default function BookingDetailsPage() {
               <div style={{ fontSize: 12, color: "var(--admin-text-muted)", marginBottom: 4 }}>Service</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <a
-                  href={`/services/${booking.serviceSnapshot?.shortId || booking.serviceSnapshot?.slug || booking.serviceId}`}
+                  href={`/services/${getServiceUrlSlug(booking.serviceSnapshot) || booking.serviceId}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ fontWeight: 600, fontSize: 15, color: "var(--admin-accent)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 5 }}
@@ -346,7 +347,7 @@ export default function BookingDetailsPage() {
               <div style={{ flex: 1, minWidth: 200 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 8 }}>
                   <a
-                    href={`/services/${booking.serviceSnapshot.shortId || booking.serviceSnapshot.slug}`}
+                    href={`/services/${getServiceUrlSlug(booking.serviceSnapshot)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ fontSize: 18, fontWeight: 700, color: "var(--admin-text)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}

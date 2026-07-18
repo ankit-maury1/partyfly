@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Booking from "@/models/Booking";
+import Notification from "@/models/Notification";
 import Service from "@/models/Service";
 import { sendCustomerConfirmationEmail, sendAdminNotificationEmail } from "@/lib/email";
+import { getServiceUrlSlug } from "@/lib/format";
+import { buildBookingWhatsAppUrl } from "@/lib/whatsapp";
+import { getSiteConfig } from "@/lib/data-fetchers";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +25,7 @@ export async function POST(req: NextRequest) {
       customerName,
       customerPhone,
       customerEmail,
+      customerAddress,
       bookingDate,
       bookingTime,
       message,
@@ -97,19 +102,58 @@ export async function POST(req: NextRequest) {
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       customerEmail: customerEmail.trim().toLowerCase(),
+      customerAddress: customerAddress?.trim() || "",
       bookingDate,
       bookingTime,
       message: message?.trim() || "",
       serviceId,
-      serviceName: service.title, // from DB, not frontend
+      serviceName: service.title,
       serviceSnapshot,
       status: "Pending",
     });
 
     // ── Fire-and-forget emails ───────────────────────────
     const adminUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const serviceUrlSlug = service.shortId ? `${service.slug}-${service.shortId}` : service.slug;
+    const serviceUrlSlug = getServiceUrlSlug(service);
     const resolvedServiceUrl = serviceUrl || `${adminUrl}/services/${serviceUrlSlug}`;
+
+    // ── Build WhatsApp URL ───────────────────────────────
+    let siteConfig: any = null;
+    try { siteConfig = await getSiteConfig(); } catch {}
+
+    const whatsappUrl = buildBookingWhatsAppUrl({
+      config: siteConfig,
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      customerEmail: customerEmail.trim().toLowerCase(),
+      customerAddress: customerAddress?.trim(),
+      serviceName: service.title,
+      bookingDate,
+      bookingTime,
+      message: message?.trim(),
+      bookingId: newBooking._id.toString(),
+      adminUrl,
+    });
+
+    // ── Create admin notification ────────────────────────
+    Notification.create({
+      type: "booking",
+      title: `New Booking: ${service.title}`,
+      subtitle: `${customerName.trim()} · ${new Date(bookingDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`,
+      data: {
+        bookingId: newBooking._id.toString(),
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerEmail: customerEmail.trim().toLowerCase(),
+        customerAddress: customerAddress?.trim() || "",
+        serviceName: service.title,
+        bookingDate,
+        bookingTime,
+        message: message?.trim() || "",
+        adminUrl: `${adminUrl}/admin/bookings/${newBooking._id}`,
+      },
+      whatsappUrl,
+    }).catch((e: any) => console.error("[booking] Notification create failed:", e));
 
     Promise.all([
       sendCustomerConfirmationEmail(
@@ -136,7 +180,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { success: true, bookingId: newBooking._id },
+      { success: true, bookingId: newBooking._id, whatsappUrl },
       { status: 201 }
     );
   } catch (error: any) {

@@ -5,21 +5,21 @@ import KidsTheme from "@/models/KidsTheme";
 import crypto from 'crypto';
 
 const girlsThemes = [
-    "BARBIE", "FROZEN", "LABUBU", "MERMAID", "PRINCESS", "BOSS BABY GIRL", 
-    "UNICORN", "BUTTERFLY", "MINION", "CASTLE COUTURE", "BULEY", "MINI MOUSE", 
-    "BUNNY", "GABBY's DOLL HOUSE", "K-POP DEMON", "KUROMI", "RAINBOW", "FLAMINGO", 
-    "PINK FARMYARD", "DINO PARK", "ADVENTURE", "GALAXY WISH", "PINK POOL PARTY", 
-    "AQUA ADVENTURE", "POOH", "SUMMER", "LEMONADE", "RAINBOW FRUIT DELIGHT", 
-    "LEGO", "BTS EUPHORIA JUNGKOOK", "FAIRYTALE", "WARM TONES", "EXPERIMENT WITH EINSTEIN", 
-    "BARNYARD", "SCIENCE", "KICK OFF", "AEROPLANE", "WALL POP CONSTRUCTION", 
+    "BARBIE", "FROZEN", "LABUBU", "MERMAID", "PRINCESS", "BOSS BABY GIRL",
+    "UNICORN", "BUTTERFLY", "MINION", "CASTLE COUTURE", "BULEY", "MINI MOUSE",
+    "BUNNY", "GABBY's DOLL HOUSE", "K-POP DEMON", "KUROMI", "RAINBOW", "FLAMINGO",
+    "PINK FARMYARD", "DINO PARK", "ADVENTURE", "GALAXY WISH", "PINK POOL PARTY",
+    "AQUA ADVENTURE", "POOH", "SUMMER", "LEMONADE", "RAINBOW FRUIT DELIGHT",
+    "LEGO", "BTS EUPHORIA JUNGKOOK", "FAIRYTALE", "WARM TONES", "EXPERIMENT WITH EINSTEIN",
+    "BARNYARD", "SCIENCE", "KICK OFF", "AEROPLANE", "WALL POP CONSTRUCTION",
     "COLORFUL POP", "TAYLOR SWIFT"
 ];
 
 const boysThemes = [
-    "SHINCHAN", "SPORTS", "SUPERHERO", "PEPA PIG", "PENGUIN", "COCOMELON", 
-    "SPIDERMAN", "ASTRONAUT", "CARNIVAL", "CAR", "BIKE", "BOSS BABY", "BABY SHARK", 
-    "POKEMON", "BEN 10", "LITTLE KRISHNA", "PRINCE", "RACING CAR", "MINNIE MOUSE", 
-    "MARVEL", "MICKY MOUSE", "HARRY PORTER", "JUNGLE", "HOT AIR BALLOON", "TEDDY", 
+    "SHINCHAN", "SPORTS", "SUPERHERO", "PEPA PIG", "PENGUIN", "COCOMELON",
+    "SPIDERMAN", "ASTRONAUT", "CARNIVAL", "CAR", "BIKE", "BOSS BABY", "BABY SHARK",
+    "POKEMON", "BEN 10", "LITTLE KRISHNA", "PRINCE", "RACING CAR", "MINNIE MOUSE",
+    "MARVEL", "MICKY MOUSE", "HARRY PORTER", "JUNGLE", "HOT AIR BALLOON", "TEDDY",
     "CASINO", "PLAYING CARD", "AVENGER"
 ];
 
@@ -36,7 +36,7 @@ function toTitleCase(str: string) {
 export async function POST() {
     try {
         await dbConnect();
-        
+
         let created = 0;
         let updated = 0;
 
@@ -44,7 +44,7 @@ export async function POST() {
         for (const theme of girlsThemes) {
             const name = toTitleCase(theme);
             const slug = slugify(name);
-            
+
             const existing = await KidsTheme.findOne({ slug });
             if (!existing) {
                 await KidsTheme.create({
@@ -69,7 +69,7 @@ export async function POST() {
         for (const theme of boysThemes) {
             const name = toTitleCase(theme);
             const slug = slugify(name);
-            
+
             const existing = await KidsTheme.findOne({ slug });
             if (!existing) {
                 await KidsTheme.create({
