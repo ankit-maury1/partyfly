@@ -7,6 +7,7 @@ import ServiceCard from "@/components/ui/service-card";
 import { ServiceCardSkeleton } from "@/components/ui/skeleton";
 import HeroCarousel from "@/components/ui/hero-carousel";
 import SectionHeading from "@/components/ui/section-heading";
+import CelebrationsSection from "@/components/ui/celebrations-section";
 import KidsThemesSection from "@/components/ui/kids-themes-section";
 
 export const dynamic = "force-dynamic";
@@ -114,63 +115,12 @@ export default async function Home() {
       <HeroCarousel hero={hero} heroImages={heroImages} config={siteConfig} />
 
       {/* ══════════════════════════════════════════════════
-          CATEGORIES GRID
+          WHAT ARE YOU CELEBRATING? (Static & Dynamic Hydrated Section)
          ══════════════════════════════════════════════════ */}
-      <section id="categories" className="px-2 pt-6 pb-2 sm:px-8 sm:py-10 lg:px-12">
-        <div className="mx-auto max-w-7xl">
-          <SectionHeading
-            heading={categoriesSection.heading}
-          // subtitle={categoriesSection.subtitle}
-          />
-
-          {/*
-            Mobile: 2-row grid that scrolls horizontally
-            — grid-auto-flow:column pushes cards across columns
-            — 2 fixed rows + overflow-x-auto = horizontal 2-row carousel
-            Desktop (sm+): normal responsive grid
-          */}
-          <div
-            className="overflow-x-auto no-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0
-                        sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible lg:grid-cols-6"
-            style={{
-              // Mobile only: 2-row grid flowing right
-              display: "grid" as const,
-              gridTemplateRows: "repeat(2, auto)",
-              gridAutoFlow: "column",
-              gridAutoColumns: "max-content",
-              gap: "8px",
-              paddingBottom: "6px",
-            } as React.CSSProperties}
-          >
-            {categories.map((cat: any) => (
-              <div key={cat.slug} className="animate-fade-in-up w-[88px] sm:w-auto">
-                <Link
-                  href={`/services?category=${cat.shortId ? `${cat.slug}-${cat.shortId}` : cat.slug}`}
-                  prefetch={false}
-                  className="glass-card group flex flex-col items-center justify-start gap-2 rounded-xl p-2 text-center transition-all duration-300
-                             active:scale-95 sm:rounded-3xl sm:gap-4 sm:p-5 h-full"
-                >
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full shadow-md sm:h-24 sm:w-24 transition-transform duration-300 group-hover:scale-105">
-                    {cat.imageUrl ? (
-                      <Image src={cat.imageUrl} alt={cat.name} fill sizes="(max-width: 640px) 56px, 96px" className="object-cover" />
-                    ) : (
-                      <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${cat.gradient} text-2xl sm:text-4xl`}>
-                        {cat.icon}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-col items-center justify-center w-full grow">
-                    <h3 className="text-[10px] font-bold text-(--pf-text) leading-tight sm:text-base line-clamp-2">{cat.name}</h3>
-                    <p className="mt-0.5 text-[9px] text-(--pf-text-muted) sm:mt-1 sm:text-xs hidden sm:block">
-                      {cat.count} {cat.count === 1 ? 'Service' : 'Services'}
-                    </p>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <CelebrationsSection
+        heading={categoriesSection?.heading || "What Are You Celebrating?"}
+        subtitle={categoriesSection?.subtitle}
+      />
 
 
       {/* ══════════════════════════════════════════════════

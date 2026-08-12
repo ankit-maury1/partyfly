@@ -1,3 +1,5 @@
+export * from "@/config/celebration-categories";
+
 export interface Category {
   name: string;
   slug: string;

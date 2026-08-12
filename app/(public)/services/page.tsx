@@ -206,7 +206,7 @@ export default async function ServicesPage({ searchParams }: Props) {
                 /* FILTERED RESULTS */
                 <section className="px-5 pt-6 pb-12 sm:px-8 sm:pt-8 lg:px-12">
                     <div className="mx-auto max-w-7xl">
-                        <div className="mb-6 flex items-center gap-3 sm:mb-8">
+                        {/* <div className="mb-6 flex items-center gap-3 sm:mb-8">
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/15">
                                 <svg className="h-3.5 w-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -215,7 +215,7 @@ export default async function ServicesPage({ searchParams }: Props) {
                             <h2 className="text-base font-bold text-(--pf-text) sm:text-lg">
                                 Matching Services ({filteredServices.length})
                             </h2>
-                        </div>
+                        </div> */}
                         <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
                             {filteredServices.map((service: any) => (
                                 <ServiceCard key={service._id} service={service} />
