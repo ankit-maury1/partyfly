@@ -217,7 +217,6 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
               )}
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-medium text-white/50 lg:text-sm">
-              {service.duration && <span>⏱️ {service.duration}</span>}
               {service.location && <span>📍 {service.location}</span>}
             </div>
           </div>

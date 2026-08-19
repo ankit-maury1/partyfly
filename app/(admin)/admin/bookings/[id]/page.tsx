@@ -388,9 +388,6 @@ export default function BookingDetailsPage() {
                   {booking.serviceSnapshot.location && (
                     <span>📍 {booking.serviceSnapshot.location}</span>
                   )}
-                  {booking.serviceSnapshot.duration && (
-                    <span>⏱️ {booking.serviceSnapshot.duration}</span>
-                  )}
                 </div>
 
                 {/* Features */}

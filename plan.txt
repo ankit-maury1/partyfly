@@ -65,3 +65,11 @@ Ganesh chaturthi decoration
 New shop opening decoration 
 New car reveal decoration 
 Something else 🔍
+
+
+
+
+
+
+Why Image in the serices/id page is not showing when there is only 1 image and when added 2 images it is showing the first image why?
+please fix it 

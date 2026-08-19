@@ -5,7 +5,16 @@ import KidsTheme from "@/models/KidsTheme";
 import Service from "@/models/Service";
 import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
+import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
+
+export const getHeroImages = cache(async () => {
+  await dbConnect();
+  const heroImages = await HeroImage.find({ isActive: true })
+    .sort({ order: 1 })
+    .lean();
+  return JSON.parse(JSON.stringify(heroImages));
+});
 
 export const getSiteConfig = cache(async () => {
   await dbConnect();
@@ -16,25 +25,37 @@ export const getSiteConfig = cache(async () => {
   return plainConfig;
 });
 
-export const getCategories = cache(async () => {
+// Shared aggregation: runs ONCE per request (React cache deduplicates parallel calls)
+const getServiceCountMaps = cache(async () => {
   await dbConnect();
-  const [categories, serviceCounts] = await Promise.all([
-    Category.find({ isActive: true }).sort({ order: 1 }).lean(),
+  const [categoryAgg, themeAgg] = await Promise.all([
     Service.aggregate([
       { $match: { isActive: true } },
       { $unwind: "$category" },
       { $group: { _id: "$category", count: { $sum: 1 } } }
+    ]),
+    Service.aggregate([
+      { $match: { isActive: true } },
+      { $unwind: "$theme" },
+      { $group: { _id: "$theme", count: { $sum: 1 } } }
     ])
   ]);
+  return {
+    categoryCountMap: categoryAgg.reduce((acc: Record<string, number>, curr: any) => { acc[curr._id] = curr.count; return acc; }, {}),
+    themeCountMap:    themeAgg.reduce((acc: Record<string, number>, curr: any) => { acc[curr._id] = curr.count; return acc; }, {}),
+  };
+});
 
-  const countMap = serviceCounts.reduce((acc: Record<string, number>, curr: any) => {
-    acc[curr._id] = curr.count;
-    return acc;
-  }, {});
+export const getCategories = cache(async () => {
+  await dbConnect();
+  const [categories, { categoryCountMap }] = await Promise.all([
+    Category.find({ isActive: true }).sort({ order: 1 }).lean(),
+    getServiceCountMaps(),
+  ]);
 
   const mappedCategories = categories.map((cat: any) => ({
     ...cat,
-    count: countMap[cat.shortId || cat.slug] || 0
+    count: categoryCountMap[cat.shortId || cat.slug] || 0
   }));
 
   return JSON.parse(JSON.stringify(mappedCategories));
@@ -42,31 +63,27 @@ export const getCategories = cache(async () => {
 
 export const getKidsThemes = cache(async () => {
   await dbConnect();
-  const [themes, themeCounts] = await Promise.all([
+  const [themes, { themeCountMap }] = await Promise.all([
     KidsTheme.find({ isActive: true }).sort({ order: 1 }).lean(),
-    Service.aggregate([
-      { $match: { isActive: true } },
-      { $unwind: "$theme" },
-      { $group: { _id: "$theme", count: { $sum: 1 } } }
-    ])
+    getServiceCountMaps(),
   ]);
-
-  const countMap = themeCounts.reduce((acc: Record<string, number>, curr: any) => {
-    acc[curr._id] = curr.count;
-    return acc;
-  }, {});
 
   const mappedThemes = themes.map((t: any) => ({
     ...t,
-    count: countMap[t.shortId || t.slug] || 0
+    count: themeCountMap[t.shortId || t.slug] || 0
   }));
 
   return JSON.parse(JSON.stringify(mappedThemes));
 });
 
+// Fetches only the fields needed by the hero carousel + service cards
+// (avoids loading heavy fields like description/gallery on the home page)
 export const getServices = cache(async () => {
   await dbConnect();
-  const services = await Service.find({ isActive: true }).sort({ order: 1 }).lean();
+  const services = await Service.find({ isActive: true })
+    .select("title slug shortId imageUrl isActive isFeatured order category theme priceActual priceDiscounted location description features")
+    .sort({ order: 1 })
+    .lean();
   return JSON.parse(JSON.stringify(services));
 });
 

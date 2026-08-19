@@ -7,17 +7,30 @@ interface ImageUploadProps {
   value: string;
   deleteUrl?: string;
   onChange: (url: string, deleteUrl?: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
+  onFileSelect?: (file: File | null) => void;
+  deferUpload?: boolean;
   label?: string;
+  uploadType?: string;
 }
 
-export default function ImageUpload({ value, deleteUrl, onChange, label = "Image" }: ImageUploadProps) {
+export default function ImageUpload({ 
+  value, 
+  deleteUrl, 
+  onChange, 
+  onUploadingChange, 
+  onFileSelect,
+  deferUpload = false, 
+  label = "Image", 
+  uploadType 
+}: ImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [dragover, setDragover] = useState(false);
   const [localDeleteUrl, setLocalDeleteUrl] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
 
-  async function uploadFile(file: File) {
+  async function handleSelectedFile(file: File) {
     if (!file.type.startsWith("image/")) {
       showToast("Please select an image file", "error");
       return;
@@ -27,7 +40,15 @@ export default function ImageUpload({ value, deleteUrl, onChange, label = "Image
       return;
     }
 
-    // Delete previous image if one was uploaded
+    if (deferUpload) {
+      // In deferred mode, create a local preview URL and pass the File to parent
+      const previewUrl = URL.createObjectURL(file);
+      onChange(previewUrl, deleteUrl);
+      onFileSelect?.(file);
+      return;
+    }
+
+    // Direct upload mode
     const urlToDelete = deleteUrl || localDeleteUrl;
     if (urlToDelete) {
       fetch("/api/admin/upload/delete", {
@@ -38,11 +59,13 @@ export default function ImageUpload({ value, deleteUrl, onChange, label = "Image
     }
 
     setUploading(true);
+    onUploadingChange?.(true);
     try {
       const formData = new FormData();
       formData.append("image", file);
 
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const endpoint = uploadType ? `/api/admin/upload?type=${encodeURIComponent(uploadType)}` : "/api/admin/upload";
+      const res = await fetch(endpoint, { method: "POST", body: formData });
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error || "Upload failed");
@@ -54,10 +77,17 @@ export default function ImageUpload({ value, deleteUrl, onChange, label = "Image
       showToast(err.message || "Upload failed", "error");
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
     }
   }
 
   async function handleRemove() {
+    if (deferUpload) {
+      onChange("", "");
+      onFileSelect?.(null);
+      return;
+    }
+
     const urlToDelete = deleteUrl || localDeleteUrl;
     if (urlToDelete) {
       try {
@@ -77,14 +107,15 @@ export default function ImageUpload({ value, deleteUrl, onChange, label = "Image
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) uploadFile(file);
+    if (file) handleSelectedFile(file);
+    if (inputRef.current) inputRef.current.value = "";
   }
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragover(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) uploadFile(file);
+    if (file) handleSelectedFile(file);
   }
 
   return (

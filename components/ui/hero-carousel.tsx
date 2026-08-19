@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { getWhatsAppUrlSimple } from "@/config/site-config";
 
@@ -75,13 +74,11 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
         {extendedImages.map((img, index) => {
           return (
             <div key={index} className="relative h-full w-full flex-none overflow-hidden">
-              <Image
+              <img
                 src={img.url}
                 alt={img.title}
-                fill
-                priority={index === 0}
-                sizes="100vw"
-                className="object-cover"
+                loading={index === 0 ? "eager" : "lazy"}
+                className="w-full h-full object-cover"
               />
             </div>
           );
@@ -129,14 +126,18 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
       </div> */}
 
       {/* Scroll indicator dots */}
-      <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-2 z-10 pointer-events-auto">
+      <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-1 z-10 pointer-events-auto">
         {heroImages.map((_, i) => (
           <button
             key={i}
             onClick={() => handleDotClick(i)}
             aria-label={`Go to slide ${i + 1}`}
-            className={`h-1.5 rounded-full transition-all duration-300 ${i === (currentIndex % heroImages.length) ? "w-6 bg-white" : "w-1.5 bg-white/40 hover:bg-white/60"}`}
-          />
+            className="group flex h-8 w-6 items-center justify-center transition-transform active:scale-90"
+          >
+            <span className={`h-1.5 rounded-full transition-all duration-300 ${
+              i === (currentIndex % heroImages.length) ? "w-6 bg-white" : "w-1.5 bg-white/40 group-hover:bg-white/60"
+            }`} />
+          </button>
         ))}
       </div>
     </section>

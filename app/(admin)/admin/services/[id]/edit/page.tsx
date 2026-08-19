@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/toast";
 import ImageUpload from "@/components/admin/image-upload";
@@ -18,7 +18,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const [kidsThemes, setKidsThemes] = useState<any[]>([]);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
-  const [themeForm, setThemeForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+  const [themeForm, setThemeForm] = useState({ name: "", slug: "", imageUrl: "", imageDeleteUrl: "", isActive: true });
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [savingCat, setSavingCat] = useState(false);
   const [catForm, setCatForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
@@ -29,6 +29,10 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
     isActive: true, isFeatured: false, theme: [] as string[],
   });
 
+  const uploadedImagesRef = useRef<ImageType[]>([]);
+  const originalImagesRef = useRef<ImageType[]>([]);
+  const savedSuccessfullyRef = useRef<boolean>(false);
+
   useEffect(() => {
     Promise.all([
       fetch(`/api/admin/services/${id}`).then(r => r.json()),
@@ -37,13 +41,15 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
     ]).then(([serviceData, catData, kidsThemesData]) => {
       if (serviceData.service) {
         const s = serviceData.service;
+        const initialImages = s.images?.length > 0 ? s.images : (s.imageUrl ? [{ url: s.imageUrl, deleteUrl: s.imageDeleteUrl || "" }] : []);
+        originalImagesRef.current = initialImages;
         setForm({
           title: s.title || "", slug: s.slug || "", description: s.description || "",
           category: Array.isArray(s.category) ? s.category : (s.category ? [s.category] : []), 
           priceActual: String(s.priceActual || ""),
           priceDiscounted: String(s.priceDiscounted || ""), location: s.location || "Kolkata",
-          duration: s.duration || "", imageUrl: s.imageUrl || "", imageDeleteUrl: s.imageDeleteUrl || "", 
-          images: s.images?.length > 0 ? s.images : (s.imageUrl ? [{ url: s.imageUrl, deleteUrl: s.imageDeleteUrl || "" }] : []),
+          duration: s.duration || "Standard", imageUrl: s.imageUrl || "", imageDeleteUrl: s.imageDeleteUrl || "", 
+          images: initialImages,
           features: s.features || [],
           isActive: s.isActive ?? true, isFeatured: s.isFeatured ?? false, 
           theme: Array.isArray(s.theme) ? s.theme : (s.theme ? [s.theme] : []),
@@ -53,6 +59,55 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
       setKidsThemes(kidsThemesData.themes || []);
     }).finally(() => setFetching(false));
   }, [id]);
+
+  useEffect(() => {
+    const uploadedImages = uploadedImagesRef.current;
+    const handleBeforeUnload = () => {
+      if (!savedSuccessfullyRef.current && uploadedImages.length > 0) {
+        uploadedImages.forEach(img => {
+          if (img.deleteUrl) {
+            fetch("/api/admin/upload/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ deleteUrl: img.deleteUrl }),
+              keepalive: true,
+            }).catch(err => console.error("Failed to delete orphaned image on unload:", err));
+          }
+        });
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      if (!savedSuccessfullyRef.current && uploadedImages.length > 0) {
+        uploadedImages.forEach(img => {
+          if (img.deleteUrl) {
+            fetch("/api/admin/upload/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ deleteUrl: img.deleteUrl }),
+            }).catch(err => console.error("Failed to delete orphaned image on unmount:", err));
+          }
+        });
+      }
+    };
+  }, []);
+
+  function updateImages(newImages: ImageType[]) {
+    const existingUrls = new Set(form.images.map(img => img.url));
+    newImages.forEach(img => {
+      if (img.deleteUrl && !existingUrls.has(img.url)) {
+        uploadedImagesRef.current.push({ url: img.url, deleteUrl: img.deleteUrl });
+      }
+    });
+
+    // Sync uploadedImagesRef.current to remove any image that was removed from newImages
+    const newImageUrls = new Set(newImages.map(img => img.url));
+    uploadedImagesRef.current = uploadedImagesRef.current.filter(img => newImageUrls.has(img.url));
+
+    updateField("images", newImages);
+  }
 
   function updateField(field: string, value: any) {
     setForm(prev => {
@@ -104,6 +159,9 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+
+      savedSuccessfullyRef.current = true;
+
       showToast("Service updated!", "success");
       router.push("/admin/services");
     } catch (err: any) { showToast(err.message || "Failed to update", "error"); }
@@ -125,7 +183,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
       setKidsThemes(prev => [...prev, createdTheme]);
       setForm(prev => ({ ...prev, theme: [...prev.theme, themeId] }));
       setThemeModalOpen(false);
-      setThemeForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true });
+      setThemeForm({ name: "", slug: "", imageUrl: "", imageDeleteUrl: "", isActive: true });
     } catch (err: any) { showToast(err.message, "error"); }
     finally { setSavingTheme(false); }
   }
@@ -191,7 +249,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
             <div><label className="admin-label">Actual Price (₹) *</label><input className="admin-input" type="number" value={form.priceActual} onChange={e => updateField("priceActual", e.target.value)} required /></div>
             <div><label className="admin-label">Discounted Price (₹) *</label><input className="admin-input" type="number" value={form.priceDiscounted} onChange={e => updateField("priceDiscounted", e.target.value)} required /></div>
             <div><label className="admin-label">Location</label><input className="admin-input" value={form.location} onChange={e => updateField("location", e.target.value)} /></div>
-            <div><label className="admin-label">Duration *</label><input className="admin-input" value={form.duration} onChange={e => updateField("duration", e.target.value)} required /></div>
+            <div style={{ display: "none" }}><label className="admin-label">Duration *</label><input className="admin-input" value={form.duration} onChange={e => updateField("duration", e.target.value)} required /></div>
             <div style={{ gridColumn: "1 / -1" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <label className="admin-label" style={{ marginBottom: 0 }}>Kids Theme Tags</label>
@@ -217,7 +275,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Images</h3>
           <MultiImageUpload 
             images={form.images} 
-            onChange={(images) => updateField("images", images)} 
+            onChange={updateImages} 
             maxImages={7}
           />
         </div>
@@ -261,9 +319,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
       }>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div><label className="admin-label">Name *</label><input className="admin-input" value={themeForm.name} onChange={e => setThemeForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
-          <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={themeForm.icon} onChange={e => setThemeForm(p => ({ ...p, icon: e.target.value }))} placeholder="🦁" /></div>
-          <ImageUpload value={themeForm.imageUrl} deleteUrl={themeForm.imageDeleteUrl} onChange={(url, deleteUrl) => setThemeForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
-          <div><label className="admin-label">Gradient</label><input className="admin-input" value={themeForm.gradient} onChange={e => setThemeForm(p => ({ ...p, gradient: e.target.value }))} /></div>
+          <ImageUpload uploadType="kids-theme" value={themeForm.imageUrl} deleteUrl={themeForm.imageDeleteUrl} onChange={(url, deleteUrl) => setThemeForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
         </div>
       </Modal>
 

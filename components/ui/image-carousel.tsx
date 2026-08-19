@@ -1,14 +1,35 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
+import Lightbox from "./lightbox";
+
+function CarouselImage({ src, alt, loading }: { src: string; alt: string; loading: "eager" | "lazy" }) {
+  const [isLoaded, setIsLoaded] = useState(false);
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading={loading}
+      onLoad={() => setIsLoaded(true)}
+      className={`w-full h-full object-cover transition-all duration-700 ease-out ${
+        isLoaded ? "opacity-100 scale-100 blur-0" : "opacity-0 scale-95 blur-md"
+      }`}
+    />
+  );
+}
 
 export default function ImageCarousel({ images, altPrefix, priority = false }: { images: {url: string}[], altPrefix: string, priority?: boolean }) {
-  const [currentIndex, setCurrentIndex] = useState(1); // 1-indexed because of clone
+  const [currentIndex, setCurrentIndex] = useState(images.length > 1 ? 1 : 0); // 1-indexed if cloned, 0 if single image
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Synchronize index if images prop updates
+  useEffect(() => {
+    setCurrentIndex(images.length > 1 ? 1 : 0);
+  }, [images.length]);
 
   // We append a clone of the first slide at the end, and a clone of the last slide at the beginning
   // to achieve a seamless loop.
@@ -86,24 +107,27 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
         }}
         onTransitionEnd={handleTransitionEnd}
       >
-        {extendedImages.map((img, idx) => (
-          <div key={idx} className="relative w-full h-full flex-shrink-0 bg-neutral-900">
-            <Image
-              src={img.url}
-              alt={`${altPrefix} image ${idx}`}
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              priority={priority && idx === 1}
-              loading={priority && idx === 1 ? "eager" : "lazy"}
-            />
-          </div>
-        ))}
+        {extendedImages.map((img, idx) => {
+          const isFirstSlide = images.length > 1 ? idx === 1 : idx === 0;
+          return (
+            <div
+              key={idx}
+              onClick={() => setIsLightboxOpen(true)}
+              className="relative w-full h-full flex-shrink-0 bg-neutral-900 cursor-zoom-in"
+            >
+              <CarouselImage
+                src={img.url}
+                alt={`${altPrefix} image ${idx}`}
+                loading={priority && isFirstSlide ? "eager" : "lazy"}
+              />
+            </div>
+          );
+        })}
       </div>
 
       {/* Dots (only if multiple) */}
       {images.length > 1 && (
-        <div className="absolute bottom-2 left-0 right-0 z-20 flex justify-center gap-1.5" onClick={e => e.preventDefault()}>
+        <div className="absolute bottom-2 left-0 right-0 z-20 flex justify-center gap-1" onClick={e => e.preventDefault()}>
           {images.map((_, idx) => (
             <button
               key={idx}
@@ -114,10 +138,13 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
                   setCurrentIndex(idx + 1);
                 }
               }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                getDotIndex() === idx ? "w-4 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80"
-              }`}
-            />
+              className="group flex h-8 w-6 items-center justify-center transition-transform active:scale-90 cursor-pointer"
+              aria-label={`Go to slide ${idx + 1}`}
+            >
+              <span className={`h-1.5 rounded-full transition-all duration-300 ${
+                getDotIndex() === idx ? "w-4 bg-white" : "w-1.5 bg-white/50 group-hover:bg-white/80"
+              }`} />
+            </button>
           ))}
         </div>
       )}
@@ -127,18 +154,29 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
         <>
           <button
             onClick={(e) => { e.preventDefault(); prevSlide(); }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70 cursor-pointer"
           >
             &#10094;
           </button>
           <button
             onClick={(e) => { e.preventDefault(); nextSlide(); }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70 cursor-pointer"
           >
             &#10095;
           </button>
         </>
       )}
+
+      {/* Fullscreen Lightbox */}
+      {isLightboxOpen && (
+        <Lightbox
+          images={images}
+          initialIndex={getDotIndex()}
+          onClose={() => setIsLightboxOpen(false)}
+          altPrefix={altPrefix}
+        />
+      )}
     </div>
   );
 }
+

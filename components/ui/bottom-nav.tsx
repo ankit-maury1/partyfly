@@ -223,11 +223,11 @@ export default function BottomNav({ config }: { config: any }) {
                     style={{ background: "linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-end))" }} />
                 )}
                 <span className={`relative flex items-center justify-center transition-all duration-300 ${active ? "scale-110" : "scale-100"}`}
-                  style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-muted)" }}>
+                  style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}>
                   <Icon active={active} />
                 </span>
                 <span className="text-[10px] font-semibold transition-all duration-300"
-                  style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-muted)" }}>
+                  style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}>
                   {item.label}
                 </span>
               </span>

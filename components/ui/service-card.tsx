@@ -1,20 +1,20 @@
-"use client";
-
-import Image from "next/image";
 import Link from "next/link";
-import ImageCarousel from "@/components/ui/image-carousel";
 import { formatDisplaySlug, getServiceUrlSlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
+    const numericPrice = typeof price === "number" && !isNaN(price) ? price : 0;
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 0,
-    }).format(price);
+    }).format(numericPrice);
 }
 
 function getDiscountPercent(actual: number, discounted: number): number {
-    return Math.round(((actual - discounted) / actual) * 100);
+    const act = Number(actual);
+    const disc = Number(discounted);
+    if (!act || !disc || isNaN(act) || isNaN(disc)) return 0;
+    return Math.round(((act - disc) / act) * 100);
 }
 
 // Rotating accent colours per category
@@ -43,29 +43,19 @@ export default function ServiceCard({ service }: { service: any }) {
             href={`/services/${serviceSlug}`}
             prefetch={false}
             id={`service-card-${serviceSlug}`}
-            className="glass-card cv-auto transform-gpu group relative flex flex-col overflow-hidden rounded-3xl
+            className="glass-card cv-auto transform-gpu group relative flex flex-col overflow-hidden rounded-2xl
                        transition-all duration-300 ease-out
                        active:scale-[0.98]"
         >
             {/* ── Image ──────────────────────────────────────── */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[4/3]" onClick={(e) => {
-                // Prevent link click when interacting with carousel
-                if ((e.target as HTMLElement).closest('button')) {
-                    e.preventDefault();
-                }
-            }}>
-                {service.images && service.images.length > 0 ? (
-                    <ImageCarousel images={service.images} altPrefix={service.title} />
-                ) : (
-                    <Image
-                        src={service.imageUrl}
-                        alt={service.title}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-200 ease-out
-                                   group-hover:scale-105"
-                    />
-                )}
+            <div className="relative aspect-[16/9] w-full overflow-hidden">
+                <img
+                    src={service.imageUrl || (service.images && service.images[0]?.url)}
+                    alt={service.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out
+                               group-hover:scale-105"
+                />
 
                 {/* Gradient overlay */}
                 <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent" />
@@ -73,13 +63,12 @@ export default function ServiceCard({ service }: { service: any }) {
                 {/* Featured badge */}
                 {service.isFeatured && (
                     <span
-                        className="absolute top-3 left-3 flex items-center gap-1.5
+                        className="absolute top-2.5 left-2.5 flex items-center gap-1
                                    rounded-full bg-linear-to-r from-amber-500 to-orange-500
-                                   px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white
-                                   shadow-lg shadow-amber-500/30
-                                   sm:px-3 sm:text-[11px]"
+                                   px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white
+                                   shadow-lg shadow-amber-500/30"
                     >
-                        <svg className="h-2.5 w-2.5 sm:h-3 sm:w-3" viewBox="0 0 20 20" fill="currentColor">
+                        <svg className="h-2 w-2" viewBox="0 0 20 20" fill="currentColor">
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                         </svg>
                         Featured
@@ -89,79 +78,62 @@ export default function ServiceCard({ service }: { service: any }) {
                 {/* Discount tag */}
                 {discount > 0 && (
                     <span
-                        className="absolute top-3 right-3 rounded-full
-                                   bg-emerald-500 px-2 py-0.5 text-[10px]
-                                   font-bold text-white shadow-lg shadow-emerald-500/30
-                                   sm:px-2.5 sm:py-1 sm:text-[11px]"
+                        className="absolute top-2.5 right-2.5 rounded-full
+                                   bg-emerald-500 px-2 py-0.5 text-[9px]
+                                   font-bold text-white shadow-lg shadow-emerald-500/30"
                     >
                         {discount}% OFF
                     </span>
                 )}
-
-                {/* Category pill — floating on image bottom */}
-                <div className="absolute bottom-3 left-3">
-                    <span
-                        className={`inline-block rounded-full backdrop-blur-md
-                                    ${colors.bg} ${colors.text}
-                                    px-2.5 py-1 text-[10px] font-semibold tracking-wide
-                                    sm:px-3 sm:text-xs`}
-                    >
-                        {formattedCategory}
-                    </span>
-                </div>
             </div>
 
             {/* ── Content ─────────────────────────────────────── */}
-            <div className="flex flex-1 flex-col gap-2.5 p-4 sm:gap-3 sm:p-5">
+            <div className="flex flex-1 flex-col gap-1.5 p-3.5 sm:gap-2 sm:p-4">
                 {/* Title */}
                 <h3
-                    className="text-base font-bold leading-snug text-pf-text
+                    className="text-sm font-bold leading-snug text-pf-text
                                transition-colors duration-300
-                               sm:text-lg"
+                               sm:text-base"
                 >
                     {service.title}
                 </h3>
 
                 {/* Description */}
-                <p className="line-clamp-2 text-[13px] leading-relaxed text-pf-text-secondary sm:text-sm">
+                <p className="line-clamp-2 text-xs leading-snug text-pf-text-secondary sm:text-[13px]">
                     {service.description}
                 </p>
 
                 {/* Features (first 3) */}
-                <ul className="flex flex-wrap gap-1.5">
-                    {service.features.slice(0, 3).map((f: any) => (
-                        <li
-                            key={f}
-                            className="rounded-md bg-pf-surface-hover px-2 py-0.5
-                                       text-[10px] text-pf-text-muted sm:text-[11px]"
-                        >
-                            {f}
-                        </li>
-                    ))}
-                    {service.features.length > 3 && (
-                        <li
-                            className="rounded-md bg-pf-surface-hover px-2 py-0.5
-                                       text-[10px] text-pf-text-muted sm:text-[11px]"
-                        >
-                            +{service.features.length - 3} more
-                        </li>
-                    )}
-                </ul>
+                {/* {service.features && service.features.length > 0 && (
+                    <ul className="flex flex-wrap gap-1">
+                        {service.features.slice(0, 3).map((f: any) => (
+                            <li
+                                key={f}
+                                className="rounded-md bg-pf-surface-hover px-1.5 py-0.5
+                                           text-[9px] text-pf-text-muted sm:text-[10px]"
+                            >
+                                {f}
+                            </li>
+                        ))}
+                        {service.features.length > 3 && (
+                            <li
+                                className="rounded-md bg-pf-surface-hover px-1.5 py-0.5
+                                           text-[9px] text-pf-text-muted sm:text-[10px]"
+                            >
+                                +{service.features.length - 3} more
+                            </li>
+                        )}
+                    </ul>
+                )} */}
 
-                {/* Meta row: location + duration */}
-                <div className="mt-auto flex items-center gap-3 pt-1 text-[11px] text-pf-text-muted sm:gap-4 sm:text-xs">
+                {/* Meta row: location */}
+                <div className="mt-auto flex items-center gap-2 pt-0.5 text-[10px] text-pf-text-muted sm:text-[11px]">
                     <span className="flex items-center gap-1">
-                        <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                         {service.location}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {service.duration}
                     </span>
                 </div>
             </div>
@@ -169,13 +141,13 @@ export default function ServiceCard({ service }: { service: any }) {
             {/* ── Footer / Price ──────────────────────────────── */}
             <div
                 className="flex items-center justify-between border-t border-pf-border
-                           px-4 py-3.5 sm:px-5 sm:py-4"
+                           px-3.5 py-2.5 sm:px-4 sm:py-3"
             >
-                <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-extrabold text-pf-text sm:text-xl">
+                <div className="flex items-baseline gap-1.5">
+                    <span className="text-base font-extrabold text-pf-text sm:text-lg">
                         {formatPrice(service.priceDiscounted)}
                     </span>
-                    <span className="text-xs text-pf-text-muted line-through sm:text-sm">
+                    <span className="text-[10px] text-pf-text-muted line-through sm:text-xs">
                         {formatPrice(service.priceActual)}
                     </span>
                 </div>
@@ -183,11 +155,11 @@ export default function ServiceCard({ service }: { service: any }) {
                 <span
                     className={`inline-flex items-center gap-1 rounded-full
                                 bg-linear-to-r from-fuchsia-600 to-pink-600
-                                px-3 py-1.5 text-[10px] font-semibold text-white
+                                px-2.5 py-1 text-[9px] font-semibold text-white
                                 shadow-lg ${colors.glow}
                                 transition-all duration-300
                                 group-hover:shadow-xl group-hover:brightness-110
-                                sm:px-4 sm:py-2 sm:text-xs`}
+                                sm:px-3 sm:py-1.5 sm:text-[11px]`}
                 >
                     View
                     <svg className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5 sm:h-3.5 sm:w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

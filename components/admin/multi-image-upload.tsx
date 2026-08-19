@@ -14,9 +14,10 @@ interface MultiImageUploadProps {
   onChange: (images: ImageType[]) => void;
   label?: string;
   maxImages?: number;
+  deferDelete?: boolean;
 }
 
-export default function MultiImageUpload({ images, onChange, label = "Images (Max 7)", maxImages = 7 }: MultiImageUploadProps) {
+export default function MultiImageUpload({ images, onChange, label = "Images (Max 7)", maxImages = 7, deferDelete = false }: MultiImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [dragover, setDragover] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,7 +42,7 @@ export default function MultiImageUpload({ images, onChange, label = "Images (Ma
       const formData = new FormData();
       formData.append("image", file);
 
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const res = await fetch("/api/admin/upload?type=service", { method: "POST", body: formData });
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error || "Upload failed");
@@ -58,7 +59,7 @@ export default function MultiImageUpload({ images, onChange, label = "Images (Ma
 
   async function handleRemove(index: number) {
     const imageToRemove = images[index];
-    if (imageToRemove.deleteUrl) {
+    if (!deferDelete && imageToRemove.deleteUrl) {
       try {
         await fetch("/api/admin/upload/delete", {
           method: "POST",

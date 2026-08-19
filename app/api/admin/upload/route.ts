@@ -1,5 +1,12 @@
 import { NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
+import sharp from "sharp";
+
+// Image upload optimization configurations
+const SERVICE_WEBP_QUALITY = 82;
+const KIDS_THEME_WEBP_QUALITY = 65;
+const MAX_DIMENSION = 1600;
+const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
@@ -13,9 +20,95 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "No image provided" }, { status: 400 });
     }
 
-    // Convert to base64 for ImgBB
-    const bytes = await image.arrayBuffer();
-    const base64 = Buffer.from(bytes).toString("base64");
+    // 1. Validate that the uploaded file is actually an image and enforce a maximum upload size
+    if (!image.type.startsWith("image/")) {
+      return Response.json({ error: "Uploaded file is not an image" }, { status: 400 });
+    }
+
+    if (image.size > MAX_UPLOAD_SIZE) {
+      return Response.json({ error: "Image size exceeds the 10MB limit" }, { status: 400 });
+    }
+
+    const type = request.nextUrl.searchParams.get("type");
+    const isServiceImage = type === "service";
+    const isKidsThemeImage = type === "kids-theme" || type === "kids-themes" || type === "kid-theme";
+
+    let base64: string;
+
+    if (isServiceImage) {
+      const bytes = await image.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      // Validate image format/validity using sharp metadata
+      let metadata;
+      try {
+        metadata = await sharp(buffer).metadata();
+      } catch (err) {
+        return Response.json({ error: "Invalid or unsupported image file format" }, { status: 400 });
+      }
+
+      const isWebp = metadata.format === "webp" || image.type === "image/webp" || image.name.toLowerCase().endsWith(".webp");
+      let processedBuffer: Buffer;
+
+      if (isWebp) {
+        // If image is already WebP, check if dimensions exceed the limit
+        const needsResize = (metadata.width && metadata.width > MAX_DIMENSION) || (metadata.height && metadata.height > MAX_DIMENSION);
+        if (needsResize) {
+          processedBuffer = await sharp(buffer)
+            .resize({
+              width: MAX_DIMENSION,
+              height: MAX_DIMENSION,
+              fit: "inside",
+              withoutEnlargement: true,
+            })
+            .webp({ quality: SERVICE_WEBP_QUALITY })
+            .toBuffer();
+        } else {
+          processedBuffer = buffer;
+        }
+      } else {
+        // Convert to WebP and resize if necessary
+        processedBuffer = await sharp(buffer)
+          .resize({
+            width: MAX_DIMENSION,
+            height: MAX_DIMENSION,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: SERVICE_WEBP_QUALITY })
+          .toBuffer();
+      }
+
+      base64 = processedBuffer.toString("base64");
+    } else if (isKidsThemeImage) {
+      const bytes = await image.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      // Validate image format/validity using sharp metadata
+      let metadata;
+      try {
+        metadata = await sharp(buffer).metadata();
+      } catch (err) {
+        return Response.json({ error: "Invalid or unsupported image file format" }, { status: 400 });
+      }
+
+      // Convert to WebP at 65% quality and resize if necessary
+      const processedBuffer = await sharp(buffer)
+        .resize({
+          width: MAX_DIMENSION,
+          height: MAX_DIMENSION,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: KIDS_THEME_WEBP_QUALITY })
+        .toBuffer();
+
+      base64 = processedBuffer.toString("base64");
+    } else {
+      // Keep existing non-service upload path unchanged (themes, categories, etc.)
+      const bytes = await image.arrayBuffer();
+      base64 = Buffer.from(bytes).toString("base64");
+    }
 
     const apiKey = process.env.IMGBB_API_KEY;
     if (!apiKey) {
