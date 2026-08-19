@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getWhatsAppUrl, getWhatsAppUrlSimple } from "@/config/site-config";
-import { getSiteConfig, getCategories, getKidsThemes, getServices, getTestimonials, getGoogleReviews } from "@/lib/data-fetchers";
+import { getSiteConfig, getCategories, getKidsThemes, getServices, getTestimonials, getGoogleReviews, getHeroImages } from "@/lib/data-fetchers";
 import ServiceCard from "@/components/ui/service-card";
 import { ServiceCardSkeleton } from "@/components/ui/skeleton";
 import HeroCarousel from "@/components/ui/hero-carousel";
@@ -10,8 +10,8 @@ import SectionHeading from "@/components/ui/section-heading";
 import CelebrationsSection from "@/components/ui/celebrations-section";
 import KidsThemesSection from "@/components/ui/kids-themes-section";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// ISR: page regenerates in the background every 5 min; previous version served instantly
+export const revalidate = 300;
 
 // ── Featured Services (async server component) ────────
 async function FeaturedServices({ services, maxItems }: { services: any[], maxItems: number }) {
@@ -69,20 +69,24 @@ export default async function Home() {
     kidsThemes,
     services,
     testimonials,
-    googlePlaceData
+    googlePlaceData,
+    dbHeroImages
   ] = await Promise.all([
     getSiteConfig(),
     getCategories(),
     getKidsThemes(),
     getServices(),
     getTestimonials(),
-    getGoogleReviews()
+    getGoogleReviews(),
+    getHeroImages()
   ]);
 
   if (!siteConfig) return null; // or loading state
 
   const { hero, categoriesSection, featuredSection, howItWorks, stats, testimonialsSection, ctaBanner } = siteConfig;
-  const heroImages = services.slice(0, 5).map((s: any) => ({ url: s.imageUrl, title: s.title }));
+  const heroImages = dbHeroImages && dbHeroImages.length > 0
+    ? dbHeroImages.map((h: any) => ({ url: h.url, title: h.title }))
+    : services.slice(0, 5).map((s: any) => ({ url: s.imageUrl, title: s.title }));
 
   // Merge Google Reviews with existing Testimonials
   let displayTestimonials = [...testimonials];
@@ -120,6 +124,7 @@ export default async function Home() {
       <CelebrationsSection
         heading={categoriesSection?.heading || "What Are You Celebrating?"}
         subtitle={categoriesSection?.subtitle}
+        serverCategories={categories}
       />
 
 
@@ -273,7 +278,14 @@ export default async function Home() {
                 {/* Author */}
                 <div className="mt-auto flex items-center gap-3 border-t border-(--pf-border) pt-3 sm:pt-4">
                   {test.profilePhotoUrl ? (
-                    <img src={test.profilePhotoUrl} alt={test.name} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-md sm:h-10 sm:w-10 object-cover" />
+                    <Image
+                      src={test.profilePhotoUrl}
+                      alt={test.name}
+                      width={40}
+                      height={40}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-md sm:h-10 sm:w-10 object-cover"
+                      loading="lazy"
+                    />
                   ) : (
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-(--pf-gradient-start) to-(--pf-gradient-end) text-[10px] font-bold text-white shadow-md sm:h-10 sm:w-10 sm:text-xs">
                       {test.initials}

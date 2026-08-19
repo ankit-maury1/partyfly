@@ -1,6 +1,4 @@
-"use client";
-
-import { useEffect, useState } from "react";
+// Server Component — no client state needed
 import Link from "next/link";
 import { getWhatsAppUrlSimple, getPhoneUrl } from "@/config/site-config";
 
@@ -20,12 +18,7 @@ const quickLinks = [
 // ];
 
 export default function Footer({ config }: { config: any }) {
-  // Prevent hydration mismatch for dynamic dates
-  const [currentYear, setCurrentYear] = useState<number>(2026);
-
-  useEffect(() => {
-    setCurrentYear(new Date().getFullYear());
-  }, []);
+  const currentYear = new Date().getFullYear();
 
   return (
     <footer

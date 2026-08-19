@@ -12,8 +12,9 @@ export default function KidsThemesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { showToast } = useToast();
-  const [form, setForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true, gender: "both" });
+  const [form, setForm] = useState({ name: "", slug: "", imageUrl: "", imageDeleteUrl: "", isActive: true, gender: "both" });
 
   async function load() {
     setLoading(true);
@@ -26,29 +27,92 @@ export default function KidsThemesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", gradient: "from-blue-400 to-cyan-500", isActive: true, gender: "both" });
+    setSelectedFile(null);
+    setForm({ name: "", slug: "", imageUrl: "", imageDeleteUrl: "", isActive: true, gender: "both" });
     setModalOpen(true);
   }
 
   function openEdit(t: any) {
     setEditing(t);
-    setForm({ name: t.name, slug: t.slug, icon: t.icon || "", imageUrl: t.imageUrl || "", imageDeleteUrl: t.imageDeleteUrl || "", gradient: t.gradient || "", isActive: t.isActive ?? true, gender: t.gender || "both" });
+    setSelectedFile(null);
+    setForm({ name: t.name, slug: t.slug, imageUrl: t.imageUrl || "", imageDeleteUrl: t.imageDeleteUrl || "", isActive: t.isActive ?? true, gender: t.gender || "both" });
     setModalOpen(true);
+  }
+
+  function handleCloseModal() {
+    setModalOpen(false);
+    setSelectedFile(null);
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
+      let finalImageUrl = form.imageUrl;
+      let finalImageDeleteUrl = form.imageDeleteUrl;
+
+      // 1. If a new image file was picked, upload it to ImgBB (converted to WebP @ 65% quality)
+      if (selectedFile) {
+        const formData = new FormData();
+        formData.append("image", selectedFile);
+        const uploadRes = await fetch("/api/admin/upload?type=kids-theme", {
+          method: "POST",
+          body: formData,
+        });
+        const uploadData = await uploadRes.json();
+        if (!uploadRes.ok) throw new Error(uploadData.error || "Failed to upload image");
+
+        finalImageUrl = uploadData.url;
+        finalImageDeleteUrl = uploadData.deleteUrl || "";
+
+        // Delete the previous image from ImgBB if one existed
+        if (editing?.imageDeleteUrl) {
+          fetch("/api/admin/upload/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ deleteUrl: editing.imageDeleteUrl }),
+          }).catch((err) => console.warn("Failed to delete previous image from ImgBB:", err));
+        }
+      } else if (editing?.imageDeleteUrl && !form.imageUrl) {
+        // Image was removed by user
+        fetch("/api/admin/upload/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deleteUrl: editing.imageDeleteUrl }),
+        }).catch((err) => console.warn("Failed to delete removed image from ImgBB:", err));
+        finalImageUrl = "";
+        finalImageDeleteUrl = "";
+      }
+
+      // 2. Commit changes to Database
       const url = editing ? `/api/admin/kids-themes/${editing._id}` : "/api/admin/kids-themes";
       const method = editing ? "PUT" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
-      showToast(editing ? "Updated!" : "Created!", "success");
+      const payload = {
+        ...form,
+        imageUrl: finalImageUrl,
+        imageDeleteUrl: finalImageDeleteUrl,
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const d = await res.json();
+        throw new Error(d.error || "Save failed");
+      }
+
+      showToast(editing ? "Theme updated successfully!" : "Theme created successfully!", "success");
       setModalOpen(false);
+      setSelectedFile(null);
       load();
-    } catch (err: any) { showToast(err.message, "error"); }
-    finally { setSaving(false); }
+    } catch (err: any) {
+      showToast(err.message || "Failed to save", "error");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleDelete(id: string) {
@@ -87,8 +151,8 @@ export default function KidsThemesPage() {
               {t.imageUrl ? (
                 <img src={t.imageUrl} alt={t.name} style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", margin: "0 auto 10px" }} />
               ) : (
-                <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--admin-accent-soft)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, margin: "0 auto 10px" }}>
-                  {t.icon || "🎨"}
+                <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--admin-accent-soft)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, color: "var(--admin-accent)", margin: "0 auto 10px" }}>
+                  {t.name?.[0]?.toUpperCase() || "T"}
                 </div>
               )}
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{t.name}</div>
@@ -106,14 +170,15 @@ export default function KidsThemesPage() {
         </div>
       )}
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "Edit Theme" : "New Theme"} footer={
-        <><button className="admin-btn admin-btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
-        <button className="admin-btn admin-btn-primary" onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save"}</button></>
+      <Modal isOpen={modalOpen} onClose={handleCloseModal} title={editing ? "Edit Theme" : "New Theme"} footer={
+        <><button className="admin-btn admin-btn-secondary" onClick={handleCloseModal} disabled={saving}>Cancel</button>
+        <button className="admin-btn admin-btn-primary" onClick={handleSave} disabled={saving}>
+          {saving ? (selectedFile ? "Uploading & Saving..." : "Saving...") : "Save"}
+        </button></>
       }>
         <form onSubmit={handleSave}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div><label className="admin-label">Name *</label><input className="admin-input" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") }))} required /></div>
-            <div><label className="admin-label">Icon (emoji)</label><input className="admin-input" value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="🦁" /></div>
             <div>
               <label className="admin-label">Gender</label>
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -158,8 +223,14 @@ export default function KidsThemesPage() {
                 </button>
               </div>
             </div>
-            <ImageUpload value={form.imageUrl} deleteUrl={form.imageDeleteUrl} onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} />
-            <div><label className="admin-label">Gradient</label><input className="admin-input" value={form.gradient} onChange={e => setForm(p => ({ ...p, gradient: e.target.value }))} /></div>
+            <ImageUpload 
+              uploadType="kids-theme" 
+              deferUpload={true}
+              value={form.imageUrl} 
+              deleteUrl={form.imageDeleteUrl} 
+              onFileSelect={setSelectedFile}
+              onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} 
+            />
           </div>
         </form>
       </Modal>

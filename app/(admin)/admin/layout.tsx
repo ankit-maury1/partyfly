@@ -12,7 +12,9 @@ import NotificationAlert from "@/components/admin/NotificationAlert";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+
 });
+
 
 // Pages that don't need auth / sidebar
 const publicPages = ["/admin/login", "/admin/unauthorized"];
@@ -125,6 +127,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
         <head>
           <title>PartyFly Admin</title>
+          <link rel="icon" href="/favicon.png" />
           <script dangerouslySetInnerHTML={{ __html: headScript }} />
         </head>
         <body style={{ minHeight: "100dvh" }}>
@@ -140,6 +143,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
         <head>
           <title>PartyFly Admin</title>
+          <link rel="icon" href="/favicon.png" />
           <script dangerouslySetInnerHTML={{ __html: headScript }} />
         </head>
         <body style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -157,6 +161,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
         <title>{`${pageTitle} — PartyFly Admin`}</title>
+        <link rel="icon" href="/favicon.png" />
         <script dangerouslySetInnerHTML={{ __html: headScript }} />
       </head>
       <body style={{ minHeight: "100dvh" }}>

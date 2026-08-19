@@ -18,13 +18,21 @@ export default function AnalyticsPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState("7d");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     fetch(`/api/admin/analytics?range=${range}`)
-      .then((r) => r.json())
-      .then(setData)
-      .catch(console.error)
+      .then(async (r) => {
+        const json = await r.json();
+        if (!r.ok || json.error) {
+          setError(json.error || `HTTP ${r.status}`);
+          return;
+        }
+        setData(json);
+      })
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [range]);
 
@@ -39,6 +47,7 @@ export default function AnalyticsPage() {
     );
   }
 
+  if (error) return <div className="admin-empty"><div className="admin-empty-icon">📊</div>Error: {error}</div>;
   if (!data) return <div className="admin-empty"><div className="admin-empty-icon">📊</div>Failed to load analytics</div>;
 
   const chartData = (data.viewsOverTime || []).map((d: any) => ({

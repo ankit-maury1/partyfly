@@ -75,10 +75,10 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
                   {/* Larger image area: h-24 w-full on mobile, h-28 w-28 on sm */}
                   <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl shadow-md sm:h-28 sm:w-28 sm:rounded-full transition-transform duration-200 group-hover:scale-105">
                     {theme.imageUrl ? (
-                      <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 112px, 128px" className="object-cover" />
+                      <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 112px, 128px" className="object-cover" loading="lazy" />
                     ) : (
-                      <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${theme.gradient} text-4xl sm:text-5xl shadow-inner`}>
-                        {theme.icon}
+                      <div className="flex h-full w-full items-center justify-center bg-(--pf-accent-soft) text-2xl font-bold text-pf-accent">
+                        {theme.name?.[0]?.toUpperCase() || "T"}
                       </div>
                     )}
                   </div>

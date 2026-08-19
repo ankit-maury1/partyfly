@@ -24,12 +24,20 @@ interface DashboardData {
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/admin/dashboard")
-      .then((r) => r.json())
-      .then(setData)
-      .catch(console.error)
+      .then(async (r) => {
+        const json = await r.json();
+        if (!r.ok || json.error) {
+          // API returned an error shape — don't store it as valid data
+          setError(json.error || `HTTP ${r.status}`);
+          return;
+        }
+        setData(json);
+      })
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
@@ -43,9 +51,10 @@ export default function DashboardPage() {
     );
   }
 
-  if (!data) return <div className="admin-empty"><div className="admin-empty-icon">⚠️</div>Failed to load dashboard data</div>;
+  if (error) return <div className="admin-empty"><div className="admin-empty-icon">⚠️</div>Error: {error}</div>;
+  if (!data || !data.stats) return <div className="admin-empty"><div className="admin-empty-icon">⚠️</div>Failed to load dashboard data</div>;
 
-  const { stats, recentServices, recentTestimonials } = data;
+  const { stats, recentServices = [], recentTestimonials = [] } = data;
 
   return (
     <div className="admin-animate-in">

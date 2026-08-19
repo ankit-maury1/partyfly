@@ -293,10 +293,10 @@ export default async function ThemesPage() {
                         />
                       ) : (
                         <div
-                          className="flex h-full w-full items-center justify-center text-2xl"
+                          className="flex h-full w-full items-center justify-center text-lg font-bold text-sky-500"
                           style={{ background: "rgba(56, 189, 248, 0.1)" }}
                         >
-                          {theme.icon || getEmoji(theme.name)}
+                          {theme.name?.[0]?.toUpperCase() || "T"}
                         </div>
                       )}
                     </div>
@@ -356,10 +356,10 @@ export default async function ThemesPage() {
                         />
                       ) : (
                         <div
-                          className="flex h-full w-full items-center justify-center text-2xl"
+                          className="flex h-full w-full items-center justify-center text-lg font-bold text-pink-500"
                           style={{ background: "rgba(236, 72, 153, 0.1)" }}
                         >
-                          {theme.icon || getEmoji(theme.name)}
+                          {theme.name?.[0]?.toUpperCase() || "T"}
                         </div>
                       )}
                     </div>

@@ -37,10 +37,11 @@ export async function deleteFromImgbb(deleteUrl: string): Promise<boolean> {
       const formData = new FormData();
       formData.append("action", "delete");
       formData.append("delete", "image");
+      formData.append("from", "resource");
       formData.append("deleting[id]", imageId);
       formData.append("deleting[hash]", imageHash);
 
-      const res = await fetch("https://ibb.co/json", {
+      const res = await fetch("https://imgbb.com/json", {
         method: "POST",
         body: formData,
         headers: {

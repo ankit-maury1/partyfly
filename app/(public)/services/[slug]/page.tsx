@@ -6,6 +6,7 @@ import { getServiceBySlug, getServices, getSiteConfig } from "@/lib/data-fetcher
 import ServiceCard from "@/components/ui/service-card";
 import ImageCarousel from "@/components/ui/image-carousel";
 import BookingCTA from "@/components/BookingCTA";
+import ServiceGallery from "@/components/ui/service-gallery";
 import { formatDisplaySlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
@@ -96,6 +97,19 @@ export default async function ServiceDetailPage({
     };
     const discount = getDiscountPercent(service.priceActual, service.priceDiscounted);
 
+    // Combine main imageUrl and other images to have a single unique list of images
+    const allImages: { url: string }[] = [];
+    if (service.imageUrl) {
+        allImages.push({ url: service.imageUrl });
+    }
+    if (service.images && service.images.length > 0) {
+        service.images.forEach((img: any) => {
+            if (img.url !== service.imageUrl) {
+                allImages.push({ url: img.url });
+            }
+        });
+    }
+
     // Related services: exclude current, pick up to 3
     const related = services
         .filter((s: any) => s.isActive && s._id?.toString() !== service._id?.toString())
@@ -115,17 +129,10 @@ export default async function ServiceDetailPage({
             <section className="relative">
                 {/* Hero image — full width, controlled height */}
                 <div className="relative h-[60vh] min-h-[320px] max-h-[560px] w-full overflow-hidden sm:h-[55vh] lg:h-[50vh]">
-                    {service.images && service.images.length > 0 ? (
-                        <ImageCarousel images={service.images} altPrefix={service.title} />
+                    {allImages.length > 0 ? (
+                        <ImageCarousel images={allImages} altPrefix={service.title} />
                     ) : (
-                        <Image
-                            src={service.imageUrl}
-                            alt={service.title}
-                            fill
-                            priority
-                            sizes="100vw"
-                            className="object-cover"
-                        />
+                        <div className="relative h-full w-full bg-neutral-900" />
                     )}
                     {/* Gradient overlays */}
                     {/* <div className="absolute inset-0 bg-linear-to-t from-[var(--pf-bg)] via-[var(--pf-bg)]/60 to-transparent" /> */}
@@ -154,7 +161,7 @@ export default async function ServiceDetailPage({
                 <div className="absolute bottom-0 left-0 right-0 px-5 pb-6 sm:px-8 lg:px-12">
                     <div className="mx-auto max-w-6xl">
                         {/* Category badge */}
-                        {Array.isArray(service.category) ? service.category.map((cat: string) => {
+                        {/* {Array.isArray(service.category) ? service.category.map((cat: string) => {
                             const formattedCat = formatDisplaySlug(cat);
                             return (
                             <span
@@ -173,7 +180,7 @@ export default async function ServiceDetailPage({
                             >
                                 {formatDisplaySlug(service.category)}
                             </span>
-                        )}
+                        )} */}
 
                         {/* Title */}
                         <h1
@@ -191,12 +198,6 @@ export default async function ServiceDetailPage({
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                                 {service.location}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {service.duration}
                             </span>
                             {service.isFeatured && (
                                 <span className="flex items-center gap-1.5 text-amber-400">
@@ -218,6 +219,7 @@ export default async function ServiceDetailPage({
                 <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_380px] lg:gap-12">
                     {/* ── Left Column: Details ───────────────── */}
                     <div className="space-y-10">
+
                         {/* Description */}
                         <section id="service-description">
                             <h2 className="mb-4 text-lg font-bold text-(--pf-text) sm:text-xl">
@@ -325,10 +327,6 @@ export default async function ServiceDetailPage({
                             {/* Quick info */}
                             <div className="space-y-3 px-6 py-5">
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-pf-text-secondary">Duration</span>
-                                    <span className="font-medium text-(--pf-text)">{service.duration}</span>
-                                </div>
-                                <div className="flex items-center justify-between text-sm">
                                     <span className="text-pf-text-secondary">Location</span>
                                     <span className="font-medium text-(--pf-text)">{service.location}</span>
                                 </div>
@@ -386,6 +384,13 @@ export default async function ServiceDetailPage({
             </main>
 
             {/* ══════════════════════════════════════════════════
+                SERVICE IMAGES GALLERY
+               ══════════════════════════════════════════════════ */}
+            {allImages.length > 0 && (
+                <ServiceGallery images={allImages} title={service.title} />
+            )}
+
+            {/* ══════════════════════════════════════════════════
                 RELATED SERVICES
                ══════════════════════════════════════════════════ */}
             {related.length > 0 && (
@@ -403,7 +408,7 @@ export default async function ServiceDetailPage({
                             </h2>
                         </div>
 
-                        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-5">
                             {related.map((s: any) => (
                                 <ServiceCard key={s._id} service={s} />
                             ))}

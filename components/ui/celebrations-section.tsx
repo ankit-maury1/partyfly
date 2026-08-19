@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CELEBRATION_CATEGORIES, CelebrationCategory } from "@/config/celebration-categories";
@@ -28,53 +27,37 @@ function CelebrationIcon({ className = "h-8 w-8" }: { className?: string }) {
 
 export default function CelebrationsSection({
   heading = "What Are You Celebrating?",
-  subtitle = "Explore our top curated decoration themes and event setups"
+  subtitle = "Explore our top curated decoration themes and event setups",
+  // serverCategories: dynamic DB categories already fetched server-side
+  serverCategories = [],
 }: {
   heading?: string;
   subtitle?: string;
+  serverCategories?: any[];
 }) {
-  const [categories, setCategories] = useState<CelebrationCategory[]>(CELEBRATION_CATEGORIES);
+  // Merge server-fetched DB categories with static config — no client fetch needed
+  const categories: CelebrationCategory[] = (() => {
+    const existingSlugs = new Set(CELEBRATION_CATEGORIES.map((c) => c.slug));
+    const newItems: CelebrationCategory[] = [];
 
-  // Hybrid architecture: Static data loaded instantly, with background dynamic fetch for new items
-  useEffect(() => {
-    async function syncDynamicCategories() {
-      try {
-        const res = await fetch("/api/categories", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        const dynamicCats = Array.isArray(data) ? data : data?.categories;
-        if (Array.isArray(dynamicCats) && dynamicCats.length > 0) {
-          // Merge dynamic DB items into static list if not already present
-          setCategories((prev) => {
-            const existingSlugs = new Set(prev.map((c) => c.slug));
-            const newItems: CelebrationCategory[] = [];
-
-            for (const dCat of dynamicCats) {
-              const slug = dCat.slug || dCat.name?.toLowerCase().replace(/\s+/g, "-");
-              if (slug && !existingSlugs.has(slug)) {
-                newItems.push({
-                  id: dCat._id || slug,
-                  slug: slug,
-                  title: dCat.name || slug,
-                  href: `/services?category=${slug}`,
-                  imageUrl: dCat.imageUrl,
-                  imageAlt: dCat.name || "Celebration Category",
-                  description: dCat.description,
-                  isFeatured: false
-                });
-              }
-            }
-
-            return newItems.length > 0 ? [...prev, ...newItems] : prev;
-          });
-        }
-      } catch {
-        // Silently preserve static categories on network fail
+    for (const dCat of serverCategories) {
+      const slug = dCat.slug || dCat.name?.toLowerCase().replace(/\s+/g, "-");
+      if (slug && !existingSlugs.has(slug)) {
+        newItems.push({
+          id: dCat._id || slug,
+          slug,
+          title: dCat.name || slug,
+          href: `/services?category=${slug}`,
+          imageUrl: dCat.imageUrl,
+          imageAlt: dCat.name || "Celebration Category",
+          description: dCat.description,
+          isFeatured: false,
+        });
       }
     }
 
-    syncDynamicCategories();
-  }, []);
+    return newItems.length > 0 ? [...CELEBRATION_CATEGORIES, ...newItems] : CELEBRATION_CATEGORIES;
+  })();
 
   // SEO JSON-LD Structured Data Schema
   const schemaData = {
