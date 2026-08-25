@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/admin/auth/google/callback`;
+  const redirectUri = `${process.env.NEXTAUTH_URL || "https://partyfly.in"}/api/admin/auth/google/callback`;
 
   if (!clientId) {
     return Response.json(

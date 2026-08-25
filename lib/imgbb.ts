@@ -31,7 +31,7 @@ export async function deleteFromImgbb(deleteUrl: string): Promise<boolean> {
       }
     }
 
-    console.log(`[ImgBB Delete] parsed imageId: "${imageId}", imageHash: "${imageHash}" from URL: "${deleteUrl}"`);
+    console.log(`parsed imageId: "${imageId}", imageHash: "${imageHash}" from URL: "${deleteUrl}"`);
 
     if (imageId && imageHash) {
       const formData = new FormData();
@@ -51,16 +51,16 @@ export async function deleteFromImgbb(deleteUrl: string): Promise<boolean> {
 
       if (res.ok) {
         const json = await res.json();
-        console.log("[ImgBB Delete] API response JSON:", json);
+        console.log("API response JSON:", json);
         return json.status_code === 200 || json.success?.code === 200 || json.success === true;
       } else {
-        console.warn("[ImgBB Delete] HTTP response error status:", res.status);
+        console.warn(" HTTP response error status:", res.status);
       }
     } else {
-      console.warn(`[ImgBB Delete] Could not parse imageId or imageHash from "${deleteUrl}"`);
+      console.warn(`Could not parse imageId or imageHash from "${deleteUrl}"`);
     }
   } catch (error) {
-    console.error("Failed to delete image from ImgBB:", error);
+    console.error("Failed to delete image:", error);
   }
   return false;
 }

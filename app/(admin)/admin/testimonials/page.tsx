@@ -40,11 +40,34 @@ export default function TestimonialsPage() {
     setSaving(true);
     try {
       const url = editing ? `/api/admin/testimonials/${editing._id}` : "/api/admin/testimonials";
-      const method = editing ? "PUT" : "POST";
-      const body = { ...form };
+      const method = editing ? "PATCH" : "POST";
+      let body: any = { ...form };
       if (!body.initials && body.name) {
-        body.initials = body.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+        body.initials = body.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
       }
+
+      if (editing) {
+        // Compare with editing state to find changed fields
+        const changes: any = {};
+        for (const key in body) {
+          if (Object.prototype.hasOwnProperty.call(body, key)) {
+            const origVal = editing[key] ?? "";
+            const curVal = body[key] ?? "";
+            if (origVal !== curVal) {
+              changes[key] = body[key];
+            }
+          }
+        }
+
+        if (Object.keys(changes).length === 0) {
+          showToast("No changes to save!", "info");
+          setModalOpen(false);
+          setSaving(false);
+          return;
+        }
+        body = changes;
+      }
+
       const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
       showToast(editing ? "Updated!" : "Created!", "success");
@@ -61,7 +84,7 @@ export default function TestimonialsPage() {
 
   async function toggleActive(t: any) {
     try {
-      await fetch(`/api/admin/testimonials/${t._id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !t.isActive }) });
+      await fetch(`/api/admin/testimonials/${t._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !t.isActive }) });
       showToast(`${!t.isActive ? "Activated" : "Deactivated"}`, "success"); load();
     } catch { showToast("Failed", "error"); }
   }

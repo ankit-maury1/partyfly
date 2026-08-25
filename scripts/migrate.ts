@@ -22,38 +22,44 @@ const ServiceSchema = new mongoose.Schema({
 }, { strict: false });
 
 async function run() {
-    await mongoose.connect(MONGODB_URI as string);
-    const Service = mongoose.model('Service', ServiceSchema);
+    try {
+        await mongoose.connect(MONGODB_URI as string);
+        const Service = mongoose.model('Service', ServiceSchema);
 
-    const services = await Service.find({});
-    let count = 0;
+        const services = await Service.find({});
+        let count = 0;
 
-    for (const service of services) {
-        let changed = false;
+        for (const service of services) {
+            let changed = false;
 
-        if (!service.shortId) {
-            service.shortId = crypto.randomBytes(3).toString("hex");
-            changed = true;
+            if (!service.shortId) {
+                service.shortId = crypto.randomBytes(3).toString("hex");
+                changed = true;
+            }
+
+            if (typeof service.category === "string") {
+                service.category = [service.category];
+                changed = true;
+            }
+
+            if (typeof service.theme === "string") {
+                service.theme = service.theme ? [service.theme] : [];
+                changed = true;
+            }
+
+            if (changed) {
+                await service.save();
+                count++;
+            }
         }
 
-        if (typeof service.category === "string") {
-            service.category = [service.category];
-            changed = true;
-        }
-
-        if (typeof service.theme === "string") {
-            service.theme = service.theme ? [service.theme] : [];
-            changed = true;
-        }
-
-        if (changed) {
-            await service.save();
-            count++;
-        }
+        console.log(`Migrated ${count} services.`);
+    } catch (error) {
+        console.error("Migration error:", error);
+    } finally {
+        await mongoose.disconnect();
+        process.exit(0);
     }
-
-    console.log(`Migrated ${count} services.`);
-    process.exit(0);
 }
 
 run();

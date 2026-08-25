@@ -9,24 +9,29 @@ import WhatsAppFAB from "@/components/ui/whatsapp-icon";
 import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import AnimatedBackground from "@/components/ui/animated-background";
-
+import Tracker from "@/components/public/tracker";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "PartyFly | Premium Event Decorations in Kolkata",
-  description:
-    "Kolkata's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
-  keywords: "event decoration, birthday party, Kolkata events, PartyFly, wedding decor, baby shower",
-  icons: {
-    icon: "/favicon.png", 
-  },
-};
-
-import Tracker from "@/components/public/tracker";
+// ── Dynamic SEO from admin site-config ──────────────────────
+export async function generateMetadata(): Promise<Metadata> {
+  const siteConfig = await getSiteConfig();
+  return {
+    title: siteConfig?.seo?.title || "PartyFly | Premium Event Decorations in Kolkata",
+    description:
+      siteConfig?.seo?.description ||
+      "Kolkata's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
+    keywords:
+      siteConfig?.seo?.keywords ||
+      "event decoration, birthday party, Kolkata events, PartyFly, wedding decor, baby shower",
+    icons: {
+      icon: "/favicon.png",
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

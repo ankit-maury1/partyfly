@@ -149,7 +149,7 @@ export default function HamburgerMenu({
           </a>
 
           <a
-            href="mailto:hello@partyfly.in"
+            href={`mailto:${config?.contact?.email}`}
             className="flex items-center gap-3 text-sm text-pf-text-secondary
                        transition-colors duration-300 hover:text-(--pf-text)"
           >

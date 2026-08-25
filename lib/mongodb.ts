@@ -18,18 +18,34 @@ if (!cached) {
 }
 
 async function dbConnect() {
-    if (cached.conn) {
+    if (cached.conn && cached.conn.readyState === 1) {
+        return cached.conn;
+    }
+
+    if (mongoose.connection.readyState === 1) {
+        cached.conn = mongoose;
         return cached.conn;
     }
 
     if (!cached.promise) {
         const opts = {
             bufferCommands: false,
-            dbName: "partyfly" // Ensures we always use the "partyfly" database
+            dbName: "partyfly", // Ensures we always use the "partyfly" database
+            maxPoolSize: 10, // Max 10 connections per serverless / container instance
+            minPoolSize: 0, // Allow idle connections to scale down to 0
+            maxIdleTimeMS: 10000, // Close idle connections after 10s of inactivity
+            serverSelectionTimeoutMS: 5000, // Fail fast if server is unreachable
+            socketTimeoutMS: 45000, // Close sockets after 45s of inactivity
+            connectTimeoutMS: 10000,
         };
 
-        cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
-            return mongoose;
+        // If Mongoose has a stale/dirty connection (e.g. from hot reload with updated URI), disconnect first
+        if (mongoose.connection.readyState !== 0) {
+            await mongoose.disconnect();
+        }
+
+        cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {
+            return mongooseInstance;
         });
     }
 
@@ -41,6 +57,14 @@ async function dbConnect() {
     }
 
     return cached.conn;
+}
+
+export async function dbDisconnect() {
+    if (cached.conn || mongoose.connection.readyState !== 0) {
+        await mongoose.disconnect();
+        cached.conn = null;
+        cached.promise = null;
+    }
 }
 
 export default dbConnect;

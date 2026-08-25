@@ -1,4 +1,5 @@
 import ServiceCard from "@/components/ui/service-card";
+import ServicesClient from "./ServicesClient";
 import { getCategories, getKidsThemes, getServices } from "@/lib/data-fetchers";
 import { formatDisplaySlug } from "@/lib/format";
 import Link from "next/link";
@@ -189,89 +190,26 @@ export default async function ServicesPage({ searchParams }: Props) {
                 </div>
             </section>
 
-            {/* RESULTS OR NO RESULTS */}
-            {filteredServices.length === 0 ? (
+            {/* NO RESULTS fallback (URL filter yields nothing) */}
+            {filteredServices.length === 0 && isFiltering ? (
                 <section className="px-5 py-20 text-center">
                     <div className="mx-auto max-w-lg">
                         <h2 className="text-xl font-bold mb-2 text-(--pf-text)">No services found</h2>
                         <p className="text-sm text-pf-text-secondary mb-6">
-                            We couldn't find any exact matches for your search. Feel free to browse our other categories!
+                            We couldn&apos;t find any exact matches for your search. Feel free to browse our other categories!
                         </p>
                         <Link href="/services" className="inline-block rounded-full bg-linear-to-r from-fuchsia-500 to-pink-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-105">
                             View All Services
                         </Link>
                     </div>
                 </section>
-            ) : isFiltering ? (
-                /* FILTERED RESULTS */
-                <section className="px-5 pt-6 pb-12 sm:px-8 sm:pt-8 lg:px-12">
-                    <div className="mx-auto max-w-7xl">
-                        {/* <div className="mb-6 flex items-center gap-3 sm:mb-8">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/15">
-                                <svg className="h-3.5 w-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                </svg>
-                            </span>
-                            <h2 className="text-base font-bold text-(--pf-text) sm:text-lg">
-                                Matching Services ({filteredServices.length})
-                            </h2>
-                        </div> */}
-                        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-5">
-                            {filteredServices.map((service: any) => (
-                                <ServiceCard key={service._id} service={service} />
-                            ))}
-                        </div>
-                    </div>
-                </section>
             ) : (
-                /* ALL SERVICES (FEATURED + OTHER) */
-                <div className="space-y-12 pb-16">
-                    {featuredServices.length > 0 && (
-                        <section className="px-5 pt-6 sm:px-8 lg:px-12">
-                            <div className="mx-auto max-w-7xl">
-                                <div className="mb-6 flex items-center gap-3 sm:mb-8">
-                                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/15">
-                                        <svg className="h-3.5 w-3.5 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                        </svg>
-                                    </span>
-                                    <h2 className="text-base font-bold text-(--pf-text) sm:text-lg">
-                                        Featured Services
-                                    </h2>
-                                </div>
-
-                                <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-5">
-                                    {featuredServices.map((service: any) => (
-                                        <ServiceCard key={service._id} service={service} />
-                                    ))}
-                                </div>
-                            </div>
-                        </section>
-                    )}
-
-                    {filteredServices.length > 0 && (
-                        <section className="px-5 pt-6 sm:px-8 lg:px-12">
-                            <div className="mx-auto max-w-7xl">
-                                <div className="mb-6 flex items-center gap-3 sm:mb-8">
-                                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-fuchsia-500/15">
-                                        <svg className="h-3.5 w-3.5 text-fuchsia-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                                        </svg>
-                                    </span>
-                                    <h2 className="text-base font-bold text-(--pf-text) sm:text-lg">
-                                        All Services
-                                    </h2>
-                                </div>
-
-                                <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-5">
-                                    {filteredServices.map((service: any) => (
-                                        <ServiceCard key={service._id} service={service} />
-                                    ))}
-                                </div>
-                            </div>
-                        </section>
-                    )}
-                </div>
+                <ServicesClient
+                    featuredServices={featuredServices}
+                    otherServices={otherServices}
+                    isFiltering={isFiltering}
+                    filteredServices={filteredServices}
+                />
             )}
 
             {/* SIMILAR SUGGESTIONS */}

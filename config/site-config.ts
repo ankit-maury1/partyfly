@@ -10,18 +10,38 @@ export const navLinks = [
   { label: "Contact", href: "#contact" },
 ];
 
+// ── Helper: Safely extract WhatsApp number (handles old string OR new object shape) ──
+function extractWhatsAppNumber(config: any): string {
+  const wa = config?.contact?.whatsapp;
+  if (!wa) return '';
+  // Old DB shape: contact.whatsapp = "9580305553" (plain string)
+  if (typeof wa === 'string') return wa.replace(/\D/g, '');
+  // New DB shape: contact.whatsapp = { number: "91...", ... }
+  if (typeof wa === 'object' && wa.number) return String(wa.number).replace(/\D/g, '');
+  return '';
+}
+
 // ── Helper: Generate WhatsApp URL ──────────────────────
 export function getWhatsAppUrl(config: any, customMessage?: string): string {
-  if (!config?.contact?.whatsapp) return '';
-  const { number, defaultMessage } = config.contact.whatsapp;
+  const number = extractWhatsAppNumber(config);
+  if (!number) {
+    if (process.env.NODE_ENV === 'development') {
+      console.warn('[PartyFly] WhatsApp number not found in site config. Check SiteConfig in DB.');
+    }
+    return '#';
+  }
+  const wa = config?.contact?.whatsapp;
+  const defaultMessage = (typeof wa === 'object' ? wa?.defaultMessage : '') ?? '';
   const message = customMessage ?? defaultMessage;
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+  const encoded = message ? `?text=${encodeURIComponent(message)}` : '';
+  return `https://wa.me/${number}${encoded}`;
 }
 
 // ── Helper: Generate WhatsApp URL (no message) ─────────
 export function getWhatsAppUrlSimple(config: any): string {
-  if (!config?.contact?.whatsapp) return '';
-  return `https://wa.me/${config.contact.whatsapp.number}`;
+  const number = extractWhatsAppNumber(config);
+  if (!number) return '#';
+  return `https://wa.me/${number}`;
 }
 
 // ── Helper: Generate tel: link ─────────────────────────

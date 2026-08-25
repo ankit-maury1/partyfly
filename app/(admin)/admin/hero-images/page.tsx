@@ -41,8 +41,32 @@ export default function HeroImagesPage() {
     setSaving(true);
     try {
       const endpoint = editing ? `/api/admin/hero-images/${editing._id}` : "/api/admin/hero-images";
-      const method = editing ? "PUT" : "POST";
-      const res = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const method = editing ? "PATCH" : "POST";
+      let payload: any = { ...form };
+
+      if (editing) {
+        // Compare with editing state to find changed fields
+        const changes: any = {};
+        for (const key in payload) {
+          if (Object.prototype.hasOwnProperty.call(payload, key)) {
+            const origVal = editing[key] ?? "";
+            const curVal = payload[key] ?? "";
+            if (origVal !== curVal) {
+              changes[key] = payload[key];
+            }
+          }
+        }
+
+        if (Object.keys(changes).length === 0) {
+          showToast("No changes to save!", "info");
+          setModalOpen(false);
+          setSaving(false);
+          return;
+        }
+        payload = changes;
+      }
+
+      const res = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
       showToast(editing ? "Updated!" : "Created!", "success");
       setModalOpen(false); load();
@@ -58,14 +82,14 @@ export default function HeroImagesPage() {
 
   async function toggleActive(img: any) {
     try {
-      await fetch(`/api/admin/hero-images/${img._id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !img.isActive }) });
+      await fetch(`/api/admin/hero-images/${img._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !img.isActive }) });
       showToast(`${!img.isActive ? "Activated" : "Deactivated"}`, "success"); load();
     } catch { showToast("Failed", "error"); }
   }
 
   async function updateOrder(id: string, newOrder: number) {
     try {
-      await fetch(`/api/admin/hero-images/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: newOrder }) });
+      await fetch(`/api/admin/hero-images/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: newOrder }) });
       load();
     } catch { showToast("Failed to reorder", "error"); }
   }

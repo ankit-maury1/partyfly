@@ -21,7 +21,20 @@ export const getSiteConfig = cache(async () => {
   const config = await SiteConfigModel.findOne().lean();
   if (!config) return null;
   
-  const plainConfig = JSON.parse(JSON.stringify(config));
+  const plainConfig: any = JSON.parse(JSON.stringify(config));
+
+  // ── Normalize legacy string whatsapp field ─────────────────────────
+  // Old DB documents stored contact.whatsapp as a plain phone number string
+  // instead of { number, displayNumber, defaultMessage }
+  if (plainConfig?.contact?.whatsapp && typeof plainConfig.contact.whatsapp === "string") {
+    const rawNumber = plainConfig.contact.whatsapp.replace(/\D/g, "");
+    plainConfig.contact.whatsapp = {
+      number: rawNumber,
+      displayNumber: `+${rawNumber}`,
+      defaultMessage: "Hi! I want to book a decoration.",
+    };
+  }
+
   return plainConfig;
 });
 

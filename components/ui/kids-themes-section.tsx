@@ -28,12 +28,12 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
         <div className="flex justify-center mb-6">
           <div className="relative flex items-center p-1 rounded-full bg-(--pf-surface) border border-(--pf-border) shadow-md w-64 h-12">
             {/* Sliding Active Pill */}
-            <div 
+            <div
               className="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-all duration-200 ease-out shadow-md pointer-events-none"
               style={{
                 left: filter === "boy" ? "4px" : "calc(50% + 2px)",
-                background: filter === "boy" 
-                  ? "linear-gradient(to right, #0284c7, #38bdf8)" 
+                background: filter === "boy"
+                  ? "linear-gradient(to right, #0284c7, #38bdf8)"
                   : "linear-gradient(to right, #ec4899, #f43f5e)",
               }}
             />
@@ -41,26 +41,24 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
             <button
               type="button"
               onClick={() => handleFilterChange("boy")}
-              className={`relative z-10 w-1/2 h-full flex items-center justify-center text-sm font-bold transition-colors duration-150 cursor-pointer ${
-                filter === "boy" ? "text-white" : "text-(--pf-text-secondary) hover:text-(--pf-text)"
-              }`}
+              className={`relative z-10 w-1/2 h-full flex items-center justify-center text-sm font-bold transition-colors duration-150 cursor-pointer ${filter === "boy" ? "text-white" : "text-(--pf-text-secondary) hover:text-(--pf-text)"
+                }`}
             >
               👦 Boy
             </button>
             <button
               type="button"
               onClick={() => handleFilterChange("girl")}
-              className={`relative z-10 w-1/2 h-full flex items-center justify-center text-sm font-bold transition-colors duration-150 cursor-pointer ${
-                filter === "girl" ? "text-white" : "text-(--pf-text-secondary) hover:text-(--pf-text)"
-              }`}
+              className={`relative z-10 w-1/2 h-full flex items-center justify-center text-sm font-bold transition-colors duration-150 cursor-pointer ${filter === "girl" ? "text-white" : "text-(--pf-text-secondary) hover:text-(--pf-text)"
+                }`}
             >
               👧 Girl
             </button>
           </div>
         </div>
 
-        <div 
-          key={filter} 
+        <div
+          key={filter}
           className="grid grid-cols-3 gap-2.5 sm:gap-4 sm:grid-cols-4 lg:grid-cols-6 min-h-[150px]"
         >
           {filteredThemes.length > 0 ? (
@@ -84,9 +82,9 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
                   </div>
                   <div className="flex flex-col items-center justify-center w-full grow mt-0.5">
                     <h3 className="text-xs font-bold text-(--pf-text) leading-tight sm:text-sm line-clamp-2">{theme.name}</h3>
-                    <p className="mt-0.5 text-[10px] text-(--pf-text-muted) sm:mt-1 sm:text-xs hidden sm:block">
+                    {/* <p className="mt-0.5 text-[10px] text-(--pf-text-muted) sm:mt-1 sm:text-xs hidden sm:block">
                       {theme.count} {theme.count === 1 ? 'Theme' : 'Themes'}
-                    </p>
+                    </p> */}
                   </div>
                 </Link>
               </div>

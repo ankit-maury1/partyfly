@@ -71,7 +71,7 @@ export default function KidsThemesPage() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ deleteUrl: editing.imageDeleteUrl }),
-          }).catch((err) => console.warn("Failed to delete previous image from ImgBB:", err));
+          }).catch((err) => console.warn("Failed to delete previous image:", err));
         }
       } else if (editing?.imageDeleteUrl && !form.imageUrl) {
         // Image was removed by user
@@ -79,19 +79,43 @@ export default function KidsThemesPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ deleteUrl: editing.imageDeleteUrl }),
-        }).catch((err) => console.warn("Failed to delete removed image from ImgBB:", err));
+        }).catch((err) => console.warn("Failed to delete removed image:", err));
         finalImageUrl = "";
         finalImageDeleteUrl = "";
       }
 
       // 2. Commit changes to Database
       const url = editing ? `/api/admin/kids-themes/${editing._id}` : "/api/admin/kids-themes";
-      const method = editing ? "PUT" : "POST";
-      const payload = {
+      const method = editing ? "PATCH" : "POST";
+      
+      let payload: any = {
         ...form,
         imageUrl: finalImageUrl,
         imageDeleteUrl: finalImageDeleteUrl,
       };
+
+      if (editing) {
+        // Compare with editing state to find changed fields
+        const changes: any = {};
+        for (const key in payload) {
+          if (Object.prototype.hasOwnProperty.call(payload, key)) {
+            // Normalize undefined to empty string to prevent false-positives
+            const origVal = editing[key] ?? "";
+            const curVal = payload[key] ?? "";
+            if (origVal !== curVal) {
+              changes[key] = payload[key];
+            }
+          }
+        }
+        
+        if (Object.keys(changes).length === 0) {
+          showToast("No changes to save!", "info");
+          setModalOpen(false);
+          setSaving(false);
+          return;
+        }
+        payload = changes;
+      }
 
       const res = await fetch(url, {
         method,
@@ -123,7 +147,7 @@ export default function KidsThemesPage() {
 
   async function toggleActive(t: any) {
     try {
-      await fetch(`/api/admin/kids-themes/${t._id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !t.isActive }) });
+      await fetch(`/api/admin/kids-themes/${t._id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !t.isActive }) });
       showToast(`${!t.isActive ? "Activated" : "Deactivated"}`, "success"); load();
     } catch { showToast("Failed", "error"); }
   }
@@ -172,9 +196,9 @@ export default function KidsThemesPage() {
 
       <Modal isOpen={modalOpen} onClose={handleCloseModal} title={editing ? "Edit Theme" : "New Theme"} footer={
         <><button className="admin-btn admin-btn-secondary" onClick={handleCloseModal} disabled={saving}>Cancel</button>
-        <button className="admin-btn admin-btn-primary" onClick={handleSave} disabled={saving}>
-          {saving ? (selectedFile ? "Uploading & Saving..." : "Saving...") : "Save"}
-        </button></>
+          <button className="admin-btn admin-btn-primary" onClick={handleSave} disabled={saving}>
+            {saving ? (selectedFile ? "Uploading & Saving..." : "Saving...") : "Save"}
+          </button></>
       }>
         <form onSubmit={handleSave}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -182,8 +206,8 @@ export default function KidsThemesPage() {
             <div>
               <label className="admin-label">Gender</label>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setForm(p => ({ ...p, gender: "both" }))}
                   style={{
                     flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid", fontWeight: 600, fontSize: "13px", cursor: "pointer",
@@ -195,8 +219,8 @@ export default function KidsThemesPage() {
                 >
                   Both (Unisex)
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setForm(p => ({ ...p, gender: "boy" }))}
                   style={{
                     flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid", fontWeight: 600, fontSize: "13px", cursor: "pointer",
@@ -208,8 +232,8 @@ export default function KidsThemesPage() {
                 >
                   Boy
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setForm(p => ({ ...p, gender: "girl" }))}
                   style={{
                     flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid", fontWeight: 600, fontSize: "13px", cursor: "pointer",
@@ -223,13 +247,13 @@ export default function KidsThemesPage() {
                 </button>
               </div>
             </div>
-            <ImageUpload 
-              uploadType="kids-theme" 
+            <ImageUpload
+              uploadType="kids-theme"
               deferUpload={true}
-              value={form.imageUrl} 
-              deleteUrl={form.imageDeleteUrl} 
+              value={form.imageUrl}
+              deleteUrl={form.imageDeleteUrl}
               onFileSelect={setSelectedFile}
-              onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))} 
+              onChange={(url, deleteUrl) => setForm(p => ({ ...p, imageUrl: url, imageDeleteUrl: deleteUrl || "" }))}
             />
           </div>
         </form>

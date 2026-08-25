@@ -14,15 +14,15 @@ interface ImageUploadProps {
   uploadType?: string;
 }
 
-export default function ImageUpload({ 
-  value, 
-  deleteUrl, 
-  onChange, 
-  onUploadingChange, 
+export default function ImageUpload({
+  value,
+  deleteUrl,
+  onChange,
+  onUploadingChange,
   onFileSelect,
-  deferUpload = false, 
-  label = "Image", 
-  uploadType 
+  deferUpload = false,
+  label = "Image",
+  uploadType
 }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [dragover, setDragover] = useState(false);
@@ -98,7 +98,7 @@ export default function ImageUpload({
         });
         showToast("Image removed from server", "success");
       } catch (err) {
-        console.error("Failed to delete image from ImgBB:", err);
+        console.error("Failed to delete image:", err);
       }
     }
     onChange("", "");

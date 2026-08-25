@@ -31,7 +31,7 @@ export default function ServicesPage() {
   async function toggleActive(id: string, isActive: boolean) {
     try {
       await fetch(`/api/admin/services/${id}`, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: !isActive }),
       });

@@ -7,6 +7,6 @@ export async function POST() {
 
 export async function GET() {
   await destroySession();
-  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXTAUTH_URL || "https://partyfly.in";
   return Response.redirect(`${baseUrl}/admin/login`);
 }

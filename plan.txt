@@ -73,3 +73,6 @@ Something else 🔍
 
 Why Image in the serices/id page is not showing when there is only 1 image and when added 2 images it is showing the first image why?
 please fix it 
+
+
+when client is booking any service include the price of that service into the whatsapp message and instead of admin link please add the link of that service in public not in private and when someone sends booking request just send them an email that we have received their request and contact them shortly and show them their booking details and when admin confirms their booking then send email to client email that their booking is confirmed about that service and price and details of event when client requested to book and all so he get better Idea and show Contact Us button on the email for Phone call or Whatsapp message and when someone books any service please send email to all the admins so admins can see emails that someone booked any service show details like user all details and service all details along with pricing and booking details eg booking date, time, price(discounted , actual both), messages services and all information 
