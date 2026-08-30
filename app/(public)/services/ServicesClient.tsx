@@ -2,28 +2,13 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import ServiceCard from "@/components/ui/service-card";
-
-type Service = {
-  _id: string;
-  title: string;
-  slug: string;
-  shortId?: string;
-  imageUrl: string;
-  isActive: boolean;
-  isFeatured: boolean;
-  category?: string | string[];
-  theme?: string | string[];
-  priceActual: number;
-  priceDiscounted: number;
-  location?: string;
-  description?: string;
-};
+import type { IService } from "@/types";
 
 interface ServicesClientProps {
-  featuredServices: Service[];
-  otherServices: Service[];
+  featuredServices: IService[];
+  otherServices: IService[];
   isFiltering: boolean;
-  filteredServices: Service[];
+  filteredServices: IService[];
 }
 
 export default function ServicesClient({

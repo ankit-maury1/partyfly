@@ -4,8 +4,8 @@ import { getCategories, getKidsThemes, getServices } from "@/lib/data-fetchers";
 import { formatDisplaySlug } from "@/lib/format";
 import Link from "next/link";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Revalidate every 5 minutes for services list
+export const revalidate = 300;
 
 export const metadata = {
     title: "Our Services | PartyFly",
@@ -134,15 +134,15 @@ export default async function ServicesPage({ searchParams }: Props) {
     return (
         <div className="min-h-screen bg-(--pf-bg)">
             {/* PAGE HEADER */}
-            <section className="px-5 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 lg:px-12">
+            <section className="px-5 pt-5 pb-4 sm:px-8 sm:pt-10 sm:pb-8 lg:px-12">
                 <div className="mx-auto max-w-7xl text-center">
-                    <p
+                    {/* <p
                         className="text-[11px] font-semibold uppercase tracking-[0.3em]
                                    text-fuchsia-400/70 mb-3
                                    sm:text-xs sm:tracking-[0.25em] sm:mb-4"
                     >
                         {isFiltering ? "Tailored For You" : "What We Offer"}
-                    </p>
+                    </p> */}
                     <h1
                         className="text-3xl font-extrabold text-(--pf-text) leading-tight
                                    sm:text-4xl md:text-5xl lg:text-6xl"

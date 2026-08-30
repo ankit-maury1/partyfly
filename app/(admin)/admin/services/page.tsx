@@ -108,7 +108,7 @@ export default function ServicesPage() {
                   <tr key={s._id}>
                     <td>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        {s.imageUrl && <img src={s.imageUrl} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />}
+                        {s.imageUrl && <img src={s.imageUrl} alt={s.title} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />}
                         <div>
                           <div style={{ fontWeight: 600, fontSize: 13 }}>{s.title}</div>
                           {/* <div style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>{s.slug}</div> */}
@@ -155,7 +155,7 @@ export default function ServicesPage() {
             {services.map((s) => (
               <div key={s._id} className="admin-card" style={{ padding: 10 }}>
                 <div style={{ display: "flex", gap: 12, marginBottom: 10 }}>
-                  {s.imageUrl && <img src={s.imageUrl} alt="" style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover" }} />}
+                  {s.imageUrl && <img src={s.imageUrl} alt={s.title} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover" }} />}
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{s.title}</div>
                     {/* <span className="admin-badge admin-badge-info" style={{ marginRight: 6 }}>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { getWhatsAppUrlSimple } from "@/config/site-config";
 
@@ -18,11 +19,16 @@ interface HeroImage {
   title: string;
 }
 
-export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroData, heroImages: HeroImage[], config?: any }) {
+export default function HeroCarousel({ hero, heroImages, config }: { hero?: Partial<HeroData> | any, heroImages: HeroImage[], config?: any }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
+  const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});
 
-  const extendedImages = heroImages.length > 0 ? [...heroImages, heroImages[0]] : [];
+  // Memoize extended images to avoid re-cloning on every render
+  const extendedImages = useMemo(
+    () => heroImages.length > 0 ? [...heroImages, heroImages[0]] : [],
+    [heroImages]
+  );
 
   useEffect(() => {
     if (heroImages.length === 0) return;
@@ -72,14 +78,29 @@ export default function HeroCarousel({ hero, heroImages, config }: { hero: HeroD
         }}
       >
         {extendedImages.map((img, index) => {
+          const isFirstSlide = index === 0;
+          const hasError = imageErrors[index];
           return (
-            <div key={index} className="relative h-full w-full flex-none overflow-hidden">
-              <img
-                src={img.url}
-                alt={img.title}
-                loading={index === 0 ? "eager" : "lazy"}
-                className="w-full h-full object-cover"
-              />
+            <div key={index} className="relative h-full w-full flex-none overflow-hidden bg-gray-900">
+              {!hasError ? (
+                <Image
+                  src={img.url}
+                  alt={img.title}
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                  priority={isFirstSlide}
+                  loading={isFirstSlide ? "eager" : "lazy"}
+                  onError={() => setImageErrors(prev => ({ ...prev, [index]: true }))}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
+                  <div className="text-center text-gray-500">
+                    <p className="text-sm font-medium">Image unavailable</p>
+                    <p className="text-xs mt-1">{img.title}</p>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

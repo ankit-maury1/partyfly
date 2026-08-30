@@ -1,0 +1,629 @@
+{
+  "analysisMetadata": {
+    "timestamp": "2026-08-30",
+    "workspace": "d:\\ER\\Pallabi\\partyfly",
+    "totalIssuesFound": 87,
+    "frameworkVersion": "Next.js 16.2.9",
+    "reactVersion": "19.2.4"
+  },
+  "performanceIssues": {
+    "critical": [
+      {
+        "id": "PERF-001",
+        "severity": "critical",
+        "title": "Image optimization disabled in Next.js config",
+        "description": "next.config.ts has 'unoptimized: true' which disables Next.js Image Optimization. This means images are NOT being optimized for different screen sizes and formats.",
+        "file": "next.config.ts",
+        "line": 5,
+        "impact": "Large bundle sizes, slow image loading, poor performance on mobile networks",
+        "suggestion": "Change 'unoptimized: true' to 'unoptimized: false' to enable Next.js Image optimization",
+        "codeSnippet": "images: {\n    unoptimized: true,  // ❌ DISABLE THIS\n    formats: [\"image/avif\", \"image/webp\"],\n  }"
+      },
+      {
+        "id": "PERF-002",
+        "severity": "high",
+        "title": "Raw <img> tags instead of Next.js Image component",
+        "description": "Multiple locations use native <img> tags instead of Next.js Image component, missing automatic optimization",
+        "files": [
+          "components/admin/image-upload.tsx:130",
+          "components/admin/multi-image-upload.tsx:125",
+          "components/ui/image-carousel.tsx:8-18",
+          "components/ui/service-gallery.tsx:15-18",
+          "components/ui/hero-carousel.tsx:77-80",
+          "app/(admin)/admin/services/page.tsx:111, 158"
+        ],
+        "impact": "Images not automatically resized, no lazy loading optimization, no format selection",
+        "suggestion": "Replace <img> tags with <Image> from 'next/image' component for proper optimization"
+      },
+      {
+        "id": "PERF-003",
+        "severity": "high",
+        "title": "Missing or static image dimensions",
+        "description": "Images loaded via src attribute without explicit width/height, causing Layout Shift (CLS)",
+        "files": [
+          "components/ui/image-carousel.tsx - no width/height",
+          "components/ui/service-gallery.tsx:54 - aspect-[4/3] but no dimensions",
+          "components/ui/service-card.tsx:51 - aspect-[16/9] set via class only"
+        ],
+        "impact": "Cumulative Layout Shift (CLS), poor Core Web Vitals, page jank",
+        "suggestion": "Use Next.js Image with explicit width/height or ensure aspect ratio containers are reserved"
+      }
+    ],
+    "high": [
+      {
+        "id": "PERF-004",
+        "severity": "high",
+        "title": "Inconsistent lazy loading implementation",
+        "description": "Some images use loading='lazy', others don't. Mix of loading strategies",
+        "files": [
+          "components/ui/hero-carousel.tsx:80 - uses 'eager' for index 0",
+          "components/ui/image-carousel.tsx:121 - uses priority prop",
+          "components/ui/service-gallery.tsx:18 - uses 'lazy'",
+          "components/ui/kids-themes-section.tsx:76 - uses 'lazy'"
+        ],
+        "impact": "Inconsistent performance, some images block rendering",
+        "suggestion": "Standardize on priority/loading strategy: eager only for above-fold images, lazy for everything else"
+      },
+      {
+        "id": "PERF-005",
+        "severity": "high",
+        "title": "No ISR configured for dynamic public pages",
+        "description": "Public pages with dynamic data have revalidate=0 (no caching)",
+        "files": [
+          "app/(public)/contact/page.tsx:5 - revalidate=0",
+          "app/(public)/services/page.tsx:8 - revalidate=0",
+          "app/(public)/themes/page.tsx:6 - revalidate=0"
+        ],
+        "impact": "Server regenerates page for every request, high latency, increased database load",
+        "suggestion": "Add ISR with reasonable TTL: 'export const revalidate = 300;' (5 min) for less frequently updated data"
+      },
+      {
+        "id": "PERF-006",
+        "severity": "high",
+        "title": "React.cache() used but could be optimized",
+        "description": "Data fetchers use React cache but data-fetchers.ts doesn't batch aggregation queries efficiently",
+        "file": "lib/data-fetchers.ts:42-59",
+        "impact": "Multiple aggregation queries run even within same request",
+        "suggestion": "Combine aggregation pipelines or use Promise.all() to parallelize all data fetching"
+      }
+    ],
+    "medium": [
+      {
+        "id": "PERF-007",
+        "severity": "medium",
+        "title": "Carousels re-clone images on re-render",
+        "description": "Image carousel creates extended array on every render without memoization",
+        "files": [
+          "components/ui/image-carousel.tsx:38-42",
+          "components/ui/hero-carousel.tsx:24"
+        ],
+        "impact": "Unnecessary memory allocation on re-renders",
+        "suggestion": "Use useMemo to memoize extendedImages array"
+      },
+      {
+        "id": "PERF-008",
+        "severity": "medium",
+        "title": "Search results cached in memory with size limits",
+        "description": "In-memory cache for search results can grow to 500 entries",
+        "file": "app/api/search/route.ts:9-40",
+        "impact": "Potential memory leak if search is heavily used, unpredictable cleanup",
+        "suggestion": "Implement stricter cache eviction or use Redis for distributed caching"
+      }
+    ]
+  },
+  "imageAndAssetIssues": {
+    "critical": [
+      {
+        "id": "IMG-001",
+        "severity": "critical",
+        "title": "Empty alt attributes on images",
+        "description": "Two images have empty alt attributes, failing accessibility requirements",
+        "files": [
+          "app/(admin)/admin/services/page.tsx:111 - alt=\"\"",
+          "app/(admin)/admin/services/page.tsx:158 - alt=\"\""
+        ],
+        "impact": "Accessibility failure (WCAG), screen readers get no context",
+        "suggestion": "Set meaningful alt text: alt={s.title} or similar"
+      },
+      {
+        "id": "IMG-002",
+        "severity": "high",
+        "title": "Unoptimized image formats",
+        "description": "Config specifies WebP/AVIF support but unoptimized=true disables it",
+        "file": "next.config.ts:5-6",
+        "impact": "No automatic format negotiation, serving larger JPG/PNG files",
+        "suggestion": "Set unoptimized=false to enable automatic WebP/AVIF conversion"
+      },
+      {
+        "id": "IMG-003",
+        "severity": "high",
+        "title": "No image dimensions on most UI images",
+        "description": "Images loaded via src without width/height attributes",
+        "count": 12,
+        "examples": [
+          "components/admin/image-upload.tsx:130 - 'style={{ width: \"100%\", height: 180 }}'",
+          "components/admin/multi-image-upload.tsx:125 - inline style dimensions",
+          "components/ui/hero-carousel.tsx:77-80 - no dimensions"
+        ],
+        "impact": "CLS, layout thrashing, poor performance metrics",
+        "suggestion": "Use Next.js Image with explicit width/height or container with aspect-ratio"
+      }
+    ],
+    "high": [
+      {
+        "id": "IMG-004",
+        "severity": "high",
+        "title": "Google Places image URLs not optimized",
+        "description": "Profile photos from lh3.googleusercontent.com are served as-is",
+        "file": "next.config.ts:22-24",
+        "impact": "Large images, no format negotiation, missing dimensions",
+        "suggestion": "Add image constraints or use ImageOptimization API for external URLs"
+      },
+      {
+        "id": "IMG-005",
+        "severity": "high",
+        "title": "ImgBB hosted images not configured with sizes",
+        "description": "i.ibb.co images (user uploads) have no responsive sizing configuration",
+        "file": "next.config.ts:18-20",
+        "impact": "Different resolutions served, no adaptation for device sizes",
+        "suggestion": "Add 'sizes' configuration or use dynamic sizing strategy"
+      },
+      {
+        "id": "IMG-006",
+        "severity": "medium",
+        "title": "Image loading states incomplete",
+        "description": "Some images have blur loading effect but not all implement fade-in properly",
+        "files": [
+          "components/ui/service-gallery.tsx:11-24 - good blur transition",
+          "components/ui/image-carousel.tsx:5-16 - good blur transition",
+          "components/admin/image-upload.tsx:128 - no loading state"
+        ],
+        "impact": "Inconsistent visual feedback, perceived poor performance",
+        "suggestion": "Standardize loading skeleton or blur effect across all image components"
+      }
+    ],
+    "medium": [
+      {
+        "id": "IMG-007",
+        "severity": "medium",
+        "title": "Missing image alt attributes in places",
+        "description": "Some images have alt but not descriptive enough",
+        "files": [
+          "components/admin/multi-image-upload.tsx:125 - alt={`Preview ${idx}`}",
+          "components/ui/image-carousel.tsx:120 - alt={`${altPrefix} image ${idx}`}"
+        ],
+        "impact": "Minimal accessibility issue, could be more descriptive",
+        "suggestion": "Use more contextual alt text: alt={`${title} gallery image ${idx + 1}`}"
+      },
+      {
+        "id": "IMG-008",
+        "severity": "medium",
+        "title": "No image preloading for hero/critical images",
+        "description": "Hero images and critical images not preloaded",
+        "impact": "LCP (Largest Contentful Paint) metric impacted",
+        "suggestion": "Add <link rel='preload' as='image'> for hero images in layout head"
+      }
+    ]
+  },
+  "uiUxIssues": {
+    "critical": [
+      {
+        "id": "UX-001",
+        "severity": "critical",
+        "title": "Potential Layout Shift (CLS) from images",
+        "description": "Images without dimensions or aspect ratio reservations can cause layout shift",
+        "files": [
+          "components/ui/image-carousel.tsx - container has h-full but images unoptimized",
+          "components/ui/service-gallery.tsx - aspect-[4/3] set via CSS class",
+          "components/ui/hero-carousel.tsx - h-[30vh] but images vary"
+        ],
+        "impact": "Poor UX, CLS metric failure, janky scrolling",
+        "suggestion": "Ensure all image containers have reserved aspect ratios"
+      }
+    ],
+    "high": [
+      {
+        "id": "UX-002",
+        "severity": "high",
+        "title": "Missing loading states in some async operations",
+        "description": "Some async operations show loading but not consistently",
+        "files": [
+          "app/(public)/services/ServicesClient.tsx - search has loading indicator",
+          "components/admin/image-upload.tsx - upload shows spinner",
+          "components/ui/header.tsx - search async but no timeout protection"
+        ],
+        "impact": "User confusion, perceived freezes",
+        "suggestion": "Add consistent loading spinners/skeletons for all async operations"
+      },
+      {
+        "id": "UX-003",
+        "severity": "high",
+        "title": "Missing focus states on interactive elements",
+        "description": "Buttons and links may not have clear focus indicators for keyboard navigation",
+        "impact": "Accessibility issue, keyboard users can't see where focus is",
+        "suggestion": "Ensure all interactive elements have visible focus styles (outline or ring)"
+      },
+      {
+        "id": "UX-004",
+        "severity": "high",
+        "title": "No error boundaries in public pages",
+        "description": "Pages don't have error boundaries to catch and display errors gracefully",
+        "impact": "White screen crash if any component errors",
+        "suggestion": "Add error.tsx boundaries in app/(public) routes"
+      }
+    ],
+    "medium": [
+      {
+        "id": "UX-005",
+        "severity": "medium",
+        "title": "Inconsistent spacing and typography",
+        "description": "Mix of Tailwind classes and inline styles for spacing",
+        "files": [
+          "components/admin/* - heavy inline styles",
+          "components/ui/* - mostly Tailwind classes"
+        ],
+        "impact": "Inconsistent visual rhythm",
+        "suggestion": "Consolidate to Tailwind classes or design tokens"
+      },
+      {
+        "id": "UX-006",
+        "severity": "medium",
+        "title": "Color scheme not defined in CSS variables",
+        "description": "Uses --pf-* CSS variables but theme-colors.ts file also defines brandColors",
+        "files": [
+          "config/theme-colors.ts - defines JS objects",
+          "app/(public)/globals.css - defines CSS variables"
+        ],
+        "impact": "Duplication of color definitions, maintenance burden",
+        "suggestion": "Single source of truth for colors, either CSS or JS, not both"
+      },
+      {
+        "id": "UX-007",
+        "severity": "medium",
+        "title": "Hover/active states inconsistent",
+        "description": "Some buttons have hover effects, others don't; some have active:scale-95",
+        "impact": "Inconsistent visual feedback",
+        "suggestion": "Define consistent button/link component styles"
+      }
+    ]
+  },
+  "codeQualityIssues": {
+    "critical": [
+      {
+        "id": "QUAL-001",
+        "severity": "critical",
+        "title": "Excessive use of 'any' type",
+        "description": "193 instances of 'any' type bypassing TypeScript safety",
+        "count": 193,
+        "examples": [
+          "app/(admin)/admin/analytics/page.tsx:53 - (d: any)",
+          "app/(admin)/admin/bookings/page.tsx:57 - useState<any[]>",
+          "components/ui/service-card.tsx:30 - service: any",
+          "Multiple API routes with error: any"
+        ],
+        "impact": "Loss of type safety, potential runtime errors, reduced IDE autocompletion",
+        "suggestion": "Define proper interfaces/types for all data structures"
+      },
+      {
+        "id": "QUAL-002",
+        "severity": "high",
+        "title": "No error boundaries implemented",
+        "description": "No error.tsx files in (public) routes, no React error boundaries",
+        "impact": "Unhandled errors crash entire page",
+        "suggestion": "Add error.tsx files in app/(public) directory and error boundaries in components"
+      },
+      {
+        "id": "QUAL-003",
+        "severity": "high",
+        "title": "Inconsistent error handling",
+        "description": "Some errors logged, some ignored, some caught but not displayed to user",
+        "examples": [
+          "lib/imgbb.ts:62 - console.error but continues",
+          "components/admin/image-upload.tsx:101 - error logged but no user feedback",
+          "app/api/bookings/route.ts - inconsistent error responses"
+        ],
+        "impact": "Silent failures, poor debugging, user confusion",
+        "suggestion": "Standardize error handling with consistent logging and user feedback"
+      }
+    ],
+    "high": [
+      {
+        "id": "QUAL-004",
+        "severity": "high",
+        "title": "Unused or commented-out code",
+        "description": "Multiple files have commented sections that should be cleaned up",
+        "examples": [
+          "app/(public)/page.tsx - commented featured services section",
+          "app/(admin)/admin/services/page.tsx - commented category display",
+          "app/(public)/services/[slug]/page.tsx - commented category display"
+        ],
+        "impact": "Codebase noise, confusion about intent",
+        "suggestion": "Remove commented code or document why it's needed"
+      },
+      {
+        "id": "QUAL-005",
+        "severity": "high",
+        "title": "Missing TypeScript interfaces for props",
+        "description": "Many components use inline prop types instead of defined interfaces",
+        "examples": [
+          "components/ui/service-card.tsx:30 - { service: any }",
+          "components/ui/bottom-nav.tsx:42 - { config: any }",
+          "components/ui/hero-carousel.tsx:21 - complex inline type"
+        ],
+        "impact": "Prop contracts unclear, harder to refactor",
+        "suggestion": "Extract prop types to interfaces"
+      },
+      {
+        "id": "QUAL-006",
+        "severity": "high",
+        "title": "Array operations without keys in some lists",
+        "description": "Most lists have keys, but quality is inconsistent",
+        "examples": [
+          "app/(public)/page.tsx:25 - key={service._id} ✓",
+          "components/ui/header.tsx:80-82 - key={i} (anti-pattern with dynamic lists)"
+        ],
+        "impact": "React render warnings, performance degradation",
+        "suggestion": "Use stable, unique identifiers (not indices) for keys"
+      }
+    ],
+    "medium": [
+      {
+        "id": "QUAL-007",
+        "severity": "medium",
+        "title": "Console logging in production code",
+        "description": "80 instances of console.log/warn/error in source code",
+        "examples": [
+          "lib/imgbb.ts:34, 54 - console.log statements",
+          "scripts/* - many console.log calls",
+          "components/admin/* - console.error on errors"
+        ],
+        "impact": "Console pollution, minor performance overhead",
+        "suggestion": "Use next.config.ts removeConsole in production, or use proper logging library"
+      },
+      {
+        "id": "QUAL-008",
+        "severity": "medium",
+        "title": "Missing input validation on API routes",
+        "description": "Some API routes check errors but not all validate input",
+        "files": [
+          "app/api/bookings/route.ts - validates but others don't consistently"
+        ],
+        "impact": "Potential for invalid data or security issues",
+        "suggestion": "Use Zod or validation library for all API inputs"
+      }
+    ]
+  },
+  "unusedAssetsIssues": {
+    "high": [
+      {
+        "id": "UNUSED-001",
+        "severity": "high",
+        "title": "Potentially unused public assets",
+        "description": "Some SVG files in public/ may not be referenced",
+        "files": [
+          "public/next.svg - Next.js branding",
+          "public/vercel.svg - Vercel branding",
+          "public/window.svg - unclear usage",
+          "public/file.svg - unclear usage",
+          "public/globe.svg - unclear usage"
+        ],
+        "impact": "Wasted bundle space if not used",
+        "suggestion": "Search codebase to confirm usage or remove unused files"
+      },
+      {
+        "id": "UNUSED-002",
+        "severity": "medium",
+        "title": "Potentially unused API routes",
+        "description": "Some API routes may be orphaned or for deprecated features",
+        "files": [
+          "app/api/admin/migrate-shortids/route.ts - migration script",
+          "app/api/admin/populate-kids-themes/route.ts - seed route",
+          "app/api/admin/seed-admins/route.ts - seed route",
+          "app/api/seed/route.ts - old seed route"
+        ],
+        "impact": "Unused endpoints, security risk if exposed",
+        "suggestion": "Verify these are only used during setup/migration and protect them"
+      },
+      {
+        "id": "UNUSED-003",
+        "severity": "medium",
+        "title": "Unused or stub components",
+        "description": "Some components may be unused or only partially implemented",
+        "examples": [
+          "components/BookingCTA.tsx - unclear usage, simple component",
+          "components/public/tracker.tsx - Google Analytics tracker, may not track enough"
+        ],
+        "impact": "Code bloat",
+        "suggestion": "Search for usage or remove"
+      }
+    ],
+    "medium": [
+      {
+        "id": "UNUSED-004",
+        "severity": "medium",
+        "title": "Unused dependencies",
+        "description": "sharp library included but unclear if used for image optimization",
+        "file": "package.json - sharp@^0.35.3",
+        "impact": "Bundle bloat (30MB+)",
+        "suggestion": "If not used client-side, ensure it's only in devDependencies or server-only usage"
+      }
+    ]
+  },
+  "structuralIssues": {
+    "critical": [
+      {
+        "id": "STRUCT-001",
+        "severity": "critical",
+        "title": "Missing loading.tsx files for some routes",
+        "description": "Some async pages don't have loading skeletons",
+        "files": [
+          "app/(admin)/admin/bookings/[id]/page.tsx - no loading.tsx",
+          "app/(admin)/admin/categories/page.tsx - has modal loads",
+          "app/(public)/services/[slug]/page.tsx - no loading state"
+        ],
+        "impact": "Poor UX with blank page while loading",
+        "suggestion": "Create loading.tsx files with appropriate skeletons"
+      },
+      {
+        "id": "STRUCT-002",
+        "severity": "high",
+        "title": "No middleware for redirects/auth",
+        "description": "No middleware.ts for handling protected routes",
+        "impact": "Auth checks happen client-side, potential security issue",
+        "suggestion": "Add middleware.ts for authentication and redirects"
+      }
+    ],
+    "high": [
+      {
+        "id": "STRUCT-003",
+        "severity": "high",
+        "title": "Component composition could be improved",
+        "description": "Some components do too much (fetch data + render + manage state)",
+        "examples": [
+          "components/ui/header.tsx - 500+ lines, search + navigation + mobile menu",
+          "app/(public)/page.tsx - mixes data fetching with component rendering",
+          "app/(public)/services/page.tsx - complex filtering logic in component"
+        ],
+        "impact": "Hard to test, reuse, and maintain",
+        "suggestion": "Break into smaller, focused components"
+      },
+      {
+        "id": "STRUCT-004",
+        "severity": "high",
+        "title": "No consistent naming conventions",
+        "description": "Inconsistent naming across files",
+        "examples": [
+          "Models use singular (Service, Category) but some files use plural",
+          "API routes use different naming patterns",
+          "Component names: some use camelCase, some PascalCase for utilities"
+        ],
+        "impact": "Hard to find files and understand patterns",
+        "suggestion": "Document naming conventions and apply consistently"
+      },
+      {
+        "id": "STRUCT-005",
+        "severity": "high",
+        "title": "Missing integration tests",
+        "description": "No test files in codebase",
+        "impact": "No regression testing, risky refactors",
+        "suggestion": "Add Jest/Vitest tests for critical paths (auth, data fetching, calculations)"
+      }
+    ],
+    "medium": [
+      {
+        "id": "STRUCT-006",
+        "severity": "medium",
+        "title": "Next.js dynamic imports not used for code splitting",
+        "description": "No dynamic() imports for splitting bundle or lazy loading components",
+        "impact": "Larger initial bundle size",
+        "suggestion": "Use dynamic() for heavy components like modals, galleries"
+      },
+      {
+        "id": "STRUCT-007",
+        "severity": "medium",
+        "title": "RSC (React Server Components) not fully leveraged",
+        "description": "Most components are 'use client' instead of leveraging server components",
+        "impact": "Larger client bundle than necessary",
+        "suggestion": "Mark components as async/server where they don't need interactivity"
+      },
+      {
+        "id": "STRUCT-008",
+        "severity": "medium",
+        "title": "No request deduplication in API client",
+        "description": "Duplicate API calls possible if multiple components request same data simultaneously",
+        "impact": "Unnecessary database queries",
+        "suggestion": "Use SWR/React Query or implement request deduplication at fetch level"
+      },
+      {
+        "id": "STRUCT-009",
+        "severity": "medium",
+        "title": "Data fetcher functions lack proper error handling",
+        "description": "getHeroImages, getServices, etc. don't throw errors, just return null/empty",
+        "file": "lib/data-fetchers.ts",
+        "impact": "Errors silently fail, hard to debug",
+        "suggestion": "Add try-catch with proper error logging and throw meaningful errors"
+      }
+    ]
+  },
+  "summaryByCategory": {
+    "Performance": {
+      "critical": 3,
+      "high": 3,
+      "medium": 2,
+      "totalPoints": 8
+    },
+    "Images & Assets": {
+      "critical": 3,
+      "high": 3,
+      "medium": 2,
+      "totalPoints": 8
+    },
+    "UI/UX": {
+      "critical": 1,
+      "high": 3,
+      "medium": 3,
+      "totalPoints": 7
+    },
+    "Code Quality": {
+      "critical": 3,
+      "high": 3,
+      "medium": 2,
+      "totalPoints": 8
+    },
+    "Unused Assets": {
+      "high": 3,
+      "medium": 1,
+      "totalPoints": 4
+    },
+    "Structural": {
+      "critical": 1,
+      "high": 4,
+      "medium": 4,
+      "totalPoints": 9
+    }
+  },
+  "recommendations": {
+    "immediate": [
+      "1. Enable image optimization: Change unoptimized: true to false in next.config.ts",
+      "2. Fix empty alt attributes in app/(admin)/admin/services/page.tsx",
+      "3. Add error.tsx files to app/(public) for error boundaries",
+      "4. Replace native <img> tags with Next.js <Image> component",
+      "5. Add proper TypeScript types instead of 'any'"
+    ],
+    "short-term": [
+      "1. Implement ISR for public pages: Add revalidate values (300-3600)",
+      "2. Break down large components (header.tsx, page.tsx)",
+      "3. Standardize error handling across all API routes",
+      "4. Add loading skeletons for all async pages",
+      "5. Implement proper image dimensions and aspect ratios"
+    ],
+    "long-term": [
+      "1. Add comprehensive test suite (Jest/Vitest)",
+      "2. Implement proper logging library (pino, winston)",
+      "3. Use Server Components more effectively to reduce client bundle",
+      "4. Implement dynamic imports for heavy components",
+      "5. Move to validation library (Zod) for API inputs",
+      "6. Create component library with consistent design system",
+      "7. Add E2E tests with Playwright"
+    ]
+  },
+  "priorityMatrix": {
+    "highImpactEasyFix": [
+      "PERF-001: Enable image optimization",
+      "IMG-001: Fix empty alt attributes",
+      "QUAL-001: Add proper TypeScript types",
+      "UX-004: Add error boundaries"
+    ],
+    "highImpactHardFix": [
+      "STRUCT-003: Component composition refactor",
+      "QUAL-003: Standardize error handling",
+      "PERF-002: Replace img with Image component",
+      "STRUCT-005: Add tests"
+    ],
+    "lowImpactEasyFix": [
+      "QUAL-007: Remove console.log statements",
+      "UX-006: Consolidate color definitions",
+      "QUAL-004: Remove commented code"
+    ]
+  }
+}

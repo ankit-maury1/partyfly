@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { MdZoomIn } from "react-icons/md";
 import Lightbox from "./lightbox";
 
@@ -11,15 +12,30 @@ interface ServiceGalleryProps {
 
 function GalleryImage({ src, alt }: { src: string; alt: string }) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  if (hasError) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
+        <div className="text-center text-gray-500 text-xs">
+          <p>Image unavailable</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
-      loading="lazy"
-      onLoad={() => setIsLoaded(true)}
-      className={`w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
+      fill
+      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+      className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
         isLoaded ? "opacity-100 scale-100 blur-0" : "opacity-0 scale-95 blur-md"
       }`}
+      loading="lazy"
+      onLoad={() => setIsLoaded(true)}
+      onError={() => setHasError(true)}
     />
   );
 }

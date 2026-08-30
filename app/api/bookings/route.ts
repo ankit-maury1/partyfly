@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
     let siteConfig: any = null;
     try { siteConfig = await getSiteConfig(); } catch { }
 
-    const adminUrl = process.env.NEXT_PUBLIC_APP_URL || "https://partyfly.in/";
+    const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in/";
     const serviceUrlSlug = getServiceUrlSlug(service);
     const resolvedServiceUrl = serviceUrl || `${adminUrl}/services/${serviceUrlSlug}`;
 

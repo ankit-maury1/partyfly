@@ -53,7 +53,7 @@ export async function PATCH(
           let siteConfig: any = null;
           try { siteConfig = await getSiteConfig(); } catch { }
 
-          const adminUrl = process.env.NEXT_PUBLIC_APP_URL || "https://partyfly.in";
+          const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in";
           const serviceSlug = getServiceUrlSlug(
             updated.serviceSnapshot || { slug: updated.serviceName, shortId: "" }
           );
