@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 interface CategoryData {
   _id: string;
@@ -18,14 +16,146 @@ interface ContactFormProps {
   whatsappNumber?: string;
 }
 
+// ── Celebration Emoji Map ─────────────────────────────────
+const celebrationEmojis: Record<string, string> = {
+  birthday: "🎂",
+  anniversary: "💍",
+  wedding: "👰",
+  "baby shower": "🍼",
+  engagement: "💑",
+  graduation: "🎓",
+  "baby announcement": "👶",
+  reunion: "🤝",
+  farewell: "👋",
+  "kids party": "🎈",
+  corporate: "💼",
+  festival: "🎆",
+  christmas: "🎄",
+  "new year": "🥂",
+  default: "🎉",
+};
+
+function getCelebrationEmoji(name: string): string {
+  const lower = name.toLowerCase();
+  for (const [key, emoji] of Object.entries(celebrationEmojis)) {
+    if (lower.includes(key)) return emoji;
+  }
+  return celebrationEmojis.default;
+}
+
+// ── Time Picker (same as BookingForm) ────────────────────
+function TimePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  const parseTime = (v: string): { hour: number; minute: number; period: "AM" | "PM" } => {
+    if (!v) return { hour: 9, minute: 0, period: "AM" };
+    const [hStr, mStr] = v.split(":");
+    let h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    const period = h >= 12 ? "PM" : "AM";
+    if (h > 12) h -= 12;
+    if (h === 0) h = 12;
+    return { hour: h, minute: m, period };
+  };
+
+  const { hour: initH, minute: initM, period: initP } = parseTime(value);
+  const [hour, setHour] = useState(initH);
+  const [minute, setMinute] = useState(initM);
+  const [period, setPeriod] = useState<"AM" | "PM">(initP);
+
+  useEffect(() => {
+    let h24 = hour % 12;
+    if (period === "PM") h24 += 12;
+    const hStr = String(h24).padStart(2, "0");
+    const mStr = String(minute).padStart(2, "0");
+    onChange(`${hStr}:${mStr}`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hour, minute, period]);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
+        Preferred Time (Optional)
+      </label>
+      <div
+        className="flex items-center gap-1 rounded-xl border px-3 py-2.5 transition-all"
+        style={{ border: "1px solid var(--pf-border)", background: "var(--pf-surface)" }}
+      >
+        <input
+          type="number"
+          min={1}
+          max={12}
+          value={hour}
+          onChange={(e) => setHour(Math.max(1, Math.min(12, parseInt(e.target.value) || 1)))}
+          className="w-10 rounded-lg border-0 bg-transparent text-center text-base font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          style={{ color: "var(--pf-text)" }}
+          aria-label="Hour"
+        />
+        <span className="font-bold text-lg select-none" style={{ color: "var(--pf-text-muted)" }}>:</span>
+        <input
+          type="number"
+          min={0}
+          max={59}
+          value={String(minute).padStart(2, "0")}
+          onChange={(e) => setMinute(Math.max(0, Math.min(59, parseInt(e.target.value) || 0)))}
+          className="w-10 rounded-lg border-0 bg-transparent text-center text-base font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          style={{ color: "var(--pf-text)" }}
+          aria-label="Minute"
+        />
+        <div
+          className="ml-2 flex rounded-lg overflow-hidden"
+          style={{ border: "1px solid var(--pf-border)" }}
+        >
+          {(["AM", "PM"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPeriod(p)}
+              className="px-2.5 py-1 text-xs font-bold transition-all duration-200"
+              style={{
+                background: period === p ? "var(--pf-accent)" : "transparent",
+                color: period === p ? "#fff" : "var(--pf-text-muted)",
+              }}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex gap-1">
+          {[
+            { label: "Morn", h: 9, m: 0, p: "AM" as const },
+            { label: "Noon", h: 12, m: 0, p: "PM" as const },
+            { label: "Eve", h: 6, m: 0, p: "PM" as const },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => { setHour(preset.h); setMinute(preset.m); setPeriod(preset.p); }}
+              className="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors hover:opacity-80"
+              style={{ color: "var(--pf-accent)", background: "var(--pf-accent-soft)" }}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main Contact Form ─────────────────────────────────────
 export default function ContactForm({ categories, whatsappNumber }: ContactFormProps) {
-  const router = useRouter();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     category: "",
     eventDate: "",
+    eventTime: "09:00",
     address: "",
     message: "",
   });
@@ -36,20 +166,18 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
   const [submitError, setSubmitError] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
 
-  // Category Search / Dropdown state
-  const [catSearch, setCatSearch] = useState("");
-  const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  // Custom celebration free-text (when not in list)
+  const [customCelebration, setCustomCelebration] = useState("");
+  const [minDate, setMinDate] = useState("");
 
-  // Close dropdown on outside click
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsCatDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    // 2-day minimum date — blocks past dates and within 2 days from today
+    const date = new Date();
+    date.setDate(date.getDate() + 2);
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const dd = String(date.getDate()).padStart(2, "0");
+    setMinDate(`${yyyy}-${mm}-${dd}`);
   }, []);
 
   const handleChange = (
@@ -57,10 +185,19 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
     setSubmitError("");
+  };
+
+  const handleTimeChange = (val: string) => {
+    setFormData((prev) => ({ ...prev, eventTime: val }));
+  };
+
+  const handlePillSelect = (name: string) => {
+    const newCat = formData.category === name ? "" : name;
+    setFormData((prev) => ({ ...prev, category: newCat }));
+    if (newCat) setCustomCelebration(""); // clear custom if pill selected
+    if (errors.category) setErrors((prev) => ({ ...prev, category: "" }));
   };
 
   const validate = () => {
@@ -74,8 +211,10 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       newErrors.email = "Enter a valid email address";
     }
+    if (formData.eventDate && minDate && formData.eventDate < minDate) {
+      newErrors.eventDate = "Please book at least 2 days in advance";
+    }
     if (!formData.message.trim()) newErrors.message = "Message is required";
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -86,11 +225,28 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
     setIsSubmitting(true);
     setSubmitError("");
 
+    // Resolve category from pill or custom input
+    const resolvedCategory = formData.category || customCelebration;
+
+    // Format time
+    let displayTime = "";
+    if (formData.eventDate && formData.eventTime) {
+      const [hStr, mStr] = formData.eventTime.split(":");
+      const hNum = parseInt(hStr);
+      const ampm = hNum >= 12 ? "PM" : "AM";
+      const h12 = hNum % 12 || 12;
+      displayTime = `${h12}:${mStr} ${ampm}`;
+    }
+
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          category: resolvedCategory,
+          eventTime: displayTime || undefined,
+        }),
       });
 
       const data = await response.json();
@@ -104,28 +260,12 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
 
       if (data.whatsappUrl) {
         setWhatsappUrl(data.whatsappUrl);
-        // Small delay so success screen shows first
-        setTimeout(() => {
-          window.open(data.whatsappUrl, "_blank");
-        }, 1500);
+        setTimeout(() => window.open(data.whatsappUrl, "_blank"), 1500);
       }
     } catch (err: any) {
       setSubmitError(err.message || "A network error occurred.");
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const filteredCategories = categories.filter((cat) =>
-    cat.name.toLowerCase().includes(catSearch.toLowerCase())
-  );
-
-  const handleSelectCategory = (name: string) => {
-    setFormData((prev) => ({ ...prev, category: name }));
-    setCatSearch(name);
-    setIsCatDropdownOpen(false);
-    if (errors.category) {
-      setErrors((prev) => ({ ...prev, category: "" }));
     }
   };
 
@@ -137,9 +277,11 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="mb-3 text-3xl font-extrabold text-[var(--pf-text)]">Message Sent Successfully! 🎉</h2>
-        <p className="mx-auto mb-2 max-w-md text-base leading-relaxed text-[var(--pf-text-secondary)]">
-          Thank you, <strong className="text-[var(--pf-text)]">{formData.name}</strong>! We have received your message and sent a confirmation to your email.
+        <h2 className="mb-3 text-3xl font-extrabold" style={{ color: "var(--pf-text)" }}>
+          Message Sent Successfully! 🎉
+        </h2>
+        <p className="mx-auto mb-2 max-w-md text-base leading-relaxed" style={{ color: "var(--pf-text-secondary)" }}>
+          Thank you, <strong style={{ color: "var(--pf-text)" }}>{formData.name}</strong>! We have received your message and sent a confirmation to your email.
         </p>
         <p className="mb-8 text-xs text-green-400 font-semibold animate-pulse">
           ↗ Redirecting to WhatsApp to chat with our team...
@@ -156,7 +298,12 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
           </button>
           <button
             onClick={() => setSuccess(false)}
-            className="flex items-center justify-center rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] px-6 py-4 text-sm font-semibold text-[var(--pf-text-secondary)] transition-all hover:bg-[var(--pf-surface-hover)] active:scale-95"
+            className="flex items-center justify-center rounded-xl border px-6 py-4 text-sm font-semibold transition-all hover:opacity-80 active:scale-95"
+            style={{
+              border: "1px solid var(--pf-border)",
+              background: "var(--pf-surface)",
+              color: "var(--pf-text-secondary)",
+            }}
           >
             Go Back
           </button>
@@ -167,27 +314,33 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
+      {/* Header */}
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-black tracking-tight text-[var(--pf-text)] sm:text-4xl">
+        <h1 className="text-3xl font-black tracking-tight sm:text-4xl" style={{ color: "var(--pf-text)" }}>
           Get in Touch
         </h1>
-        <p className="mt-2 text-sm text-[var(--pf-text-secondary)] sm:text-base">
-          Fill out the form below and we'll help plan your perfect celebration.
+        <p className="mt-2 text-sm sm:text-base" style={{ color: "var(--pf-text-secondary)" }}>
+          Fill out the form below and we&apos;ll help plan your perfect celebration.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6 rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] p-6 shadow-xl backdrop-blur-xl sm:p-8">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-6 rounded-2xl border p-6 shadow-xl backdrop-blur-xl sm:p-8"
+        style={{
+          border: "1px solid var(--pf-border)",
+          background: "var(--pf-surface)",
+        }}
+      >
         {submitError && (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-medium text-red-400">
             {submitError}
           </div>
         )}
 
-        {/* 1 Input Field in a Row as requested */}
-        
         {/* Full Name */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             Full Name *
           </label>
           <input
@@ -196,14 +349,21 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             value={formData.name}
             onChange={handleChange}
             placeholder="e.g. Priyan Sharma"
-            className="rounded-xl border bg-black/5 dark:bg-black/20 px-4 py-3 text-sm text-[var(--pf-text)] placeholder-[var(--pf-text-muted)] outline-none transition-all border-[var(--pf-border)] focus:border-[var(--pf-accent)] focus:bg-transparent"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: errors.name ? "1px solid rgba(239,68,68,0.5)" : "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = errors.name ? "rgba(239,68,68,0.5)" : "var(--pf-border)"; }}
           />
           {errors.name && <span className="text-xs text-red-500 font-medium">{errors.name}</span>}
         </div>
 
-        {/* Phone Number */}
+        {/* Phone */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             Phone Number *
           </label>
           <input
@@ -212,14 +372,21 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             value={formData.phone}
             onChange={handleChange}
             placeholder="e.g. 9876543210"
-            className="rounded-xl border bg-black/5 dark:bg-black/20 px-4 py-3 text-sm text-[var(--pf-text)] placeholder-[var(--pf-text-muted)] outline-none transition-all border-[var(--pf-border)] focus:border-[var(--pf-accent)] focus:bg-transparent"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: errors.phone ? "1px solid rgba(239,68,68,0.5)" : "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = errors.phone ? "rgba(239,68,68,0.5)" : "var(--pf-border)"; }}
           />
           {errors.phone && <span className="text-xs text-red-500 font-medium">{errors.phone}</span>}
         </div>
 
-        {/* Email Address */}
+        {/* Email */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             Email Address *
           </label>
           <input
@@ -228,83 +395,130 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             value={formData.email}
             onChange={handleChange}
             placeholder="e.g. priyan@example.com"
-            className="rounded-xl border bg-black/5 dark:bg-black/20 px-4 py-3 text-sm text-[var(--pf-text)] placeholder-[var(--pf-text-muted)] outline-none transition-all border-[var(--pf-border)] focus:border-[var(--pf-accent)] focus:bg-transparent"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: errors.email ? "1px solid rgba(239,68,68,0.5)" : "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = errors.email ? "rgba(239,68,68,0.5)" : "var(--pf-border)"; }}
           />
           {errors.email && <span className="text-xs text-red-500 font-medium">{errors.email}</span>}
         </div>
 
-        {/* Dynamic searchable Select dropdown for Category */}
-        <div className="flex flex-col gap-1.5 relative" ref={dropdownRef}>
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
-            What are you celebrating?
+        {/* ── What Are You Celebrating? — Pill Chips ─────────── */}
+        <div className="flex flex-col gap-3">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
+            What Are You Celebrating?
           </label>
-          <div className="relative">
-            <input
-              type="text"
-              value={catSearch}
-              onFocus={() => setIsCatDropdownOpen(true)}
-              onChange={(e) => {
-                setCatSearch(e.target.value);
-                setIsCatDropdownOpen(true);
-                // Also set original form value as backup
-                setFormData((prev) => ({ ...prev, category: e.target.value }));
-              }}
-              placeholder="Search or select an event category..."
-              className="w-full rounded-xl border bg-black/5 dark:bg-black/20 px-4 py-3 pr-10 text-sm text-[var(--pf-text)] placeholder-[var(--pf-text-muted)] outline-none transition-all border-[var(--pf-border)] focus:border-[var(--pf-accent)] focus:bg-transparent"
-            />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-[var(--pf-text-secondary)]">
-              <svg className={`h-4 w-4 transition-transform duration-200 ${isCatDropdownOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
+
+          {/* Pill grid */}
+          {categories.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {categories.map((cat) => {
+                const isSelected = formData.category === cat.name;
+                const emoji = getCelebrationEmoji(cat.name);
+                return (
+                  <button
+                    key={cat._id}
+                    type="button"
+                    onClick={() => handlePillSelect(cat.name)}
+                    id={`celebration-${cat.slug}`}
+                    className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95"
+                    style={{
+                      background: isSelected ? "var(--pf-accent)" : "var(--pf-bg)",
+                      color: isSelected ? "#ffffff" : "var(--pf-text-secondary)",
+                      border: isSelected
+                        ? "1.5px solid var(--pf-accent)"
+                        : "1.5px solid var(--pf-border)",
+                      boxShadow: isSelected ? "0 2px 12px var(--pf-accent-glow)" : "none",
+                      transform: isSelected ? "scale(1.04)" : "scale(1)",
+                    }}
+                  >
+                    <span className="text-base leading-none">{emoji}</span>
+                    <span>{cat.name}</span>
+                    {isSelected && (
+                      <span className="ml-0.5 text-white/80">✓</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
+          )}
+
+          {/* Divider + custom fallback */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-px" style={{ background: "var(--pf-border)" }} />
+            <span className="text-xs font-semibold" style={{ color: "var(--pf-text-muted)" }}>
+              or type your own
+            </span>
+            <div className="flex-1 h-px" style={{ background: "var(--pf-border)" }} />
           </div>
 
-          {/* Search Dropdown Panel */}
-          {isCatDropdownOpen && (
-            <div
-              className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 rounded-xl border border-[var(--pf-border)] shadow-2xl max-h-60 overflow-y-auto"
-              style={{ background: "var(--pf-bg)" }}
-            >
-              {filteredCategories.length > 0 ? (
-                <div className="p-1 flex flex-col">
-                  {filteredCategories.map((cat) => (
-                    <button
-                      key={cat._id}
-                      type="button"
-                      onClick={() => handleSelectCategory(cat.name)}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm text-[var(--pf-text)] hover:bg-[var(--pf-surface-hover)] transition-colors"
-                    >
-                      <span className="text-base shrink-0">📂</span>
-                      <span className="font-medium">{cat.name}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="px-4 py-3 text-sm text-[var(--pf-text-secondary)] text-center">
-                  Press enter to use "{catSearch}"
-                </div>
-              )}
-            </div>
+          <input
+            type="text"
+            value={customCelebration}
+            onChange={(e) => {
+              setCustomCelebration(e.target.value);
+              // If user types custom, deselect any pill
+              if (e.target.value) setFormData((prev) => ({ ...prev, category: "" }));
+            }}
+            placeholder="e.g. Retirement party, House warming…"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = "var(--pf-border)"; }}
+          />
+
+          {/* Show resolved selection */}
+          {(formData.category || customCelebration) && (
+            <p className="text-xs font-medium" style={{ color: "var(--pf-accent)" }}>
+              ✓ Celebrating: <strong>{formData.category || customCelebration}</strong>
+            </p>
           )}
         </div>
 
-        {/* Event Date */}
+        {/* Event Date — min 2 days from today */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             Event Date
           </label>
           <input
             type="date"
             name="eventDate"
+            min={minDate}
             value={formData.eventDate}
             onChange={handleChange}
-            className="rounded-xl border bg-black/5 dark:bg-black/20 px-4 py-3 text-sm text-[var(--pf-text)] outline-none transition-all border-[var(--pf-border)] focus:border-[var(--pf-accent)] focus:bg-transparent [color-scheme:dark]"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all [color-scheme:dark]"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: errors.eventDate ? "1px solid rgba(239,68,68,0.5)" : "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = errors.eventDate ? "rgba(239,68,68,0.5)" : "var(--pf-border)"; }}
           />
+          {errors.eventDate && <span className="text-xs text-red-500 font-medium">{errors.eventDate}</span>}
+          {minDate && !errors.eventDate && (
+            <p className="text-[11px]" style={{ color: "var(--pf-text-muted)" }}>
+              Earliest available: {new Date(minDate + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+            </p>
+          )}
         </div>
+
+        {/* Time Picker (visible when date is set) */}
+        {formData.eventDate && (
+          <TimePicker value={formData.eventTime} onChange={handleTimeChange} />
+        )}
 
         {/* Event Address */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             Event Address
           </label>
           <input
@@ -313,13 +527,20 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             value={formData.address}
             onChange={handleChange}
             placeholder="e.g. Sector V, Salt Lake, Kolkata"
-            className="rounded-xl border bg-black/5 dark:bg-black/20 px-4 py-3 text-sm text-[var(--pf-text)] placeholder-[var(--pf-text-muted)] outline-none transition-all border-[var(--pf-border)] focus:border-[var(--pf-accent)] focus:bg-transparent"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = "var(--pf-border)"; }}
           />
         </div>
 
         {/* Message */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             Message *
           </label>
           <textarea
@@ -328,16 +549,27 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             onChange={handleChange}
             placeholder="Tell us about the decoration requirements, special theme requests..."
             rows={4}
-            className="rounded-xl border border-[var(--pf-border)] bg-black/5 dark:bg-black/20 px-4 py-3 text-sm text-[var(--pf-text)] placeholder-[var(--pf-text-muted)] outline-none transition-all resize-none focus:border-[var(--pf-accent)] focus:bg-transparent"
+            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all resize-none"
+            style={{
+              background: "var(--pf-bg)",
+              color: "var(--pf-text)",
+              border: errors.message ? "1px solid rgba(239,68,68,0.5)" : "1px solid var(--pf-border)",
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = errors.message ? "rgba(239,68,68,0.5)" : "var(--pf-border)"; }}
           />
           {errors.message && <span className="text-xs text-red-500 font-medium">{errors.message}</span>}
         </div>
 
-        {/* Submit Button */}
+        {/* Submit */}
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group relative flex w-full items-center justify-center overflow-hidden rounded-xl bg-linear-to-r from-fuchsia-500 to-pink-600 py-4 text-sm font-bold text-white shadow-xl shadow-fuchsia-500/20 transition-all hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:opacity-70 mt-2"
+          className="group relative flex w-full items-center justify-center overflow-hidden rounded-xl py-4 text-sm font-bold text-white shadow-xl transition-all hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:opacity-70 mt-2"
+          style={{
+            background: "linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-end))",
+            boxShadow: "0 10px 30px var(--pf-accent-glow)",
+          }}
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">
@@ -349,7 +581,7 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             </span>
           ) : (
             <span className="flex items-center gap-2">
-              Send Message & Connect on WhatsApp
+              Send Message &amp; Connect on WhatsApp
               <svg className="h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>

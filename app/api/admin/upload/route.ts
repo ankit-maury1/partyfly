@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
 
     const apiKey = process.env.IMGBB_API_KEY;
     if (!apiKey) {
-      return Response.json({ error: "ImgBB API key not configured" }, { status: 500 });
+      return Response.json({ error: "API key not configured for uploading images" }, { status: 500 });
     }
 
     const imgbbForm = new FormData();
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     const data = await res.json();
 
     if (!data.success) {
-      return Response.json({ error: "Upload to ImgBB failed" }, { status: 500 });
+      return Response.json({ error: "Upload failed" }, { status: 500 });
     }
 
     return Response.json({

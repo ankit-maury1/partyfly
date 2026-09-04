@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import dbConnect from '../lib/mongodb';
+import dbConnect, { dbDisconnect } from '../lib/mongodb';
 import Category from '../models/Category';
 import Service from '../models/Service';
 
@@ -52,66 +52,69 @@ function slugify(text: string) {
 }
 
 async function run() {
-    await dbConnect();
-    console.log("Connected to DB");
-    
-    // 1. Get counts from Service for category
-    const serviceCounts = await Service.aggregate([
-        { $match: { isActive: true } },
-        { $unwind: "$category" },
-        { $group: { _id: "$category", count: { $sum: 1 } } }
-    ]);
-    
-    // Get counts from Service for theme too, in case they are stored there
-    const themeCounts = await Service.aggregate([
-        { $match: { isActive: true } },
-        { $unwind: "$theme" },
-        { $group: { _id: "$theme", count: { $sum: 1 } } }
-    ]);
-    
-    const countMap: Record<string, number> = {};
-    serviceCounts.forEach(c => { countMap[c._id] = (countMap[c._id] || 0) + c.count; });
-    themeCounts.forEach(c => { countMap[c._id] = (countMap[c._id] || 0) + c.count; });
-    
-    // 2. Map themes to include count
-    const themeData = themes.map(name => {
-        const slug = slugify(name);
-        return {
-            name,
-            slug,
-            count: countMap[slug] || 0
-        };
-    });
-    
-    // 3. Sort by count descending
-    themeData.sort((a, b) => b.count - a.count);
-    
-    // 4. Update or insert categories in DB
-    for (let i = 0; i < themeData.length; i++) {
-        const item = themeData[i];
-        const order = i + 1;
+    try {
+        await dbConnect();
+        console.log("Connected to DB");
         
-        await Category.findOneAndUpdate(
-            { slug: item.slug },
-            { 
-                $set: { 
-                    name: item.name,
-                    order,
-                    imageUrl: "", // removing image
-                    icon: "", // remove icon if any, so they are plain text pills
-                    isActive: true
-                }
-            },
-            { upsert: true, new: true }
-        );
-        console.log(`Updated ${item.name} (slug: ${item.slug}) with order ${order} and count ${item.count}`);
-    }
+        // 1. Get counts from Service for category
+        const serviceCounts = await Service.aggregate([
+            { $match: { isActive: true } },
+            { $unwind: "$category" },
+            { $group: { _id: "$category", count: { $sum: 1 } } }
+        ]);
+        
+        // Get counts from Service for theme too, in case they are stored there
+        const themeCounts = await Service.aggregate([
+            { $match: { isActive: true } },
+            { $unwind: "$theme" },
+            { $group: { _id: "$theme", count: { $sum: 1 } } }
+        ]);
+        
+        const countMap: Record<string, number> = {};
+        serviceCounts.forEach(c => { countMap[c._id] = (countMap[c._id] || 0) + c.count; });
+        themeCounts.forEach(c => { countMap[c._id] = (countMap[c._id] || 0) + c.count; });
+        
+        // 2. Map themes to include count
+        const themeData = themes.map(name => {
+            const slug = slugify(name);
+            return {
+                name,
+                slug,
+                count: countMap[slug] || 0
+            };
+        });
+        
+        // 3. Sort by count descending
+        themeData.sort((a, b) => b.count - a.count);
+        
+        // 4. Update or insert categories in DB
+        for (let i = 0; i < themeData.length; i++) {
+            const item = themeData[i];
+            const order = i + 1;
+            
+            await Category.findOneAndUpdate(
+                { slug: item.slug },
+                { 
+                    $set: { 
+                        name: item.name,
+                        order,
+                        imageUrl: "", // removing image
+                        icon: "", // remove icon if any, so they are plain text pills
+                        isActive: true
+                    }
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`Updated ${item.name} (slug: ${item.slug}) with order ${order} and count ${item.count}`);
+        }
 
-    // Optional: Hide/deactivate categories that are not in the list if the user wants "only these"
-    // Since the instruction is just "add all the themes into what are you celebrating", we might just update these.
-    
-    console.log("Done updating categories.");
-    process.exit(0);
+        console.log("Done updating categories.");
+    } catch (error) {
+        console.error("Error populating categories:", error);
+    } finally {
+        await dbDisconnect();
+        process.exit(0);
+    }
 }
 
 run().catch(console.error);

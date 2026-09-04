@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
@@ -9,24 +10,52 @@ import WhatsAppFAB from "@/components/ui/whatsapp-icon";
 import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import AnimatedBackground from "@/components/ui/animated-background";
-
+import Tracker from "@/components/public/tracker";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "PartyFly | Premium Event Decorations in Kolkata",
-  description:
-    "Kolkata's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special moments.",
-  keywords: "event decoration, birthday party, Kolkata events, PartyFly, wedding decor, baby shower",
-  icons: {
-    icon: "/favicon.png", 
-  },
-};
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
 
-import Tracker from "@/components/public/tracker";
+// ── Dynamic SEO from admin site-config ──────────────────────
+export async function generateMetadata(): Promise<Metadata> {
+  const siteConfig = await getSiteConfig();
+  const title = siteConfig?.seo?.title || "PartyFly | Premium Event & Party Decorations in Kolkata";
+  const description =
+    siteConfig?.seo?.description ||
+    "Kolkata's premier event decoration platform. We craft stunning experiences for birthdays, anniversaries, weddings, and special party celebrations in Kolkata.";
+
+  return {
+    metadataBase: new URL(BASE_URL),
+    title,
+    description,
+    keywords:
+      siteConfig?.seo?.keywords ||
+      "event decoration Kolkata, birthday party planner Kolkata, PartyFly Kolkata, balloon decor Kolkata, wedding decor Kolkata, kids theme party Kolkata",
+    alternates: {
+      canonical: BASE_URL,
+    },
+    openGraph: {
+      title,
+      description,
+      url: BASE_URL,
+      siteName: "Partyfly",
+      locale: "en_IN",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+    icons: {
+      icon: "/favicon.png",
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -35,6 +64,29 @@ export default async function RootLayout({
 }>) {
   const siteConfig = await getSiteConfig();
 
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": ["LocalBusiness", "EventPlanner"],
+    "@id": `${BASE_URL}/#organization`,
+    name: "Partyfly",
+    url: BASE_URL,
+    logo: `${BASE_URL}/favicon.png`,
+    description:
+      "Kolkata's premier event decoration platform. Crafting unforgettable birthday, anniversary, and theme decorations across Kolkata.",
+    priceRange: "₹₹",
+    telephone: siteConfig?.contact?.phone || "",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Kolkata",
+      addressRegion: "West Bengal",
+      addressCountry: "IN",
+    },
+    areaServed: {
+      "@type": "AdministrativeArea",
+      name: "Kolkata",
+    },
+  };
+
   return (
     <html
       lang="en"
@@ -42,7 +94,15 @@ export default async function RootLayout({
       className={`${inter.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
+        />
       </head>
       <body className="min-h-full flex flex-col relative z-0">
         <AnimatedBackground />
@@ -66,3 +126,4 @@ export default async function RootLayout({
     </html>
   );
 }
+

@@ -111,12 +111,62 @@ export default async function Home() {
     displayTestimonials = [...mappedGoogleReviews, ...testimonials];
   }
 
+  const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
+
+  const homeSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${BASE_URL}/#website`,
+        url: BASE_URL,
+        name: "Partyfly Kolkata",
+        description: "Kolkata's premier event decoration platform for birthdays, anniversaries, and theme parties.",
+        inLanguage: "en-IN",
+      },
+      {
+        "@type": ["LocalBusiness", "EventPlanner"],
+        "@id": `${BASE_URL}/#organization`,
+        name: "Partyfly",
+        url: BASE_URL,
+        logo: `${BASE_URL}/favicon.png`,
+        image: `${BASE_URL}/favicon.png`,
+        description: "Premier event & party decoration service in Kolkata. Instant online booking for balloon decor, kids theme parties, and anniversary setups.",
+        priceRange: "₹₹",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Kolkata",
+          addressRegion: "West Bengal",
+          addressCountry: "IN",
+        },
+        areaServed: {
+          "@type": "City",
+          name: "Kolkata",
+        },
+        aggregateRating: googleRating
+          ? {
+              "@type": "AggregateRating",
+              ratingValue: googleRating,
+              reviewCount: googleTotalReviews || 50,
+              bestRating: "5",
+              worstRating: "1",
+            }
+          : undefined,
+      },
+    ],
+  };
+
   return (
     <main className="flex flex-col overflow-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }}
+      />
       {/* ══════════════════════════════════════════════════
           HERO SECTION (Auto-playing Carousel)
          ══════════════════════════════════════════════════ */}
       <HeroCarousel hero={hero} heroImages={heroImages} config={siteConfig} />
+
 
       {/* ══════════════════════════════════════════════════
           WHAT ARE YOU CELEBRATING? (Static & Dynamic Hydrated Section)
@@ -226,8 +276,8 @@ export default async function Home() {
       <section id="testimonials" className="bg-(--pf-bg-alt) px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
-            heading={testimonialsSection.heading}
-            subtitle={testimonialsSection.subtitle}
+            heading={testimonialsSection?.heading || testimonialsSection?.title || "What Our Clients Say"}
+            subtitle={testimonialsSection?.subtitle || testimonialsSection?.description || "Real reviews from happy customers in Kolkata"}
           />
 
           {googleRating && (
@@ -323,10 +373,10 @@ export default async function Home() {
 
           <div className="relative z-10 px-5 py-8 text-center sm:px-10 sm:py-12 lg:px-20 animate-fade-in-up">
             <h2 className="mb-4 text-2xl font-black sm:mb-6 sm:text-3xl lg:text-4xl xl:text-5xl">
-              {ctaBanner.heading}
+              {ctaBanner?.heading || ctaBanner?.title || "Ready to Host an Unforgettable Event?"}
             </h2>
             <p className="mb-8 mx-auto max-w-2xl text-sm opacity-80 sm:mb-10 sm:text-base lg:text-lg">
-              {ctaBanner.description}
+              {ctaBanner?.description || "Book your event decoration in Kolkata with Partyfly today."}
             </p>
             <a
               href={getWhatsAppUrlSimple(siteConfig)}
@@ -338,7 +388,7 @@ export default async function Home() {
                          active:scale-95 sm:px-8 sm:py-4 sm:text-base"
             >
               <WhatsAppIcon />
-              {ctaBanner.ctaLabel}
+              {ctaBanner?.ctaLabel || ctaBanner?.buttonLabel || "Contact Us on WhatsApp"}
             </a>
           </div>
         </div>

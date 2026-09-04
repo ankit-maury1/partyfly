@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { formatDisplaySlug, getServiceUrlSlug } from "@/lib/format";
 
 function formatPrice(price: number): string {
@@ -49,9 +50,11 @@ export default function ServiceCard({ service }: { service: any }) {
         >
             {/* ── Image ──────────────────────────────────────── */}
             <div className="relative aspect-[16/9] w-full overflow-hidden">
-                <img
+                <Image
                     src={service.imageUrl || (service.images && service.images[0]?.url)}
                     alt={service.title}
+                    fill
+                    unoptimized={true}
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-300 ease-out
                                group-hover:scale-105"

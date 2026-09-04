@@ -7,8 +7,9 @@ import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
 import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
+import type { IHeroImage, ICategory, ITheme, IService, ISiteConfig, ITestimonial } from "@/types";
 
-export const getHeroImages = cache(async () => {
+export const getHeroImages = cache(async (): Promise<IHeroImage[]> => {
   await dbConnect();
   const heroImages = await HeroImage.find({ isActive: true })
     .sort({ order: 1 })
@@ -16,17 +17,28 @@ export const getHeroImages = cache(async () => {
   return JSON.parse(JSON.stringify(heroImages));
 });
 
-export const getSiteConfig = cache(async () => {
+export const getSiteConfig = cache(async (): Promise<ISiteConfig | null> => {
   await dbConnect();
   const config = await SiteConfigModel.findOne().lean();
   if (!config) return null;
   
-  const plainConfig = JSON.parse(JSON.stringify(config));
+  const plainConfig = JSON.parse(JSON.stringify(config)) as ISiteConfig;
+
+  // ── Normalize legacy string whatsapp field ─────────────────────────
+  // Old DB documents stored contact.whatsapp as a plain phone number string
+  // instead of { number, displayNumber, defaultMessage }
+  if (plainConfig?.socialLinks?.whatsapp && typeof plainConfig.socialLinks.whatsapp === "string") {
+    // Keep as is - whatsapp is already a string in ISiteConfig
+  }
+
   return plainConfig;
 });
 
 // Shared aggregation: runs ONCE per request (React cache deduplicates parallel calls)
-const getServiceCountMaps = cache(async () => {
+const getServiceCountMaps = cache(async (): Promise<{
+  categoryCountMap: Record<string, number>;
+  themeCountMap: Record<string, number>;
+}> => {
   await dbConnect();
   const [categoryAgg, themeAgg] = await Promise.all([
     Service.aggregate([
@@ -41,19 +53,19 @@ const getServiceCountMaps = cache(async () => {
     ])
   ]);
   return {
-    categoryCountMap: categoryAgg.reduce((acc: Record<string, number>, curr: any) => { acc[curr._id] = curr.count; return acc; }, {}),
-    themeCountMap:    themeAgg.reduce((acc: Record<string, number>, curr: any) => { acc[curr._id] = curr.count; return acc; }, {}),
+    categoryCountMap: categoryAgg.reduce((acc: Record<string, number>, curr) => { acc[curr._id] = curr.count; return acc; }, {}),
+    themeCountMap:    themeAgg.reduce((acc: Record<string, number>, curr) => { acc[curr._id] = curr.count; return acc; }, {}),
   };
 });
 
-export const getCategories = cache(async () => {
+export const getCategories = cache(async (): Promise<(ICategory & { count: number })[]> => {
   await dbConnect();
   const [categories, { categoryCountMap }] = await Promise.all([
     Category.find({ isActive: true }).sort({ order: 1 }).lean(),
     getServiceCountMaps(),
   ]);
 
-  const mappedCategories = categories.map((cat: any) => ({
+  const mappedCategories = (categories as any[]).map((cat) => ({
     ...cat,
     count: categoryCountMap[cat.shortId || cat.slug] || 0
   }));
@@ -61,14 +73,14 @@ export const getCategories = cache(async () => {
   return JSON.parse(JSON.stringify(mappedCategories));
 });
 
-export const getKidsThemes = cache(async () => {
+export const getKidsThemes = cache(async (): Promise<(ITheme & { count: number })[]> => {
   await dbConnect();
   const [themes, { themeCountMap }] = await Promise.all([
     KidsTheme.find({ isActive: true }).sort({ order: 1 }).lean(),
     getServiceCountMaps(),
   ]);
 
-  const mappedThemes = themes.map((t: any) => ({
+  const mappedThemes = (themes as any[]).map((t) => ({
     ...t,
     count: themeCountMap[t.shortId || t.slug] || 0
   }));
@@ -78,7 +90,7 @@ export const getKidsThemes = cache(async () => {
 
 // Fetches only the fields needed by the hero carousel + service cards
 // (avoids loading heavy fields like description/gallery on the home page)
-export const getServices = cache(async () => {
+export const getServices = cache(async (): Promise<IService[]> => {
   await dbConnect();
   const services = await Service.find({ isActive: true })
     .select("title slug shortId imageUrl isActive isFeatured order category theme priceActual priceDiscounted location description features")

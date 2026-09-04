@@ -1,18 +1,35 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import Image from "next/image";
 import Lightbox from "./lightbox";
 
 function CarouselImage({ src, alt, loading }: { src: string; alt: string; loading: "eager" | "lazy" }) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  if (hasError) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
+        <div className="text-center text-gray-500">
+          <p className="text-sm font-medium">Image unavailable</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
+      fill
+      sizes="100vw"
+      priority={loading === "eager"}
       loading={loading}
-      onLoad={() => setIsLoaded(true)}
-      className={`w-full h-full object-cover transition-all duration-700 ease-out ${
+      className={`object-cover transition-all duration-700 ease-out ${
         isLoaded ? "opacity-100 scale-100 blur-0" : "opacity-0 scale-95 blur-md"
       }`}
+      onLoad={() => setIsLoaded(true)}
+      onError={() => setHasError(true)}
     />
   );
 }
@@ -32,10 +49,13 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
   }, [images.length]);
 
   // We append a clone of the first slide at the end, and a clone of the last slide at the beginning
-  // to achieve a seamless loop.
-  const extendedImages = images.length > 1 
-    ? [images[images.length - 1], ...images, images[0]]
-    : images;
+  // to achieve a seamless loop. Memoize to avoid re-cloning on every render
+  const extendedImages = useMemo(() => 
+    images.length > 1 
+      ? [images[images.length - 1], ...images, images[0]]
+      : images,
+    [images]
+  );
 
   const minSwipeDistance = 40;
 

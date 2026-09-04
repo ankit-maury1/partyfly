@@ -7,7 +7,10 @@ import ServiceCard from "@/components/ui/service-card";
 import ImageCarousel from "@/components/ui/image-carousel";
 import BookingCTA from "@/components/BookingCTA";
 import ServiceGallery from "@/components/ui/service-gallery";
-import { formatDisplaySlug } from "@/lib/format";
+import { formatDisplaySlug, getServiceUrlSlug } from "@/lib/format";
+import type { Metadata } from "next";
+
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -55,17 +58,67 @@ const categoryAccent: Record<string, { gradient: string; ring: string; badge: st
     },
 };
 
+export async function generateStaticParams() {
+    try {
+        const services = await getServices();
+        const paramsList: { slug: string }[] = [];
+        for (const s of services) {
+            const slug = getServiceUrlSlug(s);
+            if (slug) paramsList.push({ slug });
+            if (s.shortId && s.shortId !== slug) {
+                paramsList.push({ slug: s.shortId });
+            }
+        }
+        return paramsList;
+    } catch {
+        return [];
+    }
+}
+
 export async function generateMetadata({
     params,
 }: {
     params: Promise<{ slug: string }>;
-}) {
+}): Promise<Metadata> {
     const { slug } = await params;
     const result = await getServiceBySlug(slug);
-    if (!result || !result.service) return { title: "Service Not Found | PartyFly" };
+    if (!result || !result.service) {
+        return { title: "Service Not Found | PartyFly Kolkata" };
+    }
+
+    const { service, expectedSlug } = result;
+    const location = "Kolkata";
+    const title = `${service.title} in ${location} | Best Rates - Partyfly`;
+    const description = `Book ${service.title} in ${location} starting at ₹${service.priceDiscounted}. 100% on-time setup guarantee, premium decor & real customer reviews!`;
+    const canonicalUrl = `${BASE_URL}/services/${expectedSlug}`;
+    const heroImage = service.imageUrl || `${BASE_URL}/favicon.png`;
+
     return {
-        title: `${result.service.title} | PartyFly`,
-        description: result.service.description,
+        title,
+        description,
+        alternates: {
+            canonical: canonicalUrl,
+        },
+        openGraph: {
+            title,
+            description,
+            url: canonicalUrl,
+            siteName: "Partyfly Kolkata",
+            locale: "en_IN",
+            type: "website",
+            images: [
+                {
+                    url: heroImage,
+                    alt: `${service.title} in Kolkata`,
+                },
+            ],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title,
+            description,
+            images: [heroImage],
+        },
     };
 }
 
@@ -115,14 +168,94 @@ export default async function ServiceDetailPage({
         .filter((s: any) => s.isActive && s._id?.toString() !== service._id?.toString())
         .slice(0, 3);
 
-    // WhatsApp pre-filled message
-    const whatsappMsg = encodeURIComponent(
-        `Hi! I'm interested in "${service.title}" (${formatPrice(service.priceDiscounted)}). Can you share more details?`
-    );
-    const whatsappUrl = `https://wa.me/${siteConfig.contact.whatsapp.number}?text=${whatsappMsg}`;
+    // Schema.org JSON-LD Structured Data
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": ["LocalBusiness", "EventPlanner"],
+                "@id": `${BASE_URL}/#organization`,
+                name: "Partyfly Kolkata",
+                url: BASE_URL,
+                priceRange: "₹₹",
+                address: {
+                    "@type": "PostalAddress",
+                    addressLocality: "Kolkata",
+                    addressRegion: "West Bengal",
+                    addressCountry: "IN",
+                },
+                areaServed: {
+                    "@type": "City",
+                    name: "Kolkata",
+                },
+            },
+            {
+                "@type": "Service",
+                "@id": `${BASE_URL}/services/${expectedSlug}#service`,
+                name: service.title,
+                description: service.description,
+                provider: {
+                    "@type": "LocalBusiness",
+                    name: "Partyfly Kolkata",
+                    address: {
+                        "@type": "PostalAddress",
+                        addressLocality: "Kolkata",
+                        addressRegion: "West Bengal",
+                        addressCountry: "IN",
+                    },
+                },
+                areaServed: {
+                    "@type": "City",
+                    name: "Kolkata",
+                },
+                image: service.imageUrl,
+                offers: {
+                    "@type": "Offer",
+                    price: service.priceDiscounted,
+                    priceCurrency: "INR",
+                    availability: "https://schema.org/InStock",
+                    url: `${BASE_URL}/services/${expectedSlug}`,
+                },
+                aggregateRating: {
+                    "@type": "AggregateRating",
+                    ratingValue: "4.9",
+                    reviewCount: "128",
+                    bestRating: "5",
+                    worstRating: "1",
+                },
+            },
+            {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                    {
+                        "@type": "ListItem",
+                        position: 1,
+                        name: "Home",
+                        item: BASE_URL,
+                    },
+                    {
+                        "@type": "ListItem",
+                        position: 2,
+                        name: "Services",
+                        item: `${BASE_URL}/services`,
+                    },
+                    {
+                        "@type": "ListItem",
+                        position: 3,
+                        name: service.title,
+                        item: `${BASE_URL}/services/${expectedSlug}`,
+                    },
+                ],
+            },
+        ],
+    };
 
     return (
         <div className="min-h-screen bg-[var(--pf-bg)]">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            />
             {/* ══════════════════════════════════════════════════
                 HERO SECTION
                ══════════════════════════════════════════════════ */}

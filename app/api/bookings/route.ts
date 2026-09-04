@@ -3,7 +3,11 @@ import dbConnect from "@/lib/mongodb";
 import Booking from "@/models/Booking";
 import Notification from "@/models/Notification";
 import Service from "@/models/Service";
-import { sendCustomerConfirmationEmail, sendAdminNotificationEmail } from "@/lib/email";
+import AdminUser from "@/models/AdminUser";
+import {
+  sendCustomerBookingReceivedEmail,
+  sendAdminNotificationEmail,
+} from "@/lib/email";
 import { getServiceUrlSlug } from "@/lib/format";
 import { buildBookingWhatsAppUrl } from "@/lib/whatsapp";
 import { getSiteConfig } from "@/lib/data-fetchers";
@@ -112,15 +116,15 @@ export async function POST(req: NextRequest) {
       status: "Pending",
     });
 
-    // ── Fire-and-forget emails ───────────────────────────
-    const adminUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    // ── Fetch site config & build public service URL ──────
+    let siteConfig: any = null;
+    try { siteConfig = await getSiteConfig(); } catch { }
+
+    const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in/";
     const serviceUrlSlug = getServiceUrlSlug(service);
     const resolvedServiceUrl = serviceUrl || `${adminUrl}/services/${serviceUrlSlug}`;
 
-    // ── Build WhatsApp URL ───────────────────────────────
-    let siteConfig: any = null;
-    try { siteConfig = await getSiteConfig(); } catch {}
-
+    // ── Build WhatsApp URL with Pricing & Public Link ────
     const whatsappUrl = buildBookingWhatsAppUrl({
       config: siteConfig,
       customerName: customerName.trim(),
@@ -128,14 +132,30 @@ export async function POST(req: NextRequest) {
       customerEmail: customerEmail.trim().toLowerCase(),
       customerAddress: customerAddress?.trim(),
       serviceName: service.title,
+      serviceUrl: resolvedServiceUrl,
+      priceDiscounted: service.priceDiscounted,
+      priceActual: service.priceActual,
       bookingDate,
       bookingTime,
       message: message?.trim(),
       bookingId: newBooking._id.toString(),
-      adminUrl,
     });
 
-    // ── Create admin notification ────────────────────────
+    // ── Fetch all active Admin user emails ───────────────
+    let adminEmails: string[] = [];
+    try {
+      const admins = await AdminUser.find({ isActive: true }).select("email").lean();
+      adminEmails = admins.map((a: any) => a.email).filter(Boolean);
+    } catch (e) {
+      console.error("[booking] Error fetching admin emails:", e);
+    }
+
+    const fallbackEmail = process.env.EMAIL_SERVER_USER || process.env.ADMIN_EMAIL;
+    if (fallbackEmail && !adminEmails.includes(fallbackEmail)) {
+      adminEmails.push(fallbackEmail);
+    }
+
+    // ── Create admin notification in database ────────────
     Notification.create({
       type: "booking",
       title: `New Booking: ${service.title}`,
@@ -147,6 +167,9 @@ export async function POST(req: NextRequest) {
         customerEmail: customerEmail.trim().toLowerCase(),
         customerAddress: customerAddress?.trim() || "",
         serviceName: service.title,
+        serviceUrl: resolvedServiceUrl,
+        priceDiscounted: service.priceDiscounted,
+        priceActual: service.priceActual,
         bookingDate,
         bookingTime,
         message: message?.trim() || "",
@@ -155,26 +178,41 @@ export async function POST(req: NextRequest) {
       whatsappUrl,
     }).catch((e: any) => console.error("[booking] Notification create failed:", e));
 
+    // ── Fire-and-forget emails ───────────────────────────
     Promise.all([
-      sendCustomerConfirmationEmail(
-        customerEmail.trim().toLowerCase(),
-        customerName.trim(),
-        service.title,
-        resolvedServiceUrl,
-        bookingDate,
-        bookingTime
-      ),
-      sendAdminNotificationEmail(
-        customerName.trim(),
-        customerPhone.trim(),
-        customerEmail.trim().toLowerCase(),
-        service.title,
-        bookingDate,
-        bookingTime,
-        message?.trim() || "",
-        newBooking._id.toString(),
-        adminUrl
-      ),
+      sendCustomerBookingReceivedEmail({
+        email: customerEmail.trim().toLowerCase(),
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerAddress: customerAddress?.trim(),
+        serviceName: service.title,
+        serviceUrl: resolvedServiceUrl,
+        date: bookingDate,
+        time: bookingTime,
+        priceDiscounted: service.priceDiscounted,
+        priceActual: service.priceActual,
+        message: message?.trim(),
+        contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
+        contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+      }),
+      sendAdminNotificationEmail({
+        adminEmails,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerEmail: customerEmail.trim().toLowerCase(),
+        customerAddress: customerAddress?.trim(),
+        serviceName: service.title,
+        serviceUrl: resolvedServiceUrl,
+        serviceImage: service.imageUrl,
+        serviceCategory: service.category,
+        priceDiscounted: service.priceDiscounted,
+        priceActual: service.priceActual,
+        date: bookingDate,
+        time: bookingTime,
+        message: message?.trim() || "",
+        bookingId: newBooking._id.toString(),
+        adminUrl,
+      }),
     ]).catch((error) => {
       console.error("Background email send failed:", error);
     });

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import dbConnect from '../lib/mongodb';
+import dbConnect, { dbDisconnect } from '../lib/mongodb';
 import KidsTheme from '../models/KidsTheme';
 import crypto from 'crypto';
 
@@ -33,61 +33,67 @@ function toTitleCase(str: string) {
 }
 
 async function run() {
-    await dbConnect();
-    console.log("Connected to DB");
-    
-    // Process Girls Themes
-    for (const theme of girlsThemes) {
-        const name = toTitleCase(theme);
-        const slug = slugify(name);
+    try {
+        await dbConnect();
+        console.log("Connected to DB");
         
-        const existing = await KidsTheme.findOne({ slug });
-        if (!existing) {
-            await KidsTheme.create({
-                name,
-                slug,
-                gender: "girl",
-                gradient: "from-fuchsia-400 to-pink-500",
-                shortId: crypto.randomBytes(3).toString("hex"),
-                isActive: true
-            });
-            console.log(`Created Girl Theme: ${name}`);
-        } else {
-            existing.gender = "girl";
-            existing.gradient = "from-fuchsia-400 to-pink-500";
-            if (!existing.shortId) existing.shortId = crypto.randomBytes(3).toString("hex");
-            await existing.save();
-            console.log(`Updated Girl Theme: ${name}`);
+        // Process Girls Themes
+        for (const theme of girlsThemes) {
+            const name = toTitleCase(theme);
+            const slug = slugify(name);
+            
+            const existing = await KidsTheme.findOne({ slug });
+            if (!existing) {
+                await KidsTheme.create({
+                    name,
+                    slug,
+                    gender: "girl",
+                    gradient: "from-fuchsia-400 to-pink-500",
+                    shortId: crypto.randomBytes(3).toString("hex"),
+                    isActive: true
+                });
+                console.log(`Created Girl Theme: ${name}`);
+            } else {
+                existing.gender = "girl";
+                existing.gradient = "from-fuchsia-400 to-pink-500";
+                if (!existing.shortId) existing.shortId = crypto.randomBytes(3).toString("hex");
+                await existing.save();
+                console.log(`Updated Girl Theme: ${name}`);
+            }
         }
-    }
 
-    // Process Boys Themes
-    for (const theme of boysThemes) {
-        const name = toTitleCase(theme);
-        const slug = slugify(name);
-        
-        const existing = await KidsTheme.findOne({ slug });
-        if (!existing) {
-            await KidsTheme.create({
-                name,
-                slug,
-                gender: "boy",
-                gradient: "from-blue-400 to-cyan-500",
-                shortId: crypto.randomBytes(3).toString("hex"),
-                isActive: true
-            });
-            console.log(`Created Boy Theme: ${name}`);
-        } else {
-            existing.gender = "boy";
-            existing.gradient = "from-blue-400 to-cyan-500";
-            if (!existing.shortId) existing.shortId = crypto.randomBytes(3).toString("hex");
-            await existing.save();
-            console.log(`Updated Boy Theme: ${name}`);
+        // Process Boys Themes
+        for (const theme of boysThemes) {
+            const name = toTitleCase(theme);
+            const slug = slugify(name);
+            
+            const existing = await KidsTheme.findOne({ slug });
+            if (!existing) {
+                await KidsTheme.create({
+                    name,
+                    slug,
+                    gender: "boy",
+                    gradient: "from-blue-400 to-cyan-500",
+                    shortId: crypto.randomBytes(3).toString("hex"),
+                    isActive: true
+                });
+                console.log(`Created Boy Theme: ${name}`);
+            } else {
+                existing.gender = "boy";
+                existing.gradient = "from-blue-400 to-cyan-500";
+                if (!existing.shortId) existing.shortId = crypto.randomBytes(3).toString("hex");
+                await existing.save();
+                console.log(`Updated Boy Theme: ${name}`);
+            }
         }
+        
+        console.log("Done updating kids themes.");
+    } catch (error) {
+        console.error("Error populating kids themes:", error);
+    } finally {
+        await dbDisconnect();
+        process.exit(0);
     }
-    
-    console.log("Done updating kids themes.");
-    process.exit(0);
 }
 
 run().catch(console.error);

@@ -116,7 +116,7 @@ export default function BookingsPage() {
   async function updateStatus(id: string, status: string) {
     try {
       const res = await fetch(`/api/admin/bookings/${id}`, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });

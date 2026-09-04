@@ -24,6 +24,138 @@ interface BookingFormProps {
   whatsappNumber?: string;
 }
 
+// ── Time Picker ───────────────────────────────────────────
+function TimePicker({
+  value,
+  onChange,
+  error,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  error?: string;
+}) {
+  // Derive hour/minute/period from the stored "HH:MM" value (24h)
+  const parseTime = (v: string): { hour: number; minute: number; period: "AM" | "PM" } => {
+    if (!v) return { hour: 9, minute: 0, period: "AM" };
+    const [hStr, mStr] = v.split(":");
+    let h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    const period = h >= 12 ? "PM" : "AM";
+    if (h > 12) h -= 12;
+    if (h === 0) h = 12;
+    return { hour: h, minute: m, period };
+  };
+
+  const { hour: initH, minute: initM, period: initP } = parseTime(value);
+  const [hour, setHour] = useState(initH);
+  const [minute, setMinute] = useState(initM);
+  const [period, setPeriod] = useState<"AM" | "PM">(initP);
+
+  // Emit 24-hour "HH:MM" string on every change
+  useEffect(() => {
+    let h24 = hour % 12;
+    if (period === "PM") h24 += 12;
+    const hStr = String(h24).padStart(2, "0");
+    const mStr = String(minute).padStart(2, "0");
+    onChange(`${hStr}:${mStr}`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hour, minute, period]);
+
+  const inputClass = `w-full rounded-xl border bg-black/20 text-center text-base font-bold text-white outline-none transition-all
+    focus:bg-black/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none
+    ${error ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-fuchsia-500/50"}`;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wider text-white/70">
+        Preferred Time *
+      </label>
+      <div
+        className={`flex items-center gap-1 rounded-xl border bg-black/20 px-3 py-2.5 transition-all
+        ${error ? "border-red-500/50" : "border-white/10 focus-within:border-fuchsia-500/50"}`}
+      >
+        {/* Hour */}
+        <input
+          type="number"
+          min={1}
+          max={12}
+          value={hour}
+          onChange={(e) => {
+            const v = Math.max(1, Math.min(12, parseInt(e.target.value) || 1));
+            setHour(v);
+          }}
+          className="w-10 rounded-lg border-0 bg-transparent text-center text-base font-bold text-white outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          aria-label="Hour"
+        />
+        <span className="text-white/50 font-bold text-lg select-none">:</span>
+        {/* Minute */}
+        <input
+          type="number"
+          min={0}
+          max={59}
+          value={String(minute).padStart(2, "0")}
+          onChange={(e) => {
+            const v = Math.max(0, Math.min(59, parseInt(e.target.value) || 0));
+            setMinute(v);
+          }}
+          className="w-10 rounded-lg border-0 bg-transparent text-center text-base font-bold text-white outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          aria-label="Minute"
+        />
+        {/* AM / PM toggle */}
+        <div className="ml-2 flex rounded-lg overflow-hidden border border-white/10">
+          {(["AM", "PM"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPeriod(p)}
+              className={`px-2.5 py-1 text-xs font-bold transition-all duration-200 ${
+                period === p
+                  ? "bg-fuchsia-500 text-white"
+                  : "bg-transparent text-white/50 hover:text-white/80"
+              }`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+        {/* Quick presets */}
+        <div className="ml-auto flex gap-1">
+          {[
+            { label: "Morn", h: 9, m: 0, p: "AM" as const },
+            { label: "Noon", h: 12, m: 0, p: "PM" as const },
+            { label: "Eve", h: 6, m: 0, p: "PM" as const },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setHour(preset.h);
+                setMinute(preset.m);
+                setPeriod(preset.p);
+              }}
+              className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-fuchsia-300 transition-colors hover:bg-fuchsia-500/20"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && <span className="text-xs text-red-400">{error}</span>}
+      <p className="text-[11px] text-white/30">
+        {value
+          ? (() => {
+              const [h, m] = value.split(":");
+              const hNum = parseInt(h);
+              const ampm = hNum >= 12 ? "PM" : "AM";
+              const h12 = hNum % 12 || 12;
+              return `Selected: ${h12}:${m} ${ampm}`;
+            })()
+          : "Select a time"}
+      </p>
+    </div>
+  );
+}
+
 export default function BookingForm({ service, whatsappNumber }: BookingFormProps) {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -32,7 +164,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     customerEmail: "",
     customerAddress: "",
     bookingDate: "",
-    bookingTime: "",
+    bookingTime: "09:00",
     message: "",
   });
 
@@ -45,7 +177,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
   const [minDate, setMinDate] = useState("");
 
   useEffect(() => {
-    // 2-day minimum date logic
+    // 2-day minimum — recalculated client-side so it's always correct
     const date = new Date();
     date.setDate(date.getDate() + 2);
     const yyyy = date.getFullYear();
@@ -63,6 +195,11 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     setSubmitError("");
   };
 
+  const handleTimeChange = (val: string) => {
+    setFormData((prev) => ({ ...prev, bookingTime: val }));
+    if (errors.bookingTime) setErrors((prev) => ({ ...prev, bookingTime: "" }));
+  };
+
   const validate = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.customerName.trim()) newErrors.customerName = "Name is required";
@@ -74,7 +211,11 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim())) {
       newErrors.customerEmail = "Enter a valid email address";
     }
-    if (!formData.bookingDate) newErrors.bookingDate = "Date is required";
+    if (!formData.bookingDate) {
+      newErrors.bookingDate = "Date is required";
+    } else if (minDate && formData.bookingDate < minDate) {
+      newErrors.bookingDate = "Please book at least 2 days in advance";
+    }
     if (!formData.bookingTime) newErrors.bookingTime = "Time is required";
 
     setErrors(newErrors);
@@ -87,15 +228,22 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     setIsSubmitting(true);
     setSubmitError("");
 
+    // Format time for display: convert "HH:MM" to human-readable
+    const [hStr, mStr] = formData.bookingTime.split(":");
+    const hNum = parseInt(hStr);
+    const ampm = hNum >= 12 ? "PM" : "AM";
+    const h12 = hNum % 12 || 12;
+    const displayTime = `${h12}:${mStr} ${ampm}`;
+
     try {
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
+          bookingTime: displayTime,
           serviceId: service._id,
           serviceName: service.title,
-          // Build the serviceUrl based on slug and shortId using getServiceUrlSlug
           serviceUrl: `${window.location.origin}/services/${getServiceUrlSlug(service)}`,
         }),
       });
@@ -109,10 +257,8 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
       setSuccess(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      // Open WhatsApp with pre-filled message returned by the backend
       if (data.whatsappUrl) {
         setWhatsappUrl(data.whatsappUrl);
-        // Small delay so the success state renders first
         setTimeout(() => window.open(data.whatsappUrl, "_blank"), 1200);
       }
     } catch (err: any) {
@@ -124,10 +270,20 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
   const handleWhatsAppRedirect = () => {
     const url = whatsappUrl || (() => {
-      const phone = whatsappNumber?.replace(/[\s\-+]/g, "") || "919876543210";
+      const phone = whatsappNumber?.replace(/[\s\-+]/g, "") || "918318238708";
+      const serviceUrl = `${window.location.origin}/services/${getServiceUrlSlug(service)}`;
+      let priceText = `₹${service.priceDiscounted.toLocaleString("en-IN")}`;
+      if (service.priceActual > service.priceDiscounted) {
+        priceText += ` (MRP: ₹${service.priceActual.toLocaleString("en-IN")})`;
+      }
       let text = `Hi, I submitted a booking request for *${service.title}*.\n\n`;
+      text += `*Price:* ${priceText}\n`;
       text += `*Name:* ${formData.customerName}\n`;
+      text += `*Phone:* ${formData.customerPhone}\n`;
       text += `*Date:* ${formData.bookingDate} at ${formData.bookingTime}\n`;
+      if (formData.customerAddress) text += `*Address:* ${formData.customerAddress}\n`;
+      if (formData.message) text += `*Message:* ${formData.message}\n`;
+      text += `\n*Service Link:* ${serviceUrl}`;
       return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     })();
     window.open(url, "_blank");
@@ -166,7 +322,6 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
           </Link>
         </div>
       </div>
-
     );
   }
 
@@ -276,6 +431,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
                 {errors.customerEmail && <span className="text-xs text-red-400">{errors.customerEmail}</span>}
               </div>
 
+              {/* Event Date — min = today + 2 days, blocks past dates */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-white/70">Event Date *</label>
                 <input
@@ -287,24 +443,17 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
                   className={`rounded-xl border bg-black/20 px-4 py-3 text-sm text-white outline-none transition-all focus:bg-black/40 ${errors.bookingDate ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-fuchsia-500/50"} [color-scheme:dark]`}
                 />
                 {errors.bookingDate && <span className="text-xs text-red-400">{errors.bookingDate}</span>}
+                {minDate && !errors.bookingDate && (
+                  <p className="text-[11px] text-white/30">Earliest available: {new Date(minDate + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</p>
+                )}
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-white/70">Preferred Time *</label>
-                <select
-                  name="bookingTime"
-                  value={formData.bookingTime}
-                  onChange={handleChange}
-                  className={`rounded-xl border bg-black/20 px-4 py-3 text-sm text-white outline-none transition-all focus:bg-black/40 ${errors.bookingTime ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-fuchsia-500/50"}`}
-                >
-                  <option value="" disabled className="text-black">Select a time</option>
-                  <option value="Morning (9 AM - 12 PM)" className="text-black">Morning (9 AM - 12 PM)</option>
-                  <option value="Afternoon (12 PM - 4 PM)" className="text-black">Afternoon (12 PM - 4 PM)</option>
-                  <option value="Evening (4 PM - 8 PM)" className="text-black">Evening (4 PM - 8 PM)</option>
-                  <option value="Night (8 PM - 11 PM)" className="text-black">Night (8 PM - 11 PM)</option>
-                </select>
-                {errors.bookingTime && <span className="text-xs text-red-400">{errors.bookingTime}</span>}
-              </div>
+              {/* Upgraded Time Picker */}
+              <TimePicker
+                value={formData.bookingTime}
+                onChange={handleTimeChange}
+                error={errors.bookingTime}
+              />
 
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label className="text-xs font-semibold uppercase tracking-wider text-white/70">Event Address *</label>
@@ -356,7 +505,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
                   </span>
                 )}
               </button>
-              
+
               <div className="flex items-center gap-1.5 text-xs font-medium text-pf-text-secondary">
                 <svg className="h-3.5 w-3.5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />

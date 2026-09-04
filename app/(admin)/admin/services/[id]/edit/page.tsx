@@ -32,6 +32,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const uploadedImagesRef = useRef<ImageType[]>([]);
   const originalImagesRef = useRef<ImageType[]>([]);
   const savedSuccessfullyRef = useRef<boolean>(false);
+  const initialFormRef = useRef<any>(null);
 
   useEffect(() => {
     Promise.all([
@@ -43,7 +44,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         const s = serviceData.service;
         const initialImages = s.images?.length > 0 ? s.images : (s.imageUrl ? [{ url: s.imageUrl, deleteUrl: s.imageDeleteUrl || "" }] : []);
         originalImagesRef.current = initialImages;
-        setForm({
+        const initialFormValues = {
           title: s.title || "", slug: s.slug || "", description: s.description || "",
           category: Array.isArray(s.category) ? s.category : (s.category ? [s.category] : []), 
           priceActual: String(s.priceActual || ""),
@@ -53,7 +54,9 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
           features: s.features || [],
           isActive: s.isActive ?? true, isFeatured: s.isFeatured ?? false, 
           theme: Array.isArray(s.theme) ? s.theme : (s.theme ? [s.theme] : []),
-        });
+        };
+        initialFormRef.current = initialFormValues;
+        setForm(initialFormValues);
       }
       setCategories(catData.categories || []);
       setKidsThemes(kidsThemesData.themes || []);
@@ -155,8 +158,43 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         imageUrl: form.images.length > 0 ? form.images[0].url : "",
         imageDeleteUrl: form.images.length > 0 ? form.images[0].deleteUrl : ""
       };
+
+      const initialForm = initialFormRef.current;
+      const initialPayload = {
+        ...initialForm,
+        priceActual: Number(initialForm?.priceActual || 0),
+        priceDiscounted: Number(initialForm?.priceDiscounted || 0),
+        imageUrl: initialForm?.images?.length > 0 ? initialForm.images[0].url : "",
+        imageDeleteUrl: initialForm?.images?.length > 0 ? initialForm.images[0].deleteUrl : ""
+      };
+
+      const changes: any = {};
+      for (const key in payload) {
+        if (Object.prototype.hasOwnProperty.call(payload, key)) {
+          const origVal = (initialPayload as any)[key];
+          const curVal = (payload as any)[key];
+          if (Array.isArray(curVal) && Array.isArray(origVal)) {
+            if (JSON.stringify(curVal) !== JSON.stringify(origVal)) {
+              changes[key] = curVal;
+            }
+          } else if (curVal !== null && typeof curVal === "object" && origVal !== null && typeof origVal === "object") {
+            if (JSON.stringify(curVal) !== JSON.stringify(origVal)) {
+              changes[key] = curVal;
+            }
+          } else if (origVal !== curVal) {
+            changes[key] = curVal;
+          }
+        }
+      }
+
+      if (Object.keys(changes).length === 0) {
+        showToast("No changes to save!", "info");
+        setLoading(false);
+        return;
+      }
+
       const res = await fetch(`/api/admin/services/${id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes),
       });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
 

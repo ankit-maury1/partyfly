@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
@@ -38,7 +38,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       body.imageDeleteUrl !== existing.imageDeleteUrl
     ) {
       deleteFromImgbb(existing.imageDeleteUrl).catch((err) => {
-        console.warn("Failed to delete old theme image from ImgBB:", err);
+        console.warn("Failed to delete old theme image:", err);
       });
     }
 
@@ -60,7 +60,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (theme) {
       if (theme.imageDeleteUrl) {
         await deleteFromImgbb(theme.imageDeleteUrl).catch((err) => {
-          console.warn("Failed to delete theme image from ImgBB:", err);
+          console.warn("Failed to delete theme image:", err);
         });
       }
       await theme.deleteOne();

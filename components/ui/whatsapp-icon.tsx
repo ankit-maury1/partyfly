@@ -1,10 +1,12 @@
 import { getWhatsAppUrl } from "@/config/site-config";
 
 export default function WhatsAppFAB({ config }: { config: any }) {
+  const href = getWhatsAppUrl(config) || "#";
+
   return (
     <a
-      href={getWhatsAppUrl(config)}
-      target="_blank"
+      href={href}
+      target={href !== "#" ? "_blank" : undefined}
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
       className="group fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center

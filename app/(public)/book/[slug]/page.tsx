@@ -55,7 +55,11 @@ export default async function BookServicePage({
       <div className="relative mx-auto max-w-5xl px-5 sm:px-8">
         <BookingForm
           service={safeService}
-          whatsappNumber={siteConfig?.contact?.whatsapp?.number}
+          whatsappNumber={
+            typeof siteConfig?.contact?.whatsapp === "string"
+              ? siteConfig.contact.whatsapp
+              : (siteConfig?.contact?.whatsapp as any)?.number
+          }
         />
       </div>
     </main>
