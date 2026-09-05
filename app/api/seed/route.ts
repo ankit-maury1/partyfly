@@ -2,30 +2,46 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import { services } from "@/data/services";
+import { getSession } from "@/lib/auth";
 
 export async function GET() {
-    try {
-        await dbConnect();
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "Seeding is permanently disabled in production environments." },
+      { status: 403 }
+    );
+  }
 
-        // Clear existing services
-        await Service.deleteMany({});
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Unauthorized. Admin credentials required to seed database." },
+      { status: 401 }
+    );
+  }
 
-        // Prepare data for insertion (remove string _id to let Mongoose generate ObjectIds)
-        const servicesToInsert = services.map(({ _id, ...rest }) => ({
-            ...rest
-        }));
+  try {
+    await dbConnect();
 
-        // Insert mock data
-        const inserted = await Service.insertMany(servicesToInsert);
+    // Clear existing services
+    await Service.deleteMany({});
 
-        return NextResponse.json({
-            message: "Successfully seeded the database",
-            count: inserted.length,
-        });
-    } catch (error: any) {
-        return NextResponse.json(
-            { message: "Error seeding database", error: error.message },
-            { status: 500 }
-        );
-    }
+    // Prepare data for insertion (remove string _id to let Mongoose generate ObjectIds)
+    const servicesToInsert = services.map(({ _id, ...rest }) => ({
+      ...rest,
+    }));
+
+    // Insert mock data
+    const inserted = await Service.insertMany(servicesToInsert);
+
+    return NextResponse.json({
+      message: "Successfully seeded the database",
+      count: inserted.length,
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { message: "Error seeding database", error: error.message },
+      { status: 500 }
+    );
+  }
 }

@@ -122,7 +122,7 @@ export default function MultiImageUpload({ images, onChange, label = "Images (Ma
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
         {images.map((img, idx) => (
           <div key={idx} style={{ position: "relative", width: 120, height: 120, borderRadius: 12, overflow: "hidden", border: "1px solid var(--admin-border)", flexShrink: 0 }}>
-            <img src={img.url} alt={`Preview ${idx}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={img.url} alt={`${label} preview ${idx + 1} of ${images.length}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             
             <div style={{
               position: "absolute", bottom: 0, left: 0, right: 0,

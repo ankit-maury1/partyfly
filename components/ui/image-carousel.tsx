@@ -1,7 +1,9 @@
 "use client";
 import { useState, useRef, useEffect, useMemo } from "react";
 import Image from "next/image";
-import Lightbox from "./lightbox";
+import dynamic from "next/dynamic";
+
+const Lightbox = dynamic(() => import("./lightbox"), { ssr: false });
 
 function CarouselImage({ src, alt, loading }: { src: string; alt: string; loading: "eager" | "lazy" }) {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -129,6 +131,9 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
       >
         {extendedImages.map((img, idx) => {
           const isFirstSlide = images.length > 1 ? idx === 1 : idx === 0;
+          const displayIndex = images.length > 1
+            ? (idx === 0 ? images.length : idx === extendedImages.length - 1 ? 1 : idx)
+            : 1;
           return (
             <div
               key={idx}
@@ -137,7 +142,7 @@ export default function ImageCarousel({ images, altPrefix, priority = false }: {
             >
               <CarouselImage
                 src={img.url}
-                alt={`${altPrefix} image ${idx}`}
+                alt={`${altPrefix} photo ${displayIndex} of ${images.length}`}
                 loading={priority && isFirstSlide ? "eager" : "lazy"}
               />
             </div>

@@ -7,6 +7,7 @@ import Image from "next/image";
 import ThemeToggle from "./theme-toggle";
 import HamburgerMenu from "./hamburger-menu";
 import { getWhatsAppUrl, navLinks } from "@/config/site-config";
+import type { ISiteConfig } from "@/types";
 
 // ── Search Result Types ──────────────────────────────────
 type SearchResult = { type: string; title: string; slug: string };
@@ -78,7 +79,7 @@ function SearchDropdown({
               </div>
               {items.map((r, i) => (
                 <button
-                  key={i}
+                  key={`${r.type}-${r.slug}-${i}`}
                   onClick={() => onSelect(r)}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
                   style={{ borderBottom: "1px solid var(--pf-border)" }}
@@ -198,16 +199,20 @@ function MobileSearchOverlay({
       return;
     }
     abortRef.current?.abort();
-    abortRef.current = new AbortController();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
     setLoading(true);
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
-        signal: abortRef.current.signal,
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error("search failed");
       const data = await res.json();
       setResults(data.results || []);
     } catch (e: any) {
+      clearTimeout(timeoutId);
       if (e?.name !== "AbortError") setResults([]);
     } finally {
       setLoading(false);
@@ -290,7 +295,7 @@ function MobileSearchOverlay({
         ) : results.length > 0 ? (
           <ul className="p-3">
             {results.map((r, i) => (
-              <li key={i}>
+              <li key={`${r.type}-${r.slug}-${i}`}>
                 <button
                   onClick={() => handleSelect(r)}
                   className="flex w-full items-center gap-3 rounded-2xl px-3 py-3.5 text-left transition-colors active:scale-[0.98]"
@@ -421,16 +426,20 @@ function DesktopSearch() {
       return;
     }
     abortRef.current?.abort();
-    abortRef.current = new AbortController();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
     setLoading(true);
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
-        signal: abortRef.current.signal,
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error("search failed");
       const data = await res.json();
       setResults(data.results || []);
     } catch (e: any) {
+      clearTimeout(timeoutId);
       if (e?.name !== "AbortError") setResults([]);
     } finally {
       setLoading(false);
@@ -532,7 +541,7 @@ function DesktopSearch() {
 }
 
 // ── Main Header ───────────────────────────────────────────
-export default function Header({ config }: { config: any }) {
+export default function Header({ config }: { config?: ISiteConfig | any }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

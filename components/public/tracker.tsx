@@ -3,8 +3,16 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+export interface TrackPayload {
+  path: string;
+  serviceId: string | null;
+  categorySlug: string;
+  themeSlug: string;
+  referrer: string;
+}
+
 // Array to store page views temporarily before sending
-let queue: any[] = [];
+let queue: TrackPayload[] = [];
 let timeout: NodeJS.Timeout | null = null;
 
 export default function Tracker() {

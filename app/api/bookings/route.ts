@@ -11,6 +11,7 @@ import {
 import { getServiceUrlSlug } from "@/lib/format";
 import { buildBookingWhatsAppUrl } from "@/lib/whatsapp";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { sendAdminBookingPushNotification } from "@/lib/firebase-admin";
 
 export async function POST(req: NextRequest) {
   try {
@@ -177,6 +178,19 @@ export async function POST(req: NextRequest) {
       },
       whatsappUrl,
     }).catch((e: any) => console.error("[booking] Notification create failed:", e));
+
+    // ── Realtime FCM High-Priority Push Alert to Admins ──
+    sendAdminBookingPushNotification({
+      bookingId: newBooking._id.toString(),
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      serviceName: service.title,
+      price: service.priceDiscounted || service.priceActual || 0,
+      bookingDate,
+      bookingTime,
+    }).catch((e: any) =>
+      console.error("[booking] Admin FCM Push dispatch error:", e)
+    );
 
     // ── Fire-and-forget emails ───────────────────────────
     Promise.all([

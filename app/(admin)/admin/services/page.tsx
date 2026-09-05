@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useToast } from "@/components/admin/toast";
 import { MdAdd, MdEdit, MdDelete, MdSearch, MdVisibility, MdVisibilityOff } from "react-icons/md";
 import { formatDisplaySlug } from "@/lib/format";
+import type { IService } from "@/types";
 
 export default function ServicesPage() {
-  const [services, setServices] = useState<any[]>([]);
+  const [services, setServices] = useState<IService[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -96,7 +97,6 @@ export default function ServicesPage() {
               <thead>
                 <tr>
                   <th>Service</th>
-                  {/* <th>Category</th> */}
                   <th>Price</th>
                   <th>Status</th>
                   <th>Featured</th>
@@ -111,15 +111,9 @@ export default function ServicesPage() {
                         {s.imageUrl && <img src={s.imageUrl} alt={s.title} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} />}
                         <div>
                           <div style={{ fontWeight: 600, fontSize: 13 }}>{s.title}</div>
-                          {/* <div style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>{s.slug}</div> */}
                         </div>
                       </div>
                     </td>
-                    {/* <td>
-                      <span className="admin-badge admin-badge-info">
-                        {Array.isArray(s.category) ? s.category.map(formatDisplaySlug).join(", ") : formatDisplaySlug(s.category)}
-                      </span>
-                    </td> */}
                     <td>
                       <div style={{ fontSize: 13 }}>
                         <span style={{ textDecoration: "line-through", color: "var(--admin-text-muted)", marginRight: 6 }}>₹{s.priceActual}</span>
@@ -158,9 +152,6 @@ export default function ServicesPage() {
                   {s.imageUrl && <img src={s.imageUrl} alt={s.title} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover" }} />}
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{s.title}</div>
-                    {/* <span className="admin-badge admin-badge-info" style={{ marginRight: 6 }}>
-                      {Array.isArray(s.category) ? s.category.map(formatDisplaySlug).join(", ") : formatDisplaySlug(s.category)}
-                    </span> */}
                     {s.isFeatured && <span className="admin-badge admin-badge-accent">Featured</span>}
                   </div>
                 </div>

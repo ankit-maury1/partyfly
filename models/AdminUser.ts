@@ -1,5 +1,11 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
+export interface IFcmToken {
+  token: string;
+  deviceName?: string;
+  updatedAt?: Date;
+}
+
 export interface IAdminUser extends Document {
   name: string;
   email: string;
@@ -9,6 +15,7 @@ export interface IAdminUser extends Document {
   role: "admin" | "superadmin";
   isActive: boolean;
   lastLogin: Date | null;
+  fcmTokens?: IFcmToken[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +61,13 @@ const AdminUserSchema: Schema = new Schema<IAdminUser>(
       type: Date,
       default: null,
     },
+    fcmTokens: [
+      {
+        token: { type: String, required: true },
+        deviceName: { type: String, default: "" },
+        updatedAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   {
     timestamps: true,

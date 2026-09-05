@@ -9,14 +9,16 @@ import HeroCarousel from "@/components/ui/hero-carousel";
 import SectionHeading from "@/components/ui/section-heading";
 import CelebrationsSection from "@/components/ui/celebrations-section";
 import KidsThemesSection from "@/components/ui/kids-themes-section";
+import TestimonialAvatar from "@/components/ui/testimonial-avatar";
+import type { IService, IHeroImage, ITestimonial, GoogleReview } from "@/types";
 
 // ISR: page regenerates in the background every 5 min; previous version served instantly
 export const revalidate = 300;
 
 // ── Featured Services (async server component) ────────
-async function FeaturedServices({ services, maxItems }: { services: any[], maxItems: number }) {
+async function FeaturedServices({ services, maxItems }: { services: IService[], maxItems: number }) {
   const featured = services
-    .filter((s: any) => s.isActive && s.isFeatured)
+    .filter((s: IService) => s.isActive && s.isFeatured)
     .slice(0, maxItems);
 
   return (
@@ -85,23 +87,23 @@ export default async function Home() {
 
   const { hero, categoriesSection, featuredSection, howItWorks, stats, testimonialsSection, ctaBanner } = siteConfig;
   const heroImages = dbHeroImages && dbHeroImages.length > 0
-    ? dbHeroImages.map((h: any) => ({ url: h.url, title: h.title }))
-    : services.slice(0, 5).map((s: any) => ({ url: s.imageUrl, title: s.title }));
+    ? dbHeroImages.map((h: IHeroImage) => ({ url: h.url, title: h.title }))
+    : services.slice(0, 5).map((s: IService) => ({ url: s.imageUrl, title: s.title }));
 
   // Merge Google Reviews with existing Testimonials
-  let displayTestimonials = [...testimonials];
+  let displayTestimonials: (ITestimonial | any)[] = [...testimonials];
   let googleRating = null;
   let googleTotalReviews = null;
 
   if (googlePlaceData && googlePlaceData.reviews) {
     googleRating = googlePlaceData.rating;
     googleTotalReviews = googlePlaceData.user_ratings_total;
-    const mappedGoogleReviews = googlePlaceData.reviews.map((gr: any, idx: number) => ({
+    const mappedGoogleReviews = googlePlaceData.reviews.map((gr: GoogleReview, idx: number) => ({
       id: `google-${idx}`,
       rating: gr.rating,
       review: gr.text || "⭐⭐⭐⭐⭐", // Fallback if review text is empty but rating is high
       name: gr.author_name,
-      initials: gr.author_name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase(),
+      initials: gr.author_name ? gr.author_name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : "GR",
       serviceUsed: gr.relative_time_description, // use this field for time
       profilePhotoUrl: gr.profile_photo_url,
       isGoogle: true
@@ -327,20 +329,11 @@ export default async function Home() {
 
                 {/* Author */}
                 <div className="mt-auto flex items-center gap-3 border-t border-(--pf-border) pt-3 sm:pt-4">
-                  {test.profilePhotoUrl ? (
-                    <Image
-                      src={test.profilePhotoUrl}
-                      alt={test.name}
-                      width={40}
-                      height={40}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-md sm:h-10 sm:w-10 object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-(--pf-gradient-start) to-(--pf-gradient-end) text-[10px] font-bold text-white shadow-md sm:h-10 sm:w-10 sm:text-xs">
-                      {test.initials}
-                    </div>
-                  )}
+                  <TestimonialAvatar
+                    src={test.profilePhotoUrl}
+                    name={test.name}
+                    initials={test.initials || "PF"}
+                  />
                   <div>
                     <h4 className="text-xs font-bold text-(--pf-text) sm:text-sm">{test.name}</h4>
                     <p className="text-[10px] text-(--pf-text-muted)">{test.serviceUsed}</p>

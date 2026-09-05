@@ -10,53 +10,30 @@ interface StatsCardProps {
 }
 
 export default function StatsCard({ icon, label, value, trend, trendUp, color = "accent" }: StatsCardProps) {
-  const colorMap = {
-    accent: { bg: "var(--admin-accent-soft)", text: "var(--admin-accent)" },
-    success: { bg: "var(--admin-success-soft)", text: "var(--admin-success)" },
-    warning: { bg: "var(--admin-warning-soft)", text: "var(--admin-warning)" },
-    danger: { bg: "var(--admin-danger-soft)", text: "var(--admin-danger)" },
-    info: { bg: "var(--admin-info-soft)", text: "var(--admin-info)" },
+  const colorClasses = {
+    accent: "bg-(--admin-accent-soft) text-(--admin-accent)",
+    success: "bg-(--admin-success-soft) text-(--admin-success)",
+    warning: "bg-(--admin-warning-soft) text-(--admin-warning)",
+    danger: "bg-(--admin-danger-soft) text-(--admin-danger)",
+    info: "bg-(--admin-info-soft) text-(--admin-info)",
   };
 
-  const c = colorMap[color];
-
   return (
-    <div className="admin-card" style={{ padding: "20px" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 }}>
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 12,
-            background: c.bg,
-            color: c.text,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 22,
-          }}
-        >
+    <div className="admin-card p-5">
+      <div className="flex items-start justify-between mb-4">
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl ${colorClasses[color]}`}>
           {icon}
         </div>
         {trend && (
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: trendUp ? "var(--admin-success)" : "var(--admin-danger)",
-              display: "flex",
-              alignItems: "center",
-              gap: 2,
-            }}
-          >
+          <span className={`text-xs font-semibold flex items-center gap-0.5 ${trendUp ? "text-(--admin-success)" : "text-(--admin-danger)"}`}>
             {trendUp ? "↑" : "↓"} {trend}
           </span>
         )}
       </div>
-      <div style={{ fontSize: 28, fontWeight: 800, color: "var(--admin-text)", lineHeight: 1.1, marginBottom: 4 }}>
+      <div className="text-3xl font-extrabold text-(--admin-text) leading-tight mb-1">
         {value}
       </div>
-      <div style={{ fontSize: 13, color: "var(--admin-text-muted)", fontWeight: 500 }}>
+      <div className="text-xs text-(--admin-text-muted) font-medium">
         {label}
       </div>
     </div>

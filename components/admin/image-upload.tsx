@@ -126,9 +126,25 @@ export default function ImageUpload({
         <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", marginBottom: 8 }}>
           <img
             src={value}
-            alt="Preview"
+            alt={`${label} preview`}
             style={{ width: "100%", height: 180, objectFit: "cover", display: "block", borderRadius: 12 }}
           />
+          {uploading && (
+            <div style={{
+              position: "absolute",
+              inset: 0,
+              background: "rgba(0,0,0,0.65)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              zIndex: 10,
+            }}>
+              <span className="admin-spinner" />
+              <span style={{ color: "white", fontSize: 13, fontWeight: 500 }}>Uploading image...</span>
+            </div>
+          )}
           <div style={{
             position: "absolute", inset: 0,
             background: "linear-gradient(to top, rgba(0,0,0,0.6), transparent)",

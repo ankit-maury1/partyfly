@@ -13,6 +13,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [error, setError] = useState(errorParam || "");
   const [showPassword, setShowPassword] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -22,7 +23,26 @@ function LoginForm() {
     if (saved) {
       setTheme(saved);
     }
-  }, []);
+
+    async function checkExistingAuth() {
+      try {
+        const res = await fetch("/api/admin/auth/me");
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.user) {
+            router.replace("/admin/dashboard");
+            return;
+          }
+        }
+      } catch {
+        // Not authenticated or network error
+      } finally {
+        setCheckingAuth(false);
+      }
+    }
+
+    checkExistingAuth();
+  }, [router]);
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -60,6 +80,25 @@ function LoginForm() {
 
   function handleGoogleLogin() {
     window.location.href = "/api/admin/auth/google";
+  }
+
+  if (checkingAuth) {
+    return (
+      <div
+        style={{
+          minHeight: "100dvh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "var(--admin-bg)",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div className="admin-spinner" style={{ width: 36, height: 36, margin: "0 auto 16px" }} />
+          <div style={{ color: "var(--admin-text-muted)", fontSize: 14 }}>Checking session...</div>
+        </div>
+      </div>
+    );
   }
 
   return (

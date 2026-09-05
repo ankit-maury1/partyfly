@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getWhatsAppUrlSimple } from "@/config/site-config";
+import type { ISiteConfig } from "@/types";
 
 interface HeroData {
   badge: string;
@@ -14,12 +15,18 @@ interface HeroData {
   secondaryCta: { label: string; href?: string };
 }
 
-interface HeroImage {
+export interface HeroCarouselImage {
   url: string;
   title: string;
 }
 
-export default function HeroCarousel({ hero, heroImages, config }: { hero?: Partial<HeroData> | any, heroImages: HeroImage[], config?: any }) {
+export interface HeroCarouselProps {
+  hero?: Partial<HeroData>;
+  heroImages: HeroCarouselImage[];
+  config?: Partial<ISiteConfig> | any;
+}
+
+export default function HeroCarousel({ hero, heroImages, config }: HeroCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});

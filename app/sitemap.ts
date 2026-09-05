@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getServices, getCategories, getKidsThemes } from "@/lib/data-fetchers";
 import { getServiceUrlSlug } from "@/lib/format";
+import type { IService, ITheme } from "@/types";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
 
@@ -42,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // Dynamic Service routes
-  const serviceRoutes: MetadataRoute.Sitemap = services.map((service: any) => {
+  const serviceRoutes: MetadataRoute.Sitemap = services.map((service: IService) => {
     const slug = getServiceUrlSlug(service);
     return {
       url: `${BASE_URL}/services/${slug}`,
@@ -53,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
 
   // Dynamic Theme routes
-  const themeRoutes: MetadataRoute.Sitemap = themes.map((theme: any) => {
+  const themeRoutes: MetadataRoute.Sitemap = themes.map((theme: ITheme) => {
     const themeId = theme.slug || theme.shortId || theme._id?.toString();
     return {
       url: `${BASE_URL}/themes/${themeId}`,
