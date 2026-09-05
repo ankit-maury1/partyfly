@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import { MdZoomIn } from "react-icons/md";
-import Lightbox from "./lightbox";
+import dynamic from "next/dynamic";
+
+const Lightbox = dynamic(() => import("./lightbox"), { ssr: false });
 
 interface ServiceGalleryProps {
   images: { url: string }[];

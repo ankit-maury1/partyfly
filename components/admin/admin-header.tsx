@@ -1,6 +1,7 @@
 "use client";
 
-import { MdMenu, MdLogout, MdLightMode, MdDarkMode } from "react-icons/md";
+import Link from "next/link";
+import { MdMenu, MdLogout, MdLightMode, MdDarkMode, MdPublic, MdOpenInNew } from "react-icons/md";
 
 interface AdminHeaderProps {
   pageTitle: string;
@@ -50,8 +51,34 @@ export default function AdminHeader({
         {pageTitle}
       </h1>
 
-      {/* Controls Area (Theme Toggle + Mobile User Menu) */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      {/* Controls Area (Public Mode + Theme Toggle + Mobile User Menu) */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {/* View Public Mode */}
+        <Link
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            background: "var(--admin-surface)",
+            border: "1px solid var(--admin-border)",
+            color: "var(--admin-text-secondary)",
+            padding: "0 10px",
+            height: 36,
+            borderRadius: 10,
+            fontSize: 13,
+            fontWeight: 500,
+            textDecoration: "none",
+            transition: "all 0.15s ease",
+          }}
+          title="View Live Website in Public Mode"
+        >
+          <MdPublic size={18} style={{ color: "var(--admin-accent)" }} />
+          <span className="hidden sm:inline">Public Mode</span>
+          <MdOpenInNew size={13} style={{ opacity: 0.6 }} />
+        </Link>
         {/* Theme Toggle Button */}
         <button
           onClick={onToggleTheme}

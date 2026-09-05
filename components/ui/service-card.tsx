@@ -1,6 +1,19 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatDisplaySlug, getServiceUrlSlug } from "@/lib/format";
+import type { IService } from "@/types";
+
+export interface ServiceCardProps {
+    service: Partial<IService> & {
+        _id?: string;
+        title: string;
+        priceActual: number;
+        priceDiscounted: number;
+        imageUrl?: string;
+        gallery?: Array<{ url: string; deleteUrl?: string }>;
+        images?: Array<{ url: string; deleteUrl?: string }>;
+    };
+}
 
 function formatPrice(price: number): string {
     const numericPrice = typeof price === "number" && !isNaN(price) ? price : 0;
@@ -28,10 +41,10 @@ const categoryColors: Record<string, { bg: string; text: string; glow: string }>
     Wedding: { bg: "bg-emerald-500/15", text: "text-emerald-600 dark:text-emerald-400", glow: "shadow-emerald-500/20" },
 };
 
-export default function ServiceCard({ service }: { service: any }) {
+export default function ServiceCard({ service }: ServiceCardProps) {
     const discount = getDiscountPercent(service.priceActual, service.priceDiscounted);
     const categoryString = Array.isArray(service.category) ? service.category[0] : service.category;
-    const formattedCategory = formatDisplaySlug(categoryString);
+    const formattedCategory = formatDisplaySlug(categoryString || "");
     const colors = categoryColors[formattedCategory] ?? {
         bg: "bg-fuchsia-500/15",
         text: "text-fuchsia-600 dark:text-fuchsia-400",
@@ -51,10 +64,10 @@ export default function ServiceCard({ service }: { service: any }) {
             {/* ── Image ──────────────────────────────────────── */}
             <div className="relative aspect-[16/9] w-full overflow-hidden">
                 <Image
-                    src={service.imageUrl || (service.images && service.images[0]?.url)}
-                    alt={service.title}
+                    src={service.imageUrl || (service.gallery && service.gallery[0]?.url) || ""}
+                    alt={service.title || "Partyfly service"}
                     fill
-                    unoptimized={true}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-300 ease-out
                                group-hover:scale-105"

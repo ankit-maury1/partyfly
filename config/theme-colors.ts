@@ -1,8 +1,7 @@
 // ═══════════════════════════════════════════════════════
 // PARTYFLY — Theme Colors
 // Single source of truth for all color values.
-// When the client requests color changes, update values
-// here AND mirror them in globals.css CSS variables.
+// Matches CSS variables in app/(public)/globals.css
 // ═══════════════════════════════════════════════════════
 
 // ── Brand Colors (shared across both themes) ───────────
@@ -14,7 +13,8 @@ export const brandColors = {
   },
   accent: {
     base: "#d946ef",
-    soft: "rgba(217, 70, 239, 0.10)",
+    hover: "#c026d3",
+    soft: "rgba(217, 70, 239, 0.08)",
     glow: "rgba(217, 70, 239, 0.25)",
   },
   status: {
@@ -27,20 +27,20 @@ export const brandColors = {
 
 // ── Light Theme ────────────────────────────────────────
 export const lightTheme = {
-  bg: "#faf9fb",
-  bgAlt: "#f3f1f6",
-  surface: "#ffffff",
-  surfaceHover: "#f5f3f7",
-  border: "rgba(0, 0, 0, 0.08)",
-  borderHover: "rgba(0, 0, 0, 0.14)",
+  bg: "#FEFAFC",
+  bgAlt: "#F8F3F7",
+  surface: "rgba(253, 242, 255, 0.85)",
+  surfaceHover: "rgba(255, 235, 245, 1)",
+  border: "rgba(217, 70, 239, 0.08)",
+  borderHover: "rgba(217, 70, 239, 0.15)",
 
-  text: "#1a1a2e",
-  textSecondary: "#5a5a72",
-  textMuted: "#8e8ea0",
-  textInverse: "#ffffff",
+  text: "#2C2D35",
+  textSecondary: "#646675",
+  textMuted: "#9CA3AF",
+  textInverse: "#FFFFFF",
 
   accent: brandColors.accent.base,
-  accentHover: "#c026d3",
+  accentHover: brandColors.accent.hover,
   accentSoft: brandColors.accent.soft,
   accentGlow: brandColors.accent.glow,
 
@@ -48,35 +48,35 @@ export const lightTheme = {
   gradientMid: brandColors.gradient.mid,
   gradientEnd: brandColors.gradient.end,
 
-  headerBg: "rgba(255, 255, 255, 0.72)",
-  headerBorder: "rgba(0, 0, 0, 0.06)",
+  headerBg: "rgba(254, 250, 252, 0.75)",
+  headerBorder: "rgba(0, 0, 0, 0.05)",
 
-  cardShadow: "0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04)",
-  cardShadowHover: "0 4px 12px rgba(0,0,0,0.10), 0 8px 32px rgba(0,0,0,0.06)",
+  cardShadow: "0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)",
+  cardShadowHover: "0 10px 30px rgba(0, 0, 0, 0.08), 0 4px 8px rgba(0, 0, 0, 0.04)",
 
-  skeletonBase: "#e8e5ec",
-  skeletonShine: "#f5f3f7",
+  skeletonBase: "#E2E4EB",
+  skeletonShine: "#F1F2F5",
 
   starRating: brandColors.status.starRating,
 
-  footerBg: "#1a1a2e",
-  footerText: "#c4c4d4",
-  footerMuted: "#6b6b82",
+  footerBg: "#1C1D24",
+  footerText: "#C2C4D1",
+  footerMuted: "#989AAF",
 } as const;
 
 // ── Dark Theme ─────────────────────────────────────────
 export const darkTheme = {
-  bg: "#07070b",
-  bgAlt: "#0e0e16",
-  surface: "rgba(255, 255, 255, 0.03)",
-  surfaceHover: "rgba(255, 255, 255, 0.06)",
+  bg: "#0F1015",
+  bgAlt: "#16171E",
+  surface: "rgba(255, 255, 255, 0.04)",
+  surfaceHover: "rgba(255, 255, 255, 0.08)",
   border: "rgba(255, 255, 255, 0.06)",
   borderHover: "rgba(255, 255, 255, 0.12)",
 
-  text: "#ededed",
-  textSecondary: "#a0a0b4",
-  textMuted: "rgba(255, 255, 255, 0.40)",
-  textInverse: "#07070b",
+  text: "#E4E5EB",
+  textSecondary: "#A0A2B1",
+  textMuted: "#6A6D7C",
+  textInverse: "#0F1015",
 
   accent: brandColors.accent.base,
   accentHover: "#e879f9",
@@ -87,20 +87,20 @@ export const darkTheme = {
   gradientMid: brandColors.gradient.mid,
   gradientEnd: brandColors.gradient.end,
 
-  headerBg: "rgba(7, 7, 11, 0.72)",
+  headerBg: "rgba(15, 16, 21, 0.75)",
   headerBorder: "rgba(255, 255, 255, 0.06)",
 
-  cardShadow: "0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2)",
-  cardShadowHover: "0 4px 12px rgba(0,0,0,0.4), 0 8px 32px rgba(0,0,0,0.3)",
+  cardShadow: "0 8px 32px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.04)",
+  cardShadowHover: "0 12px 48px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08)",
 
-  skeletonBase: "rgba(255, 255, 255, 0.05)",
-  skeletonShine: "rgba(255, 255, 255, 0.10)",
+  skeletonBase: "rgba(255, 255, 255, 0.06)",
+  skeletonShine: "rgba(255, 255, 255, 0.12)",
 
   starRating: brandColors.status.starRating,
 
-  footerBg: "#0a0a12",
-  footerText: "rgba(255, 255, 255, 0.55)",
-  footerMuted: "rgba(255, 255, 255, 0.30)",
+  footerBg: "#0A0B0E",
+  footerText: "rgba(255, 255, 255, 0.65)",
+  footerMuted: "rgba(255, 255, 255, 0.5)",
 } as const;
 
 export type ThemeColors = typeof lightTheme;

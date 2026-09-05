@@ -128,6 +128,65 @@ a, button, input, select, textarea, [data-theme] {
   contain-intrinsic-size: 1px 320px;
 }
 
+/* ── Accessible Keyboard Focus Indicators (WCAG 2.1 AA) ──── */
+:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+}
+
+/* ── Unified Button Component System ─────────────────────── */
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  padding: 0.75rem 1.25rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-decoration: none;
+}
+
+.pf-btn:active {
+  transform: scale(0.96);
+}
+
+.pf-btn-primary {
+  background: linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-mid), var(--pf-gradient-end));
+  color: #ffffff;
+  box-shadow: 0 4px 14px var(--pf-accent-glow);
+}
+
+.pf-btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 20px var(--pf-accent-glow);
+}
+
+.pf-btn-secondary {
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  border-color: var(--pf-border);
+}
+
+.pf-btn-secondary:hover {
+  background: var(--pf-surface-hover);
+  border-color: var(--pf-border-hover);
+}
+
+.pf-btn-outline {
+  background: transparent;
+  color: var(--pf-accent);
+  border-color: var(--pf-accent);
+}
+
+.pf-btn-outline:hover {
+  background: var(--pf-accent-soft);
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;

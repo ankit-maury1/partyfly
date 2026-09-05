@@ -7,7 +7,7 @@ import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
 import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
-import type { IHeroImage, ICategory, ITheme, IService, ISiteConfig, ITestimonial } from "@/types";
+import type { IHeroImage, ICategory, ITheme, IService, ISiteConfig, ITestimonial, GooglePlaceData } from "@/types";
 
 export const getHeroImages = cache(async (): Promise<IHeroImage[]> => {
   await dbConnect();
@@ -65,7 +65,7 @@ export const getCategories = cache(async (): Promise<(ICategory & { count: numbe
     getServiceCountMaps(),
   ]);
 
-  const mappedCategories = (categories as any[]).map((cat) => ({
+  const mappedCategories = (categories as unknown as ICategory[]).map((cat) => ({
     ...cat,
     count: categoryCountMap[cat.shortId || cat.slug] || 0
   }));
@@ -80,7 +80,7 @@ export const getKidsThemes = cache(async (): Promise<(ITheme & { count: number }
     getServiceCountMaps(),
   ]);
 
-  const mappedThemes = (themes as any[]).map((t) => ({
+  const mappedThemes = (themes as unknown as ITheme[]).map((t) => ({
     ...t,
     count: themeCountMap[t.shortId || t.slug] || 0
   }));
@@ -131,13 +131,13 @@ export const getServiceBySlug = cache(async (slugParam: string) => {
   };
 });
 
-export const getTestimonials = cache(async () => {
+export const getTestimonials = cache(async (): Promise<ITestimonial[]> => {
   await dbConnect();
   const testimonials = await Testimonial.find({ isActive: true }).sort({ order: 1 }).lean();
   return JSON.parse(JSON.stringify(testimonials));
 });
 
-export const getGoogleReviews = cache(async () => {
+export const getGoogleReviews = cache(async (): Promise<GooglePlaceData | null> => {
   const apiKey = process.env.GOOGLE_PLACE_API_KEY;
   const placeId = process.env.GOOGLE_PLACE_ID;
 

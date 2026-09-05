@@ -16,6 +16,8 @@ import {
   MdChevronLeft,
   MdChevronRight,
   MdClose,
+  MdPublic,
+  MdOpenInNew,
 } from "react-icons/md";
 
 interface SidebarProps {
@@ -191,6 +193,40 @@ export default function Sidebar({
                 </Link>
               );
             })}
+          </div>
+
+          {/* Public Mode Button */}
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--admin-border)" }}>
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onCloseMobile}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: collapsed ? "10px 0" : "10px 12px",
+                borderRadius: 10,
+                textDecoration: "none",
+                fontSize: 13,
+                fontWeight: 600,
+                color: "var(--admin-accent)",
+                background: "var(--admin-accent-soft)",
+                border: "1px solid rgba(236, 72, 153, 0.2)",
+                transition: "all 0.15s ease",
+                justifyContent: collapsed ? "center" : "space-between",
+              }}
+              title={collapsed ? "View Live Website (Public Mode)" : undefined}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <MdPublic size={19} />
+                {!collapsed && <span>Public Mode</span>}
+              </div>
+              {!collapsed && (
+                <MdOpenInNew size={15} style={{ opacity: 0.8 }} />
+              )}
+            </Link>
           </div>
         </nav>
 
