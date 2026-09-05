@@ -646,6 +646,12 @@ body {
   color: var(--admin-info);
 }
 
+.admin-toast-warning {
+  background: var(--admin-bg-alt);
+  border: 1px solid var(--admin-warning);
+  color: var(--admin-warning);
+}
+
 /* ── Modal / Dialog ────────────────────────────────────── */
 .admin-modal-overlay {
   position: fixed;

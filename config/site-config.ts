@@ -7,7 +7,7 @@ export const navLinks = [
   { label: "Home", href: "/" },
   { label: "Services", href: "/services" },
   { label: "Themes", href: "/themes" },
-  { label: "Contact", href: "#contact" },
+  { label: "Contact", href: "/contact" },
 ];
 
 // ── Helper: Safely extract WhatsApp number (handles old string OR new object shape) ──

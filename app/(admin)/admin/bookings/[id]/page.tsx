@@ -21,6 +21,9 @@ import {
   MdLocalOffer,
   MdLocationOn,
   MdCheck,
+  MdLock,
+  MdRestore,
+  MdDeleteForever,
 } from "react-icons/md";
 import { IoLogoWhatsapp } from "react-icons/io5";
 
@@ -34,6 +37,7 @@ function formatDate(dateStr: string) {
 }
 
 function timeAgo(dateStr: string): string {
+  if (!dateStr) return "";
   const now = new Date();
   const past = new Date(dateStr);
   const diffMs = now.getTime() - past.getTime();
@@ -45,6 +49,19 @@ function timeAgo(dateStr: string): string {
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
   return past.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function isBookingLocked(booking: any): boolean {
+  if (!booking || booking.isDeleted) return false;
+  if (booking.status !== "Confirmed") return false;
+  try {
+    const eventDate = new Date(booking.bookingDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return eventDate >= today;
+  } catch {
+    return false;
+  }
 }
 
 const statusConfig: Record<string, { bg: string; color: string; icon: typeof MdPending; label: string }> = {
@@ -90,24 +107,60 @@ export default function BookingDetailsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
-      if (!res.ok) throw new Error("Failed");
-      showToast(`Status updated to ${status}`, "success");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed");
+      showToast(`Status updated to ${status}. Customer notification sent!`, "success");
       fetchBooking();
-    } catch {
-      showToast("Failed to update status", "error");
+    } catch (err: any) {
+      showToast(err.message || "Failed to update status", "error");
     } finally {
       setUpdatingStatus(false);
     }
   }
 
-  async function handleDelete() {
-    if (!confirm("Are you sure you want to delete this booking? This cannot be undone.")) return;
+  async function handleRestore() {
     try {
-      await fetch(`/api/admin/bookings/${id}`, { method: "DELETE" });
-      showToast("Booking deleted", "success");
+      const res = await fetch(`/api/admin/bookings/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to restore");
+      showToast("Booking restored successfully!", "success");
+      fetchBooking();
+    } catch (err: any) {
+      showToast(err.message || "Failed to restore booking", "error");
+    }
+  }
+
+  async function handleDelete() {
+    if (isBookingLocked(booking)) {
+      showToast(
+        "🔒 Confirmed upcoming bookings are locked and cannot be deleted. Please cancel the booking first if you need to remove it.",
+        "warning"
+      );
+      return;
+    }
+
+    const isRecycleBin = booking?.isDeleted;
+    const confirmMsg = isRecycleBin
+      ? "Permanently delete this booking? This CANNOT be undone."
+      : "Move this booking to the Recycle Bin? (Auto-purges after 30 days)";
+
+    if (!confirm(confirmMsg)) return;
+
+    try {
+      const res = await fetch(
+        `/api/admin/bookings/${id}${isRecycleBin ? "?permanent=true" : ""}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete");
+      showToast(data.message || (isRecycleBin ? "Permanently deleted" : "Moved to Recycle Bin"), "success");
       router.push("/admin/bookings");
-    } catch {
-      showToast("Failed to delete", "error");
+    } catch (err: any) {
+      showToast(err.message || "Failed to delete", "error");
     }
   }
 
@@ -135,6 +188,7 @@ export default function BookingDetailsPage() {
   const sc = statusConfig[booking.status] || statusConfig.Pending;
   const StatusIcon = sc.icon;
   const cleanPhone = booking.customerPhone?.replace(/[\s-+]/g, "") || "";
+  const locked = isBookingLocked(booking);
 
   return (
     <div className="admin-animate-in pf-booking-details-container">
@@ -152,11 +206,91 @@ export default function BookingDetailsPage() {
           </div>
         </div>
         <div className="pf-topbar-actions">
-          <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={handleDelete}>
-            <MdDelete size={16} /> Delete
-          </button>
+          {booking.isDeleted ? (
+            <>
+              <button className="admin-btn admin-btn-secondary admin-btn-sm" onClick={handleRestore} style={{ color: "var(--admin-success)" }}>
+                <MdRestore size={16} /> Restore
+              </button>
+              <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={handleDelete}>
+                <MdDeleteForever size={16} /> Delete Forever
+              </button>
+            </>
+          ) : locked ? (
+            <button
+              className="admin-btn admin-btn-secondary admin-btn-sm"
+              style={{ opacity: 0.6, cursor: "not-allowed" }}
+              onClick={() =>
+                showToast(
+                  "🔒 Confirmed upcoming bookings cannot be deleted. Change status to Cancelled first if needed.",
+                  "warning"
+                )
+              }
+              title="Locked"
+            >
+              <MdLock size={16} color="var(--admin-warning)" /> Locked (Confirmed)
+            </button>
+          ) : (
+            <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={handleDelete}>
+              <MdDelete size={16} /> Move to Trash
+            </button>
+          )}
         </div>
       </div>
+
+      {/* ── Trash Banner (If Deleted) ────────────────────── */}
+      {booking.isDeleted && (
+        <div
+          style={{
+            background: "rgba(239,68,68,0.1)",
+            border: "1px solid rgba(239,68,68,0.3)",
+            borderRadius: 14,
+            padding: "16px 20px",
+            marginBottom: 20,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <MdDeleteForever size={24} style={{ color: "var(--admin-danger)" }} />
+            <div>
+              <div style={{ fontWeight: 800, color: "var(--admin-danger)", fontSize: 14 }}>
+                This booking is in the Recycle Bin
+              </div>
+              <div style={{ fontSize: 12, color: "var(--admin-text-muted)", marginTop: 2 }}>
+                Deleted by <strong>{booking.deletedBy || "Admin"}</strong> {timeAgo(booking.deletedAt)}. It will auto-purge in 30 days.
+              </div>
+            </div>
+          </div>
+          <button className="admin-btn admin-btn-secondary admin-btn-sm" onClick={handleRestore} style={{ color: "var(--admin-success)", fontWeight: 700 }}>
+            <MdRestore size={16} /> Restore Booking
+          </button>
+        </div>
+      )}
+
+      {/* ── Locked Banner (If Confirmed & Upcoming) ────────── */}
+      {locked && (
+        <div
+          style={{
+            background: "rgba(245,158,11,0.08)",
+            border: "1px solid rgba(245,158,11,0.3)",
+            borderRadius: 14,
+            padding: "12px 18px",
+            marginBottom: 20,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          <MdLock size={22} style={{ color: "var(--admin-warning)", flexShrink: 0 }} />
+          <div style={{ fontSize: 13, color: "var(--admin-text)" }}>
+            <strong style={{ color: "var(--admin-warning)" }}>Confirmed Upcoming Booking:</strong> This event is scheduled for{" "}
+            {formatDate(booking.bookingDate)} and cannot be deleted. If customer cancels or reschedules, update the status to Cancelled.
+          </div>
+        </div>
+      )}
 
       {/* ── Status Banner & Quick Action Selector ────────── */}
       <div className="admin-card pf-status-banner">
@@ -172,22 +306,24 @@ export default function BookingDetailsPage() {
           </div>
         </div>
         
-        <div className="pf-status-controls">
-          <span className="pf-status-controls-title">Change status:</span>
-          <div className="pf-status-btn-group">
-            {["Pending", "Confirmed", "Cancelled"].map((s) => (
-              <button
-                key={s}
-                onClick={() => updateStatus(s)}
-                disabled={updatingStatus || booking.status === s}
-                className={`admin-btn admin-btn-sm pf-status-btn ${booking.status === s ? "admin-btn-primary" : "admin-btn-secondary"}`}
-              >
-                {booking.status === s && <MdCheck size={14} style={{ marginRight: 2 }} />}
-                {s}
-              </button>
-            ))}
+        {!booking.isDeleted && (
+          <div className="pf-status-controls">
+            <span className="pf-status-controls-title">Change status:</span>
+            <div className="pf-status-btn-group">
+              {["Pending", "Confirmed", "Cancelled"].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => updateStatus(s)}
+                  disabled={updatingStatus || booking.status === s}
+                  className={`admin-btn admin-btn-sm pf-status-btn ${booking.status === s ? "admin-btn-primary" : "admin-btn-secondary"}`}
+                >
+                  {booking.status === s && <MdCheck size={14} style={{ marginRight: 2 }} />}
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* ── Responsive Cards Grid ────────────────────────── */}

@@ -642,6 +642,156 @@ export const sendCustomerBookingConfirmedEmail = async (
   }
 };
 
+// ── 4. Customer: Booking Cancelled / Rejected Email ──────
+export interface CustomerBookingCancelledParams {
+  email: string;
+  customerName: string;
+  customerPhone?: string;
+  customerAddress?: string;
+  serviceName: string;
+  serviceUrl: string;
+  date: string | Date;
+  time: string;
+  reason?: string;
+  contactPhone?: string;
+  contactWhatsapp?: string;
+}
+
+export const sendCustomerBookingCancelledEmail = async (
+  params: CustomerBookingCancelledParams
+) => {
+  const transporter = getTransporter();
+  if (!transporter) return;
+
+  let dbConfig: any = null;
+  try {
+    dbConfig = await getSiteConfig();
+  } catch (e) {
+    console.error("[email] Error loading siteConfig from DB:", e);
+  }
+
+  const {
+    email,
+    customerName,
+    serviceName,
+    serviceUrl,
+    date,
+    time,
+    reason,
+    contactPhone = dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber || "+91 83182 38708",
+    contactWhatsapp = dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone || "918318238708",
+  } = params;
+
+  const formattedDate = new Date(date).toLocaleDateString("en-IN", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  const waCleanPhone = contactWhatsapp.replace(/\D/g, "");
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
+    to: email,
+    subject: `Booking Request Update: ${serviceName} – PartyFly`,
+    html: `
+      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fafafa; color: #1a1a2e;">
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #ef4444, #dc2626, #b91c1c); padding: 36px 24px; text-align: center; border-radius: 0 0 24px 24px;">
+          <div style="display: inline-block; background: rgba(255,255,255,0.2); padding: 6px 16px; border-radius: 20px; color: #fff; font-size: 13px; font-weight: 800; margin-bottom: 8px; letter-spacing: 0.5px;">
+            ⚠️ BOOKING CANCELLED
+          </div>
+          <h1 style="color: #fff; font-size: 26px; margin: 0 0 4px 0; font-weight: 900;">PartyFly 🎉</h1>
+          <p style="color: rgba(255,255,255,0.9); font-size: 13px; margin: 0;">Making Every Celebration Magical</p>
+        </div>
+
+        <!-- Body -->
+        <div style="padding: 32px 24px;">
+          <h2 style="color: #1a1a2e; font-size: 20px; margin: 0 0 12px 0;">Hello ${customerName},</h2>
+          <p style="color: #444; font-size: 15px; line-height: 1.7; margin: 0 0 20px 0;">
+            We are writing to update you regarding your booking request for 
+            <a href="${serviceUrl}" target="_blank" style="color: #ef4444; text-decoration: none; font-weight: 700;">${serviceName}</a>.
+            Unfortunately, this booking has been <strong>cancelled</strong>.
+          </p>
+
+          ${reason ? `
+          <!-- Reason Box -->
+          <div style="background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #ef4444; border-radius: 10px; padding: 16px; margin: 0 0 24px 0;">
+            <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 800; color: #991b1b; text-transform: uppercase; letter-spacing: 0.5px;">
+              Reason / Team Note:
+            </p>
+            <p style="margin: 0; font-size: 14px; color: #7f1d1d; line-height: 1.6;">${reason}</p>
+          </div>
+          ` : ""}
+
+          <!-- Details Card -->
+          <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 22px; margin: 0 0 24px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+            <h3 style="color: #6b7280; font-size: 13px; font-weight: 800; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.8px;">
+              📋 Cancelled Booking Details
+            </h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="padding: 8px 0; color: #6b7280; font-size: 13px; width: 110px;">Service</td>
+                <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 700;">${serviceName}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #6b7280; font-size: 13px; border-top: 1px solid #f3f4f6;">Event Date</td>
+                <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600; border-top: 1px solid #f3f4f6;">${formattedDate}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #6b7280; font-size: 13px; border-top: 1px solid #f3f4f6;">Time Slot</td>
+                <td style="padding: 8px 0; color: #111827; font-size: 14px; font-weight: 600; border-top: 1px solid #f3f4f6;">${time}</td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Alternative Support Card -->
+          <div style="background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 16px; padding: 22px; margin: 0 0 24px 0; text-align: center;">
+            <h3 style="color: #831843; font-size: 15px; font-weight: 800; margin: 0 0 6px 0;">
+              Want to reschedule or choose an alternative theme?
+            </h3>
+            <p style="color: #9d174d; font-size: 13px; margin: 0 0 16px 0;">
+              Our event specialists are ready to help you find an alternative setup or available date right away!
+            </p>
+            <div>
+              <a href="https://wa.me/${waCleanPhone}?text=${encodeURIComponent(`Hi PartyFly! My booking for ${serviceName} was cancelled. I would like to check alternative dates or services.`)}" target="_blank" style="display: inline-block; padding: 12px 24px; background: #25D366; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
+                💬 WhatsApp Support
+              </a>
+              <a href="tel:${contactPhone.replace(/\s+/g, "")}" style="display: inline-block; padding: 12px 24px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
+                📞 Call Us (${contactPhone})
+              </a>
+            </div>
+          </div>
+
+          <!-- Explore other services -->
+          <div style="text-align: center;">
+            <a href="https://partyfly.in/services" target="_blank" style="display: inline-block; padding: 12px 28px; background: linear-gradient(135deg, #d946ef, #ec4899); color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 13px;">
+              Explore More Decoration Services →
+            </a>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding: 20px 24px; text-align: center; border-top: 1px solid #e5e7eb; background: #f3f4f6; border-radius: 0 0 16px 16px;">
+          <p style="color: #6b7280; font-size: 12px; margin: 0 0 4px 0;">
+            © ${new Date().getFullYear()} PartyFly · Kolkata, West Bengal
+          </p>
+          <p style="color: #9ca3af; font-size: 11px; margin: 0;">
+            Helpline: ${contactPhone} | WhatsApp: +${waCleanPhone}
+          </p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error("Error sending customer booking cancelled email:", error);
+  }
+};
+
 // ── Contact Form: Thank-You Email to Customer ────────────
 export const sendContactThankYouEmail = async (
   email: string,
@@ -735,6 +885,7 @@ export const sendContactThankYouEmail = async (
 
 // ── Contact Form: Admin Notification ────────────────────
 export const sendContactAdminNotification = async (params: {
+  adminEmails?: string | string[];
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -746,7 +897,15 @@ export const sendContactAdminNotification = async (params: {
   const transporter = getTransporter();
   if (!transporter) return;
 
-  const adminEmail = process.env.EMAIL_SERVER_USER;
+  const recipients = Array.isArray(params.adminEmails)
+    ? params.adminEmails.filter(Boolean).join(", ")
+    : params.adminEmails || process.env.EMAIL_SERVER_USER;
+
+  if (!recipients) {
+    console.error("No admin recipients defined for contact notification email.");
+    return;
+  }
+
   const formattedDate = params.eventDate
     ? new Date(params.eventDate).toLocaleDateString("en-IN", {
       weekday: "long",
@@ -758,8 +917,8 @@ export const sendContactAdminNotification = async (params: {
 
   const mailOptions = {
     from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
-    to: adminEmail,
-    subject: `📬 New Contact: ${params.customerName} — ${params.category || "General Enquiry"}`,
+    to: recipients,
+    subject: `📬 New Contact Enquiry: ${params.customerName} — ${params.category || "General Enquiry"}`,
     html: `
       <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:0 auto;background:#0c0d12;color:#e8e9ed;">
         <!-- Header -->
@@ -834,4 +993,5 @@ export const sendContactAdminNotification = async (params: {
     console.error("Error sending contact admin notification:", error);
   }
 };
+
 

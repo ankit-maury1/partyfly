@@ -8,6 +8,7 @@ import { buildContactWhatsAppUrl } from "@/lib/whatsapp";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import dbConnect from "@/lib/mongodb";
 import Notification from "@/models/Notification";
+import AdminUser from "@/models/AdminUser";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -92,11 +93,25 @@ export async function POST(req: NextRequest) {
     message,
   });
 
-  // 6. Save notification to DB + send emails (non-blocking)
+  // 6. Save notification to DB + send emails
   try {
     await dbConnect();
 
-    // Fire all async tasks in parallel — don't let any single failure block response
+    // Fetch active admin emails with fallback
+    let adminEmails: string[] = [];
+    try {
+      const admins = await AdminUser.find({ isActive: true }).select("email").lean();
+      adminEmails = admins.map((a: any) => a.email).filter(Boolean);
+    } catch (e) {
+      console.error("[contact] Error fetching admin emails:", e);
+    }
+
+    const fallbackEmail = process.env.EMAIL_SERVER_USER || process.env.ADMIN_EMAIL;
+    if (fallbackEmail && !adminEmails.includes(fallbackEmail)) {
+      adminEmails.push(fallbackEmail);
+    }
+
+    // Fire all async tasks in parallel — await settlement before returning
     await Promise.allSettled([
       // Save notification for admin app
       Notification.create({
@@ -116,8 +131,9 @@ export async function POST(req: NextRequest) {
       }),
       // Thank-you email to customer
       sendContactThankYouEmail(email, name, category, eventDate, message),
-      // Admin notification email
+      // Admin notification email to all active admins
       sendContactAdminNotification({
+        adminEmails,
         customerName: name,
         customerEmail: email,
         customerPhone: phone,

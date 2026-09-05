@@ -192,44 +192,46 @@ export async function POST(req: NextRequest) {
       console.error("[booking] Admin FCM Push dispatch error:", e)
     );
 
-    // ── Fire-and-forget emails ───────────────────────────
-    Promise.all([
-      sendCustomerBookingReceivedEmail({
-        email: customerEmail.trim().toLowerCase(),
-        customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
-        customerAddress: customerAddress?.trim(),
-        serviceName: service.title,
-        serviceUrl: resolvedServiceUrl,
-        date: bookingDate,
-        time: bookingTime,
-        priceDiscounted: service.priceDiscounted,
-        priceActual: service.priceActual,
-        message: message?.trim(),
-        contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
-        contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
-      }),
-      sendAdminNotificationEmail({
-        adminEmails,
-        customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
-        customerEmail: customerEmail.trim().toLowerCase(),
-        customerAddress: customerAddress?.trim(),
-        serviceName: service.title,
-        serviceUrl: resolvedServiceUrl,
-        serviceImage: service.imageUrl,
-        serviceCategory: service.category,
-        priceDiscounted: service.priceDiscounted,
-        priceActual: service.priceActual,
-        date: bookingDate,
-        time: bookingTime,
-        message: message?.trim() || "",
-        bookingId: newBooking._id.toString(),
-        adminUrl,
-      }),
-    ]).catch((error) => {
-      console.error("Background email send failed:", error);
-    });
+    // ── Send emails reliably before responding ───────────
+    try {
+      await Promise.allSettled([
+        sendCustomerBookingReceivedEmail({
+          email: customerEmail.trim().toLowerCase(),
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerAddress: customerAddress?.trim(),
+          serviceName: service.title,
+          serviceUrl: resolvedServiceUrl,
+          date: bookingDate,
+          time: bookingTime,
+          priceDiscounted: service.priceDiscounted,
+          priceActual: service.priceActual,
+          message: message?.trim(),
+          contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
+          contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+        }),
+        sendAdminNotificationEmail({
+          adminEmails,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim().toLowerCase(),
+          customerAddress: customerAddress?.trim(),
+          serviceName: service.title,
+          serviceUrl: resolvedServiceUrl,
+          serviceImage: service.imageUrl,
+          serviceCategory: service.category,
+          priceDiscounted: service.priceDiscounted,
+          priceActual: service.priceActual,
+          date: bookingDate,
+          time: bookingTime,
+          message: message?.trim() || "",
+          bookingId: newBooking._id.toString(),
+          adminUrl,
+        }),
+      ]);
+    } catch (emailErr) {
+      console.error("[booking] Background email send error:", emailErr);
+    }
 
     return NextResponse.json(
       { success: true, bookingId: newBooking._id, whatsappUrl },
