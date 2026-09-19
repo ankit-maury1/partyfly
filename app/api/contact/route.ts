@@ -24,8 +24,9 @@ function sanitize(val: unknown, maxLen = 500): string {
 
 // ── POST /api/contact ────────────────────────────────────
 export async function POST(req: NextRequest) {
-  // 1. Rate limit: 5 submissions per 15 min per IP
-  const ip =
+  try {
+    // 1. Rate limit: 5 submissions per 15 min per IP
+    const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
     "unknown";
@@ -147,6 +148,13 @@ export async function POST(req: NextRequest) {
     console.error("[contact] Async task error:", err);
   }
 
-  // 7. Return success + WhatsApp URL (client will redirect)
-  return NextResponse.json({ success: true, message: "Message received!", whatsappUrl });
+    // 7. Return success + WhatsApp URL (client will redirect)
+    return NextResponse.json({ success: true, message: "Message received!", whatsappUrl });
+  } catch (error) {
+    console.error("[contact] Global error:", error);
+    return NextResponse.json(
+      { success: false, message: "An unexpected error occurred." },
+      { status: 500 }
+    );
+  }
 }

@@ -333,7 +333,6 @@ export const sendAdminNotificationEmail = async (
         <!-- Header -->
         <div style="background: linear-gradient(135deg, #d946ef, #ec4899); padding: 24px; text-align: center;">
           <h1 style="color: #fff; font-size: 20px; margin: 0 0 4px 0; font-weight: 900;">🔔 New Booking Request</h1>
-          <p style="color: rgba(255,255,255,0.85); font-size: 12px; margin: 0;">Booking ID: ${bookingId}</p>
         </div>
 
         <!-- Body -->
@@ -441,7 +440,7 @@ export const sendAdminNotificationEmail = async (
         <!-- Footer -->
         <div style="padding: 16px 24px; text-align: center; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.3);">
           <p style="color: #5f6374; font-size: 11px; margin: 0;">
-            PartyFly Multi-Admin Notification · Booking ID: ${bookingId}
+            PartyFly Admin Notification · Booking ID: ${bookingId}
           </p>
         </div>
       </div>

@@ -53,22 +53,24 @@ export function buildBookingWhatsAppUrl(params: {
   }
 
   const lines = [
-    `🎉 *New Booking Request — PartyFly*`,
+    `Hi! 👋 I just placed a booking request on *PartyFly* and wanted to confirm it here on WhatsApp.`,
     ``,
-    `👤 *Name:* ${customerName}`,
-    `📞 *Phone:* ${customerPhone}`,
-    `📧 *Email:* ${customerEmail}`,
-    customerAddress ? `📍 *Address:* ${customerAddress}` : null,
+    `Here are my details:`,
     ``,
-    `🎂 *Service:* ${serviceName}`,
-    priceText ? `💰 *Price:* ${priceText}` : null,
-    `📅 *Date:* ${formattedDate}`,
-    `⏰ *Time:* ${bookingTime}`,
-    message ? `💬 *Message:* ${message}` : null,
+    `*Name:* ${customerName}`,
+    `*Phone:* ${customerPhone}`,
+    `*Email:* ${customerEmail}`,
+    customerAddress ? `*Address:* ${customerAddress}` : null,
     ``,
-    `🔗 *Service Link:* ${serviceUrl}`,
+    `*Service:* ${serviceName}`,
+    priceText ? `*Price:* ${priceText}` : null,
+    `*Event Date:* ${formattedDate}`,
+    `*Preferred Time:* ${bookingTime}`,
+    message ? `*Special Request:* ${message}` : null,
     ``,
-    `_Sent via PartyFly Booking System_`,
+    `*Service Page:* ${serviceUrl}`,
+    ``,
+    `Please let me know once my booking is confirmed. Thank you! 🙏`,
   ].filter((l) => l !== null).join("\n");
 
   const phone = waNumber(config);

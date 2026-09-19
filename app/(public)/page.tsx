@@ -3,34 +3,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getWhatsAppUrl, getWhatsAppUrlSimple } from "@/config/site-config";
 import { getSiteConfig, getCategories, getKidsThemes, getServices, getTestimonials, getGoogleReviews, getHeroImages } from "@/lib/data-fetchers";
-import ServiceCard from "@/components/ui/service-card";
-import { ServiceCardSkeleton } from "@/components/ui/skeleton";
+import dynamic from "next/dynamic";
 import HeroCarousel from "@/components/ui/hero-carousel";
 import SectionHeading from "@/components/ui/section-heading";
 import CelebrationsSection from "@/components/ui/celebrations-section";
-import KidsThemesSection from "@/components/ui/kids-themes-section";
-import TestimonialAvatar from "@/components/ui/testimonial-avatar";
+
+const KidsThemesSection = dynamic(() => import("@/components/ui/kids-themes-section"));
+const TestimonialAvatar = dynamic(() => import("@/components/ui/testimonial-avatar"));
 import type { IService, IHeroImage, ITestimonial, GoogleReview } from "@/types";
 
 // ISR: page regenerates in the background every 5 min; previous version served instantly
 export const revalidate = 300;
 
-// ── Featured Services (async server component) ────────
-async function FeaturedServices({ services, maxItems }: { services: IService[], maxItems: number }) {
-  const featured = services
-    .filter((s: IService) => s.isActive && s.isFeatured)
-    .slice(0, maxItems);
 
-  return (
-    <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
-      {featured.map((service) => (
-        <div key={service._id}>
-          <ServiceCard service={service} />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 
 
@@ -147,12 +132,12 @@ export default async function Home() {
         },
         aggregateRating: googleRating
           ? {
-              "@type": "AggregateRating",
-              ratingValue: googleRating,
-              reviewCount: googleTotalReviews || 50,
-              bestRating: "5",
-              worstRating: "1",
-            }
+            "@type": "AggregateRating",
+            ratingValue: googleRating,
+            reviewCount: googleTotalReviews || 50,
+            bestRating: "5",
+            worstRating: "1",
+          }
           : undefined,
       },
     ],
@@ -185,92 +170,7 @@ export default async function Home() {
          ══════════════════════════════════════════════════ */}
       <KidsThemesSection kidsThemes={kidsThemes} />
 
-      {/* ══════════════════════════════════════════════════
-          FEATURED SERVICES (Suspense)
-         ══════════════════════════════════════════════════ */}
-      {/* <section id="featured-services" className="bg-(--pf-bg-alt) px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-6 flex flex-col items-start gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-            <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-pf-accent">
-              </p>
-              <h2 className="text-2xl font-extrabold text-(--pf-text) sm:text-3xl lg:text-4xl">
-                {featuredSection.heading}
-              </h2>
-            </div>
-            <Link
-              href={featuredSection.ctaHref}
-              className="group flex items-center gap-2 text-sm font-semibold text-pf-accent transition-colors hover:text-(--pf-accent-hover)"
-            >
-              {featuredSection.ctaLabel}
-              <ArrowRightIcon />
-            </Link>
-          </div>
 
-          <Suspense fallback={
-            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 stagger-children">
-              {Array.from({ length: siteConfig.featuredSection.maxItems || 3 }).map((_, i) => (
-                <ServiceCardSkeleton key={i} />
-              ))}
-            </div>
-          }>
-            <FeaturedServices services={services} maxItems={siteConfig.featuredSection.maxItems || 3} />
-          </Suspense>
-        </div>
-      </section> */}
-
-      {/* ══════════════════════════════════════════════════
-          HOW IT WORKS
-         ══════════════════════════════════════════════════ */}
-      {/* <section id="how-it-works" className="px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
-        <div className="mx-auto max-w-7xl">
-          <SectionHeading
-            heading={howItWorks.heading}
-            subtitle={howItWorks.subtitle}
-          />
-
-          <div className="grid gap-8 sm:grid-cols-3 sm:gap-10 relative stagger-children">
-            <div className="absolute left-1/6 right-1/6 top-10 hidden h-0.5 -translate-y-1/2 bg-pf-border sm:block" />
-
-            {howItWorks.steps.map((item: any, i: number) => (
-              <div key={i} className="relative z-10 flex flex-col items-center text-center">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-2xl sm:mb-6 sm:h-20 sm:w-20 sm:text-3xl glass-panel animate-float">
-                  {item.icon}
-                </div>
-                <span className="mb-1.5 text-xs font-black text-pf-accent sm:mb-2 sm:text-sm">{item.step}</span>
-                <h3 className="mb-2 text-lg font-bold text-(--pf-text) sm:mb-3 sm:text-xl">{item.title}</h3>
-                <p className="text-xs leading-relaxed text-pf-text-secondary sm:text-sm">{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section> */}
-
-
-      {/* ══════════════════════════════════════════════════
-          STATS / TRUST
-         ══════════════════════════════════════════════════ */}
-      {/* <section id="stats" className="px-4 py-6 sm:px-8 sm:py-8 lg:px-12 relative">
-        <div className="absolute inset-0 bg-linear-to-b from-transparent via-[var(--pf-accent-soft)] to-transparent opacity-20 pointer-events-none blur-3xl"></div>
-        <div className="mx-auto max-w-6xl rounded-3xl bg-linear-to-r from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)] p-[1px] shadow-[0_0_40px_var(--pf-accent-glow)]">
-          <div className="rounded-[23px] glass-panel px-6 py-8 backdrop-blur-3xl sm:px-10 sm:py-12 relative overflow-hidden">
-            <div className="absolute -top-24 -right-24 w-48 h-48 bg-[var(--pf-accent)] rounded-full mix-blend-screen filter blur-[80px] opacity-40 animate-glow-pulse"></div>
-            <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[var(--pf-gradient-end)] rounded-full mix-blend-screen filter blur-[80px] opacity-40 animate-glow-pulse" style={{ animationDelay: '1s' }}></div>
-            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4 lg:gap-8 stagger-children relative z-10">
-              {stats.map((stat: any, i: number) => (
-                <div key={i} className="text-center">
-                  <div className="mb-1.5 text-3xl font-black bg-linear-to-r from-[var(--pf-gradient-start)] to-[var(--pf-gradient-end)] bg-clip-text text-transparent sm:mb-2 sm:text-4xl lg:text-5xl">
-                    {stat.value}
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-pf-text-secondary sm:text-xs lg:text-sm">
-                    {stat.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section> */}
 
       {/* ══════════════════════════════════════════════════
           TESTIMONIALS

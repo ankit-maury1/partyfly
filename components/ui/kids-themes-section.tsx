@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import SectionHeading from "@/components/ui/section-heading";
@@ -13,11 +13,13 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
     setFilter(newFilter);
   };
 
-  const filteredThemes = (kidsThemes || []).filter((theme) => {
-    const tGender = theme.gender || "both";
-    if (tGender === "both") return true;
-    return tGender === filter;
-  });
+  const filteredThemes = useMemo(() => {
+    return (kidsThemes || []).filter((theme) => {
+      const tGender = theme.gender || "both";
+      if (tGender === "both") return true;
+      return tGender === filter;
+    });
+  }, [kidsThemes, filter]);
 
   return (
     <section id="kids-themes" className="px-2 pt-6 pb-2 sm:px-8 sm:py-10 lg:px-12">

@@ -85,6 +85,10 @@
 
   --pf-star-rating:   #f59e0b;
 
+  --pf-success:       #34d399;
+  --pf-warning:       #fbbf24;
+  --pf-danger:        #f87171;
+
   color-scheme: dark;
 }
 
@@ -114,6 +118,50 @@
   --color-pf-accent-glow: var(--pf-accent-glow);
 
   --font-sans: var(--font-inter);
+}
+
+/* ── Native date/time inputs: color-scheme follows active theme ─────────── */
+/* This ensures the browser's calendar popup matches light or dark mode.      */
+[data-theme="light"] input[type="date"],
+[data-theme="light"] input[type="time"],
+[data-theme="light"] input[type="datetime-local"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="time"],
+[data-theme="dark"] input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
+/* ── .pf-input — reusable themed form field ──────────────────────────────── */
+.pf-input {
+  width: 100%;
+  border-radius: 0.75rem;               /* rounded-xl */
+  border: 1px solid var(--pf-border);
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.pf-input::placeholder {
+  color: var(--pf-text-muted);
+}
+
+.pf-input:focus {
+  border-color: var(--pf-accent);
+  background: var(--pf-surface-hover);
+}
+
+.pf-input.error {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.pf-input.error:focus {
+  border-color: #ef4444;
 }
 
 /* ── Base & Performance Optimization Styles ──────────────── */

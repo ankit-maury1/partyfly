@@ -50,18 +50,16 @@ export default async function BookServicePage({
   };
 
   return (
-    <main className="min-h-screen bg-transparent pb-20 pt-16 sm:pt-24">
-
-      <div className="relative mx-auto max-w-5xl px-5 sm:px-8">
-        <BookingForm
-          service={safeService}
-          whatsappNumber={
-            typeof siteConfig?.contact?.whatsapp === "string"
-              ? siteConfig.contact.whatsapp
-              : (siteConfig?.contact?.whatsapp as any)?.number
-          }
-        />
-      </div>
+    /* Full-bleed — BookingForm owns the hero image + card layout */
+    <main className="min-h-screen bg-transparent">
+      <BookingForm
+        service={safeService}
+        whatsappNumber={
+          typeof siteConfig?.contact?.whatsapp === "string"
+            ? siteConfig.contact.whatsapp
+            : (siteConfig?.contact?.whatsapp as any)?.number
+        }
+      />
     </main>
   );
 }

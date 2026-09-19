@@ -73,7 +73,7 @@ function TimePicker({
     const hStr = String(h24).padStart(2, "0");
     const mStr = String(minute).padStart(2, "0");
     onChange(`${hStr}:${mStr}`);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hour, minute, period]);
 
   return (
@@ -125,7 +125,7 @@ function TimePicker({
             </button>
           ))}
         </div>
-        <div className="ml-auto flex gap-1">
+        {/* <div className="ml-auto flex gap-1">
           {[
             { label: "Morn", h: 9, m: 0, p: "AM" as const },
             { label: "Noon", h: 12, m: 0, p: "PM" as const },
@@ -141,7 +141,7 @@ function TimePicker({
               {preset.label}
             </button>
           ))}
-        </div>
+        </div> */}
       </div>
     </div>
   );

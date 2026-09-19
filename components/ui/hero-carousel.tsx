@@ -162,9 +162,8 @@ export default function HeroCarousel({ hero, heroImages, config }: HeroCarouselP
             aria-label={`Go to slide ${i + 1}`}
             className="group flex h-8 w-6 items-center justify-center transition-transform active:scale-90"
           >
-            <span className={`h-1.5 rounded-full transition-all duration-300 ${
-              i === (currentIndex % heroImages.length) ? "w-6 bg-white" : "w-1.5 bg-white/40 group-hover:bg-white/60"
-            }`} />
+            <span className={`h-1.5 rounded-full transition-all duration-300 ${i === (currentIndex % heroImages.length) ? "w-6 bg-white" : "w-1.5 bg-white/40 group-hover:bg-white/60"
+              }`} />
           </button>
         ))}
       </div>
