@@ -393,28 +393,6 @@ export default async function ServiceDetailPage({
                                 ))}
                             </div>
                         </section>
-
-                        {/* ── Trust Badges ──────────────────── */}
-                        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            {[
-                                { icon: "🎨", label: "Custom Themes" },
-                                { icon: "⏱️", label: "On-Time Setup" },
-                                { icon: "📸", label: "Insta-Worthy" },
-                                { icon: "💯", label: "100% Satisfaction" },
-                            ].map((item: any) => (
-                                <div
-                                    key={item.label}
-                                    className="flex flex-col items-center gap-2 rounded-xl
-                                               border border-[var(--pf-border)] bg-[var(--pf-surface)]
-                                               py-5 px-3 text-center"
-                                >
-                                    <span className="text-2xl">{item.icon}</span>
-                                    <span className="text-xs font-medium text-pf-text-secondary">
-                                        {item.label}
-                                    </span>
-                                </div>
-                            ))}
-                        </section>
                     </div>
 
                     {/* ── Right Column: Sticky Price Card ──── */}

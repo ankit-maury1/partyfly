@@ -134,15 +134,8 @@ export default async function ServicesPage({ searchParams }: Props) {
     return (
         <div className="min-h-screen bg-(--pf-bg)">
             {/* PAGE HEADER */}
-            <section className="px-5 pt-5 pb-4 sm:px-8 sm:pt-10 sm:pb-8 lg:px-12">
+            <section className="px-5 pt-2 pb-2 sm:px-8 sm:pt-2 sm:pb-2 lg:px-12">
                 <div className="mx-auto max-w-7xl text-center">
-                    {/* <p
-                        className="text-[11px] font-semibold uppercase tracking-[0.3em]
-                                   text-fuchsia-400/70 mb-3
-                                   sm:text-xs sm:tracking-[0.25em] sm:mb-4"
-                    >
-                        {isFiltering ? "Tailored For You" : "What We Offer"}
-                    </p> */}
                     <h1
                         className="text-3xl font-extrabold text-(--pf-text) leading-tight
                                    sm:text-4xl md:text-5xl lg:text-6xl"
@@ -180,12 +173,10 @@ export default async function ServicesPage({ searchParams }: Props) {
                         )}
                     </h1>
                     <p
-                        className="mt-3 max-w-xl mx-auto text-sm text-pf-text-secondaryrelaxed
-                                   sm:mt-5 sm:max-w-2xl sm:text-base"
+                        className="mt-2 max-w-xl mx-auto text-sm text-pf-text-secondaryrelaxed
+                                   sm:mt-3 sm:max-w-2xl sm:text-base"
                     >
-                        {themeQuery
-                            ? `Explore our stunning ${themeQuery.replace(/-/g, ' ')} themed decorations to make your celebration unforgettable.`
-                            : "From intimate celebrations to grand events — we craft stunning decor experiences that turn every moment into a memory."}
+                        {themeQuery}
                     </p>
                 </div>
             </section>
