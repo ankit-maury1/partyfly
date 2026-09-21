@@ -14,9 +14,7 @@ export const navLinks = [
 function extractWhatsAppNumber(config: any): string {
   const wa = config?.contact?.whatsapp;
   if (!wa) return '';
-  // Old DB shape: contact.whatsapp = "9580305553" (plain string)
   if (typeof wa === 'string') return wa.replace(/\D/g, '');
-  // New DB shape: contact.whatsapp = { number: "91...", ... }
   if (typeof wa === 'object' && wa.number) return String(wa.number).replace(/\D/g, '');
   return '';
 }
@@ -24,12 +22,7 @@ function extractWhatsAppNumber(config: any): string {
 // ── Helper: Generate WhatsApp URL ──────────────────────
 export function getWhatsAppUrl(config: any, customMessage?: string): string {
   const number = extractWhatsAppNumber(config);
-  if (!number) {
-    if (process.env.NODE_ENV === 'development') {
-      console.warn('[PartyFly] WhatsApp number not found in site config. Check SiteConfig in DB.');
-    }
-    return '#';
-  }
+  if (!number) return '#';
   const wa = config?.contact?.whatsapp;
   const defaultMessage = (typeof wa === 'object' ? wa?.defaultMessage : '') ?? '';
   const message = customMessage ?? defaultMessage;

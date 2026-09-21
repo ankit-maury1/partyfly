@@ -42,7 +42,7 @@ export const getSiteConfig = unstable_cache(
       return plainConfig;
     } catch (error) {
       console.error("Error fetching site config:", error);
-      return null;
+      throw error;
     }
   },
   ['siteConfig'],

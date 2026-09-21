@@ -46,7 +46,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
               className={`relative z-10 w-1/2 h-full flex items-center justify-center text-sm font-bold transition-colors duration-150 cursor-pointer ${filter === "boy" ? "text-white" : "text-(--pf-text-secondary) hover:text-(--pf-text)"
                 }`}
             >
-              👦 Boy
+              Boy
             </button>
             <button
               type="button"
@@ -54,7 +54,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
               className={`relative z-10 w-1/2 h-full flex items-center justify-center text-sm font-bold transition-colors duration-150 cursor-pointer ${filter === "girl" ? "text-white" : "text-(--pf-text-secondary) hover:text-(--pf-text)"
                 }`}
             >
-              👧 Girl
+              Girl
             </button>
           </div>
         </div>
