@@ -147,7 +147,7 @@ export default function BottomNav({ config }: { config: any }) {
           boxShadow: "0 -8px 32px rgba(0,0,0,0.15)",
         }}
       >
-        <div className="flex items-stretch h-[62px]">
+        <div className="flex min-h-[4.5rem] items-stretch">
           {navItems.map((item) => {
             const active = isActive(item);
             const Icon = item.icon;
@@ -179,7 +179,7 @@ export default function BottomNav({ config }: { config: any }) {
               <Link
                 key={item.id}
                 href={item.href}
-                className="flex-1 flex items-center justify-center active:scale-95 transition-transform duration-150"
+                className="flex-1 flex min-h-16 items-center justify-center active:scale-95 transition-transform duration-150"
               >
                 {content}
               </Link>

@@ -59,7 +59,7 @@ export default function Header({ config }: { config?: ISiteConfig | any }) {
             : "bg-transparent"
           }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-[72px] sm:px-8 lg:px-12">
+        <div className="mobile-safe-top mx-auto flex min-h-16 max-w-7xl items-center justify-between px-4 pb-1 sm:min-h-[72px] sm:px-8 lg:px-12">
           {/* ── Logo ────────────────────────────────────────── */}
           <Link
             href="/"
@@ -121,7 +121,7 @@ export default function Header({ config }: { config?: ISiteConfig | any }) {
             {/* Mobile search icon */}
             <button
               onClick={() => setMobileSearchOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pf-border)] bg-[var(--pf-surface)] transition-all duration-300 hover:bg-pf-surface-hover md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--pf-border)] bg-[var(--pf-surface)] transition-all duration-300 hover:bg-pf-surface-hover md:hidden"
               aria-label="Open search"
               id="mobile-search-btn"
               style={{ color: "var(--pf-text-secondary)" }}

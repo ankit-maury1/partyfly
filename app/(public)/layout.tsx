@@ -116,7 +116,7 @@ export default async function RootLayout({
             <Tracker />
           </Suspense>
           <Header config={siteConfig} />
-          <div className="flex-1 pt-16 sm:pt-18 pb-[62px] md:pb-0">
+          <div className="flex-1 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pt-[calc(4.5rem+env(safe-area-inset-top))] md:pb-0">
             {children}
           </div>
           <Footer config={siteConfig} />
@@ -131,4 +131,3 @@ export default async function RootLayout({
     </html>
   );
 }
-

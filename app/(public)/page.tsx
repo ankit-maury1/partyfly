@@ -147,9 +147,7 @@ export default async function Home() {
               target="_blank"
               rel="noopener noreferrer"
               id="cta-banner-whatsapp"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-linear-to-r from-(--pf-gradient-mid) to-(--pf-gradient-end)
-                         px-6 py-3.5 text-sm font-bold text-white shadow-xl transition-all duration-300 hover:scale-105
-                         hover:shadow-[0_8px_24px_rgba(200,62,107,0.35)] active:scale-95 sm:px-8 sm:py-4 sm:text-base"
+              className="pf-btn pf-btn-primary min-h-12 rounded-xl px-6 py-3.5 text-sm sm:px-8 sm:py-4 sm:text-base"
             >
               <WhatsAppIcon />
               {ctaBanner?.ctaLabel || ctaBanner?.buttonLabel || "Contact Us on WhatsApp"}

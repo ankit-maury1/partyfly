@@ -16,6 +16,114 @@ interface ContactFormProps {
   whatsappNumber?: string;
 }
 
+function CelebrationSelector({
+  categories,
+  value,
+  customValue,
+  onSelect,
+  onCustomChange,
+}: {
+  categories: CategoryData[];
+  value: string;
+  customValue: string;
+  onSelect: (name: string) => void;
+  onCustomChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const selectorRef = useRef<HTMLDivElement>(null);
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const selectedLabel = value || customValue;
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!selectorRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, []);
+
+  return (
+    <div ref={selectorRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="flex min-h-14 w-full items-center justify-between rounded-2xl border px-4 text-left text-sm transition-all"
+        style={{
+          background: "var(--pf-bg)",
+          color: selectedLabel ? "var(--pf-text)" : "var(--pf-text-muted)",
+          borderColor: open ? "var(--pf-accent)" : "var(--pf-border)",
+        }}
+      >
+        <span className="truncate">{selectedLabel || "Select a celebration type"}</span>
+        <svg className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border p-2 shadow-2xl backdrop-blur-xl" style={{ background: "var(--pf-surface)", borderColor: "var(--pf-border)" }}>
+          <div className="flex items-center gap-2 rounded-xl border px-3" style={{ background: "var(--pf-bg)", borderColor: "var(--pf-border)" }}>
+            <svg className="h-4 w-4 shrink-0 text-pf-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search celebrations"
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+              style={{ color: "var(--pf-text)" }}
+            />
+          </div>
+          <div role="listbox" className="mt-2 max-h-56 overflow-y-auto">
+            {filteredCategories.map((category) => (
+              <button
+                key={category._id}
+                type="button"
+                role="option"
+                aria-selected={value === category.name}
+                onClick={() => { onSelect(category.name); setQuery(""); setOpen(false); }}
+                className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm transition-colors hover:bg-pf-surface-hover"
+                style={{ color: "var(--pf-text)" }}
+              >
+                {category.name}
+                {value === category.name && <span className="text-pf-accent">Selected</span>}
+              </button>
+            ))}
+            {filteredCategories.length === 0 && (
+              <p className="px-3 py-4 text-sm text-pf-text-secondary">No matching celebration types.</p>
+            )}
+            <div className="my-1 border-t" style={{ borderColor: "var(--pf-border)" }} />
+            <button
+              type="button"
+              onClick={() => { onSelect(""); setOpen(false); }}
+              className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-pf-accent hover:bg-pf-surface-hover"
+            >
+              Enter a custom celebration
+            </button>
+          </div>
+        </div>
+      )}
+      {!value && (
+        <input
+          type="text"
+          value={customValue}
+          onChange={(event) => onCustomChange(event.target.value)}
+          placeholder="Custom celebration (optional)"
+          className="mt-2 min-h-12 w-full rounded-2xl border px-4 text-sm outline-none transition-all"
+          style={{ background: "var(--pf-bg)", color: "var(--pf-text)", borderColor: "var(--pf-border)" }}
+        />
+      )}
+    </div>
+  );
+}
+
 // ── Time Picker (same as BookingForm) ────────────────────
 function TimePicker({
   value,
@@ -166,13 +274,6 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
     setFormData((prev) => ({ ...prev, eventTime: val }));
   };
 
-  const handlePillSelect = (name: string) => {
-    const newCat = formData.category === name ? "" : name;
-    setFormData((prev) => ({ ...prev, category: newCat }));
-    if (newCat) setCustomCelebration(""); // clear custom if pill selected
-    if (errors.category) setErrors((prev) => ({ ...prev, category: "" }));
-  };
-
   const validate = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name.trim()) newErrors.name = "Name is required";
@@ -286,7 +387,7 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
       {/* Header */}
       <div className="mb-8 text-center">
         <h1 className="text-3xl font-black tracking-tight sm:text-4xl" style={{ color: "var(--pf-text)" }}>
@@ -299,7 +400,7 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-6 rounded-2xl border p-6 shadow-xl backdrop-blur-xl sm:p-8"
+        className="flex flex-col gap-5 rounded-[1.5rem] border p-4 shadow-xl backdrop-blur-xl sm:gap-6 sm:p-8"
         style={{
           border: "1px solid var(--pf-border)",
           background: "var(--pf-surface)",
@@ -380,79 +481,24 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
           {errors.email && <span className="text-xs text-red-500 font-medium">{errors.email}</span>}
         </div>
 
-        {/* ── What Are You Celebrating? — Pill Chips ─────────── */}
-        <div className="flex flex-col gap-3">
+        {/* ── What Are You Celebrating? — Searchable selector ── */}
+        <div className="flex flex-col gap-2">
           <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--pf-text-secondary)" }}>
             What Are You Celebrating?
           </label>
-
-          {/* Pill grid */}
-          {categories.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => {
-                const isSelected = formData.category === cat.name;
-                return (
-                  <button
-                    key={cat._id}
-                    type="button"
-                    onClick={() => handlePillSelect(cat.name)}
-                    id={`celebration-${cat.slug}`}
-                    className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 active:scale-95"
-                    style={{
-                      background: isSelected ? "var(--pf-accent)" : "var(--pf-bg)",
-                      color: isSelected ? "#ffffff" : "var(--pf-text-secondary)",
-                      border: isSelected
-                        ? "1.5px solid var(--pf-accent)"
-                        : "1.5px solid var(--pf-border)",
-                      boxShadow: isSelected ? "0 2px 12px var(--pf-accent-glow)" : "none",
-                      transform: isSelected ? "scale(1.04)" : "scale(1)",
-                    }}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                    <span>{cat.name}</span>
-                    {isSelected && (
-                      <span className="ml-0.5 text-white/80">✓</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Divider + custom fallback */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px" style={{ background: "var(--pf-border)" }} />
-            <span className="text-xs font-semibold" style={{ color: "var(--pf-text-muted)" }}>
-              or type your own
-            </span>
-            <div className="flex-1 h-px" style={{ background: "var(--pf-border)" }} />
-          </div>
-
-          <input
-            type="text"
-            value={customCelebration}
-            onChange={(e) => {
-              setCustomCelebration(e.target.value);
-              // If user types custom, deselect any pill
-              if (e.target.value) setFormData((prev) => ({ ...prev, category: "" }));
+          <CelebrationSelector
+            categories={categories}
+            value={formData.category}
+            customValue={customCelebration}
+            onSelect={(name) => {
+              setFormData((previous) => ({ ...previous, category: name }));
+              if (name) setCustomCelebration("");
             }}
-            placeholder="e.g. Retirement party, House warming…"
-            className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
-            style={{
-              background: "var(--pf-bg)",
-              color: "var(--pf-text)",
-              border: "1px solid var(--pf-border)",
+            onCustomChange={(value) => {
+              setCustomCelebration(value);
+              if (value) setFormData((previous) => ({ ...previous, category: "" }));
             }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = "var(--pf-accent)"; }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = "var(--pf-border)"; }}
           />
-
-          {/* Show resolved selection */}
-          {(formData.category || customCelebration) && (
-            <p className="text-xs font-medium" style={{ color: "var(--pf-accent)" }}>
-              ✓ Celebrating: <strong>{formData.category || customCelebration}</strong>
-            </p>
-          )}
         </div>
 
         {/* Event Date — min 2 days from today */}
@@ -537,11 +583,7 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group relative flex w-full items-center justify-center overflow-hidden rounded-xl py-4 text-sm font-bold text-white shadow-xl transition-all hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:opacity-70 mt-2"
-          style={{
-            background: "linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-end))",
-            boxShadow: "0 10px 30px var(--pf-accent-glow)",
-          }}
+          className="pf-btn pf-btn-primary group relative mt-2 w-full overflow-hidden rounded-xl py-4 text-sm disabled:pointer-events-none disabled:opacity-70"
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">

@@ -49,16 +49,20 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
   };
 
   return (
-    <section id="kids-themes" className="px-2 pt-6 pb-2 sm:px-8 sm:py-10 lg:px-12">
+    <section id="kids-themes" className="relative px-4 py-12 sm:px-8 sm:py-16 lg:px-12">
       <div className="mx-auto max-w-7xl">
-        <SectionHeading heading="Kid's Theme Decoration" />
+        <SectionHeading
+          label="Designed for little legends"
+          heading="Kid's Theme Decoration"
+          subtitle="Thoughtful, picture-ready setups built around the stories they love."
+        />
 
         {/* High-Visibility Gender Toggle */}
         <div className="flex justify-center mb-6">
-          <div className="relative flex items-center p-1 rounded-full bg-(--pf-surface) border border-(--pf-border) shadow-md w-64 h-12">
+          <div className="relative flex h-12 w-64 items-center rounded-full border border-pf-border bg-pf-surface p-1 shadow-[var(--pf-card-shadow)]">
             {/* Sliding Active Pill */}
             <div
-              className="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-all duration-200 ease-out shadow-md pointer-events-none"
+              className="pointer-events-none absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full shadow-md transition-all duration-300 ease-out"
               style={{
                 left: filter === "boy" ? "4px" : "calc(50% + 2px)",
                 background: filter === "boy"
@@ -88,7 +92,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
 
         <div
           key={filter}
-          className="grid grid-cols-3 gap-2.5 sm:gap-4 sm:grid-cols-4 lg:grid-cols-6 min-h-[150px]"
+          className="grid min-h-[150px] grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6"
         >
           {filteredThemes.length > 0 ? (
             filteredThemes.map((theme: any) => (
@@ -97,10 +101,10 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
                   href={`/services?theme=${theme.shortId ? `${theme.slug}-${theme.shortId}` : theme.slug}`}
                   prefetch={false}
                   className="glass-card group flex flex-col items-center justify-start gap-1.5 rounded-2xl p-2.5 text-center transition-all duration-200
-                             active:scale-95 sm:rounded-3xl sm:gap-3 sm:p-4 h-full border border-(--pf-border) bg-(--pf-surface) hover:border-pf-accent"
+                             active:scale-95 sm:rounded-[1.5rem] sm:gap-3 sm:p-4 h-full border border-pf-border bg-pf-surface shadow-[var(--pf-card-shadow)] hover:-translate-y-1 hover:border-pf-border-hover hover:bg-pf-surface-hover hover:shadow-[var(--pf-card-shadow-hover)]"
                 >
                   {/* Larger image area: h-24 w-full on mobile, h-28 w-28 on sm */}
-                  <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl shadow-md sm:h-28 sm:w-28 sm:rounded-full transition-transform duration-200 group-hover:scale-105">
+                  <div className="relative aspect-[1.15] w-full shrink-0 overflow-hidden rounded-[1rem] shadow-md transition-transform duration-500 group-hover:scale-[1.03] sm:aspect-square sm:h-28 sm:w-28 sm:rounded-full">
                     {theme.imageUrl ? (
                       <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 112px, 128px" className="object-cover" loading="lazy" />
                     ) : (
@@ -109,8 +113,11 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center w-full grow mt-0.5">
-                    <h3 className="text-xs font-bold text-(--pf-text) leading-tight sm:text-sm line-clamp-2">{theme.name}</h3>
+                  <div className="mt-1 flex w-full grow items-center justify-between gap-2 text-left sm:mt-2">
+                    <h3 className="text-xs font-bold leading-tight text-(--pf-text) sm:text-sm line-clamp-2">{theme.name}</h3>
+                    <svg className="h-4 w-4 shrink-0 text-pf-accent transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                     {/* <p className="mt-0.5 text-[10px] text-(--pf-text-muted) sm:mt-1 sm:text-xs hidden sm:block">
                       {theme.count} {theme.count === 1 ? 'Theme' : 'Themes'}
                     </p> */}

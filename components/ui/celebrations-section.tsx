@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CELEBRATION_CATEGORIES, CelebrationCategory } from "@/config/celebration-categories";
-import SectionHeading from "@/components/ui/section-heading";
 
 // Reusable SVG fallback icon (clean professional party icon, no emojis)
 function CelebrationIcon({ className = "h-8 w-8" }: { className?: string }) {
@@ -75,7 +74,7 @@ export default function CelebrationsSection({
   return (
     <section
       id="celebrations"
-      className="px-3 pt-6 pb-4 sm:px-8 sm:py-10 lg:px-12"
+      className="relative px-4 py-12 sm:px-8 sm:py-16 lg:px-12"
       aria-labelledby="celebrations-heading"
     >
       {/* Inject JSON-LD Schema for SEO */}
@@ -86,18 +85,26 @@ export default function CelebrationsSection({
 
       <div className="mx-auto max-w-7xl">
         {/* Section Header */}
-        <div className="mb-6 text-center sm:text-left">
+        <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.3em] text-pf-accent">
+              Curated for your moment
+            </p>
           <h2
             id="celebrations-heading"
-            className="text-2xl font-extrabold text-(--pf-text) sm:text-3xl lg:text-4xl"
+            className="text-3xl font-black tracking-tight text-(--pf-text) sm:text-4xl lg:text-5xl"
           >
             {heading}
           </h2>
           {subtitle && (
-            <p className="mt-1 text-xs text-(--pf-text-secondary) sm:text-sm">
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-(--pf-text-secondary) sm:text-base">
               {subtitle}
             </p>
           )}
+          </div>
+          <span className="hidden rounded-full border border-pf-border bg-pf-surface px-4 py-2 text-xs font-semibold text-pf-text-secondary sm:inline-flex">
+            Explore the collection
+          </span>
         </div>
 
         {/* 
@@ -119,10 +126,10 @@ export default function CelebrationsSection({
               <article key={cat.id} className="h-full">
                 <Link
                   href={cat.href}
-                  className="glass-card group flex flex-col items-center justify-start rounded-2xl border border-(--pf-border) bg-(--pf-surface) p-2.5 text-center transition-all duration-300 hover:border-pf-accent hover:bg-(--pf-surface-hover) active:scale-95 h-full"
+                  className="glass-card group flex h-full flex-col items-center justify-start rounded-[1.25rem] border border-(--pf-border) bg-(--pf-surface) p-2.5 text-center shadow-[var(--pf-card-shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-pf-border-hover hover:bg-(--pf-surface-hover) hover:shadow-[var(--pf-card-shadow-hover)] active:scale-95"
                 >
                   {/* Maximized Image Area */}
-                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-(--pf-bg-alt) shadow-xs transition-transform duration-300 group-hover:scale-105">
+                  <div                   className="relative h-28 w-full shrink-0 overflow-hidden rounded-[1rem] bg-(--pf-bg-alt) shadow-sm transition-transform duration-500 group-hover:scale-[1.03]">
                     {cat.imageUrl ? (
                       <Image
                         src={cat.imageUrl}
@@ -140,10 +147,13 @@ export default function CelebrationsSection({
                   </div>
 
                   {/* Clean Title with Tight Whitespace */}
-                  <div className="mt-2 flex w-full grow items-center justify-center px-0.5">
+                  <div className="mt-3 flex w-full grow items-center justify-between gap-2 px-0.5 text-left">
                     <h3 className="text-xs font-bold leading-snug text-(--pf-text) line-clamp-2">
                       {cat.title}
                     </h3>
+                    <svg className="h-3.5 w-3.5 shrink-0 text-pf-accent" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </div>
                 </Link>
               </article>
@@ -160,10 +170,10 @@ export default function CelebrationsSection({
             <article key={cat.id}>
               <Link
                 href={cat.href}
-                className="glass-card group flex flex-col items-center justify-start rounded-2xl border border-(--pf-border) bg-(--pf-surface) p-3 text-center transition-all duration-300 hover:-translate-y-1 hover:border-pf-accent hover:bg-(--pf-surface-hover) hover:shadow-lg active:scale-95 h-full"
+                className="glass-card group flex h-full flex-col items-center justify-start rounded-[1.5rem] border border-(--pf-border) bg-(--pf-surface) p-3.5 text-center shadow-[var(--pf-card-shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-pf-border-hover hover:bg-(--pf-surface-hover) hover:shadow-[var(--pf-card-shadow-hover)] active:scale-95"
               >
                 {/* Maximized Image Area covering the card width */}
-                <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-(--pf-bg-alt) shadow-sm transition-transform duration-300 group-hover:scale-105 md:h-32 md:w-32">
+                <div                 className="relative aspect-[1.12] w-full shrink-0 overflow-hidden rounded-[1.15rem] bg-(--pf-bg-alt) shadow-sm transition-transform duration-500 group-hover:scale-[1.03] md:aspect-[1.15]">
                   {cat.imageUrl ? (
                     <Image
                       src={cat.imageUrl}
@@ -181,10 +191,13 @@ export default function CelebrationsSection({
                 </div>
 
                 {/* Clean Professional Title */}
-                <div className="mt-2.5 flex w-full grow items-center justify-center px-1">
-                  <h3 className="text-sm font-bold text-(--pf-text) leading-snug transition-colors group-hover:text-pf-accent line-clamp-2">
+                <div className="mt-3 flex w-full grow items-center justify-between gap-2 px-1 text-left">
+                  <h3 className="text-sm font-bold leading-snug text-(--pf-text) transition-colors group-hover:text-pf-accent line-clamp-2">
                     {cat.title}
                   </h3>
+                  <svg className="h-4 w-4 shrink-0 text-pf-accent transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
               </Link>
             </article>

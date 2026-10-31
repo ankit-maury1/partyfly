@@ -88,12 +88,12 @@ export const sendCustomerBookingReceivedEmail = async (
   const mailOptions = {
     from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
     to: email,
-    subject: `Booking Request Received ✨ – ${serviceName} | PartyFly`,
+    subject: `Booking request received - ${serviceName} | PartyFly`,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fafafa; color: #1a1a2e;">
         <!-- Header -->
         <div style="background: linear-gradient(135deg, #d946ef, #ec4899, #f97316); padding: 32px 24px; text-align: center; border-radius: 0 0 24px 24px;">
-          <h1 style="color: #fff; font-size: 26px; margin: 0 0 4px 0; font-weight: 900;">PartyFly 🎉</h1>
+          <h1 style="color: #fff; font-size: 26px; margin: 0 0 4px 0; font-weight: 900;">PartyFly</h1>
           <p style="color: rgba(255,255,255,0.9); font-size: 13px; margin: 0; font-weight: 500;">Making Every Celebration Magical</p>
         </div>
 
@@ -101,11 +101,11 @@ export const sendCustomerBookingReceivedEmail = async (
         <div style="padding: 32px 24px;">
           <div style="background: #e0f2fe; border-left: 4px solid #0284c7; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px;">
             <p style="margin: 0; font-size: 13px; color: #0369a1; font-weight: 600;">
-              ⏳ Request Status: <strong>Received & Under Review</strong>
+              Request status: <strong>Received and under review</strong>
             </p>
           </div>
 
-          <h2 style="color: #1a1a2e; font-size: 20px; margin: 0 0 12px 0;">Hi ${customerName}! 👋</h2>
+          <h2 style="color: #1a1a2e; font-size: 20px; margin: 0 0 12px 0;">Hi ${customerName},</h2>
           <p style="color: #444; font-size: 14px; line-height: 1.7; margin: 0 0 20px 0;">
             Thank you for choosing PartyFly! We have successfully received your booking request for 
             <a href="${serviceUrl}" target="_blank" style="color: #d946ef; text-decoration: none; font-weight: 700;">${serviceName}</a>.
@@ -115,7 +115,7 @@ export const sendCustomerBookingReceivedEmail = async (
           <!-- Booking Summary Card -->
           <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 22px; margin: 0 0 24px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <h3 style="color: #d946ef; font-size: 13px; font-weight: 800; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.8px;">
-              📋 Booking Request Summary
+              Booking request summary
             </h3>
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
@@ -327,12 +327,12 @@ export const sendAdminNotificationEmail = async (
   const mailOptions = {
     from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
     to: recipients,
-    subject: `🔔 New Booking Request: ${serviceName} — ${customerName}`,
+    subject: `New booking request: ${serviceName} - ${customerName}`,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0c0d12; color: #e8e9ed;">
         <!-- Header -->
         <div style="background: linear-gradient(135deg, #d946ef, #ec4899); padding: 24px; text-align: center;">
-          <h1 style="color: #fff; font-size: 20px; margin: 0 0 4px 0; font-weight: 900;">🔔 New Booking Request</h1>
+          <h1 style="color: #fff; font-size: 20px; margin: 0 0 4px 0; font-weight: 900;">New booking request</h1>
         </div>
 
         <!-- Body -->
@@ -340,7 +340,7 @@ export const sendAdminNotificationEmail = async (
           <!-- Customer Details Card -->
           <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 18px; margin: 0 0 18px 0;">
             <h3 style="color: #d946ef; font-size: 12px; font-weight: 800; margin: 0 0 14px 0; text-transform: uppercase; letter-spacing: 1px;">
-              👤 Customer Details
+              Customer details
             </h3>
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
@@ -352,7 +352,7 @@ export const sendAdminNotificationEmail = async (
                 <td style="padding: 6px 0; color: #e8e9ed; font-size: 14px;">
                   <a href="tel:${customerPhone}" style="color: #38bdf8; text-decoration: none; font-weight: 600;">${customerPhone}</a>
                   <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hi ${customerName}, regarding your PartyFly booking for ${serviceName}...`)}" target="_blank" style="margin-left: 10px; color: #4ade80; text-decoration: none; font-size: 12px; font-weight: 600;">
-                    💬 WhatsApp
+                    WhatsApp
                   </a>
                 </td>
               </tr>
@@ -375,7 +375,7 @@ export const sendAdminNotificationEmail = async (
           <!-- Service & Pricing Card -->
           <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 18px; margin: 0 0 18px 0;">
             <h3 style="color: #d946ef; font-size: 12px; font-weight: 800; margin: 0 0 14px 0; text-transform: uppercase; letter-spacing: 1px;">
-              🎂 Service & Pricing Details
+              Service and pricing
             </h3>
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
@@ -421,7 +421,7 @@ export const sendAdminNotificationEmail = async (
         ? `
           <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 18px; margin: 0 0 18px 0;">
             <h3 style="color: #d946ef; font-size: 12px; font-weight: 800; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">
-              💬 Customer Message / Instructions
+              Customer message and instructions
             </h3>
             <p style="color: #e8e9ed; font-size: 13px; line-height: 1.6; margin: 0; white-space: pre-wrap;">${message}</p>
           </div>
@@ -992,5 +992,3 @@ export const sendContactAdminNotification = async (params: {
     console.error("Error sending contact admin notification:", error);
   }
 };
-
-

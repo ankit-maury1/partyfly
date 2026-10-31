@@ -21,6 +21,7 @@ import {
   MdDeleteForever,
   MdAutoDelete,
   MdWarning,
+  MdChatBubbleOutline,
 } from "react-icons/md";
 import { IoLogoWhatsapp } from "react-icons/io5";
 
@@ -513,6 +514,24 @@ export default function BookingsPage() {
                           >
                             <MdPhone size={12} /> {booking.customerPhone}
                           </span>
+                          {booking.message && (
+                            <span
+                              title={booking.message}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 3,
+                                maxWidth: 180,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                fontSize: 12,
+                                color: "var(--admin-accent)",
+                              }}
+                            >
+                              <MdChatBubbleOutline size={12} /> {booking.message}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td>

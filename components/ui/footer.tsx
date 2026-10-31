@@ -35,17 +35,22 @@ export default function Footer({ config }: { config: any }) {
         }}
       />
 
-      <div className="mx-auto max-w-7xl px-5 pt-12 pb-6 sm:px-8 sm:pt-14 lg:px-12">
-        <div className="mb-12 flex flex-col gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto max-w-7xl px-5 pb-6 pt-10 sm:px-8 sm:pt-14 lg:px-12">
+        <div className="relative mb-12 flex flex-col gap-6 overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.045] px-6 py-7 shadow-2xl shadow-black/20 sm:flex-row sm:items-end sm:justify-between sm:px-8">
+          <div className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-[var(--pf-gradient-end)]/20 blur-3xl" />
           <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-[var(--pf-gradient-end)]">PartyFly Kolkata</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">Make your next celebration memorable.</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--pf-gradient-end)]">PartyFly Kolkata</p>
+            <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">Make your next celebration memorable.</h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/55">A thoughtful event experience, designed around your people and your moment.</p>
           </div>
           <Link
-            href="/book"
-            className="inline-flex w-fit items-center justify-center rounded-lg border border-white/20 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:border-white/50 hover:bg-white/10"
+            href="/contact"
+            className="relative inline-flex w-fit items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-bold text-[#130B18] shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-white/90"
           >
             Plan your event
+            <svg className="ml-2 h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </Link>
         </div>
         {/* ── Grid ──────────────────────────────────────────── */}
@@ -162,7 +167,7 @@ export default function Footer({ config }: { config: any }) {
                 <li key={`quick-${link.label}-${link.href}`}>
                   <Link
                     href={link.href}
-                    className="text-sm transition-colors duration-300 hover:text-white"
+                    className="text-sm transition-colors duration-300 hover:translate-x-1 hover:text-white"
                     style={{ color: "var(--pf-footer-text)" }}
                   >
                     {link.label}
@@ -182,7 +187,7 @@ export default function Footer({ config }: { config: any }) {
                 <li key={`service-${link.label}`}>
                   <Link
                     href={link.href}
-                    className="text-sm transition-colors duration-300 hover:text-white"
+                    className="text-sm transition-colors duration-300 hover:translate-x-1 hover:text-white"
                     style={{ color: "var(--pf-footer-text)" }}
                   >
                     {link.label}

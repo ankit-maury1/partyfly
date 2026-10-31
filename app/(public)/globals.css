@@ -261,6 +261,7 @@ a, button, input, select, textarea {
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -270,6 +271,25 @@ body {
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+.mobile-safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.mobile-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ── Skeleton Shimmer Animation ────────────────────────── */
@@ -721,4 +741,3 @@ html.theme-transitioning [class*="text-pf-"] {
   animation: sparkle-twinkle 2.8s ease-in-out infinite 0.7s;
   transform-origin: center;
 }
-

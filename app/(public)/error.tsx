@@ -17,13 +17,13 @@ export default function Error({
         <div className="flex gap-4 justify-center">
           <button
             onClick={() => reset()}
-            className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all duration-300"
+            className="pf-btn pf-btn-primary rounded-lg px-6 py-3"
           >
             Try Again
           </button>
           <a
             href="/"
-            className="px-6 py-3 bg-gray-800 text-white rounded-lg font-semibold hover:bg-gray-700 transition-all duration-300"
+            className="pf-btn pf-btn-secondary rounded-lg px-6 py-3"
           >
             Go Home
           </a>

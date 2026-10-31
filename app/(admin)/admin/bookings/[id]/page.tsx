@@ -24,6 +24,7 @@ import {
   MdLock,
   MdRestore,
   MdDeleteForever,
+  MdChatBubbleOutline,
 } from "react-icons/md";
 import { IoLogoWhatsapp } from "react-icons/io5";
 
@@ -479,6 +480,27 @@ export default function BookingDetailsPage() {
           </div>
         </div>
 
+        {/* Customer Message */}
+        <div className="admin-card pf-card pf-card-full">
+          <div className="pf-card-header" style={{ justifyContent: "space-between", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <MdChatBubbleOutline size={20} color="var(--admin-accent)" />
+              <h3 className="pf-card-title">Customer Message</h3>
+            </div>
+            {booking.message && (
+              <button
+                onClick={() => copyToClipboard(booking.message)}
+                className="admin-btn admin-btn-ghost admin-btn-sm"
+              >
+                <MdContentCopy size={14} /> Copy message
+              </button>
+            )}
+          </div>
+          <div className={booking.message ? "pf-message-content" : "pf-message-empty"}>
+            {booking.message || "No additional message or special instructions were provided."}
+          </div>
+        </div>
+
         {/* Service Details Snapshot Card */}
         {booking.serviceSnapshot && (
           <div className="admin-card pf-card pf-card-full">
@@ -543,10 +565,10 @@ export default function BookingDetailsPage() {
                 {/* Meta location/duration */}
                 <div className="pf-meta-row">
                   {booking.serviceSnapshot.location && (
-                    <span>📍 {booking.serviceSnapshot.location}</span>
+                    <span>Location: {booking.serviceSnapshot.location}</span>
                   )}
                   {booking.serviceSnapshot.duration && (
-                    <span>⏱️ {booking.serviceSnapshot.duration}</span>
+                    <span>Duration: {booking.serviceSnapshot.duration}</span>
                   )}
                 </div>
 
@@ -568,21 +590,6 @@ export default function BookingDetailsPage() {
           </div>
         )}
 
-        {/* Customer Message Card */}
-        <div className="admin-card pf-card pf-card-full">
-          <div className="pf-card-header">
-            <h3 className="pf-card-title">💬 Customer Message / Instructions</h3>
-          </div>
-          {booking.message ? (
-            <div className="pf-message-content">
-              {booking.message}
-            </div>
-          ) : (
-            <p className="pf-message-empty">
-              No additional message or notes provided by the customer.
-            </p>
-          )}
-        </div>
       </div>
 
       {/* ── Responsive CSS Styles ────────────────────────── */}

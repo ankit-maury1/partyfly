@@ -165,8 +165,12 @@ export default async function ServicesPage({ searchParams }: Props) {
     return (
         <div className="min-h-screen bg-(--pf-bg)">
             {/* PAGE HEADER */}
-            <section className="px-5 pt-2 pb-2 sm:px-8 sm:pt-2 sm:pb-2 lg:px-12">
-                <div className="mx-auto max-w-7xl text-center">
+            <section className="relative overflow-hidden px-5 pb-8 pt-10 sm:px-8 sm:pb-12 sm:pt-14 lg:px-12">
+                <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: "radial-gradient(ellipse at 50% 0%, var(--pf-accent-soft), transparent 62%)" }} />
+                <div className="relative mx-auto max-w-7xl text-center">
+                    <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-pf-accent">
+                        The PartyFly collection
+                    </p>
                     <h1
                         className="text-3xl font-extrabold text-(--pf-text) leading-tight
                                    sm:text-4xl md:text-5xl lg:text-6xl"
@@ -204,7 +208,7 @@ export default async function ServicesPage({ searchParams }: Props) {
                         )}
                     </h1>
                     <p
-                        className="mt-2 max-w-xl mx-auto text-sm text-pf-text-secondaryrelaxed
+                        className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-pf-text-secondary
                                    sm:mt-3 sm:max-w-2xl sm:text-base"
                     >
                         {themeQuery
@@ -236,7 +240,7 @@ export default async function ServicesPage({ searchParams }: Props) {
                                     We don&apos;t have a ready-made package for this selection yet, but our decorators can build a custom setup around your idea.
                                 </p>
                                 <div className="mt-7 flex flex-wrap justify-center gap-3">
-                                    <Link href="/services" className="inline-flex items-center rounded-full bg-linear-to-r from-fuchsia-500 to-pink-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-105">
+                                    <Link href="/services" className="pf-btn pf-btn-primary rounded-full px-6 py-3 text-sm">
                                         Explore all services
                                     </Link>
                                     <Link href="/contact" className="inline-flex items-center rounded-full border border-(--pf-border) bg-(--pf-bg) px-6 py-3 text-sm font-bold text-(--pf-text) transition-colors hover:border-pf-accent">

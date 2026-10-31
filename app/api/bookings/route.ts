@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
     if (!customerPhone?.trim()) errors.push("Phone number is required");
     if (!customerEmail?.trim()) errors.push("Email is required");
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) errors.push("Invalid email format");
+    if (!customerAddress?.trim()) errors.push("Event address is required");
     if (!bookingDate) errors.push("Booking date is required");
     if (!bookingTime) errors.push("Booking time is required");
     if (!serviceId) errors.push("Service ID is required");
@@ -212,7 +213,7 @@ export async function POST(req: NextRequest) {
 
     // ── Send emails reliably before responding ───────────
     try {
-      await Promise.allSettled([
+      const emailResults = await Promise.allSettled([
         sendCustomerBookingReceivedEmail({
           email: customerEmail.trim().toLowerCase(),
           customerName: customerName.trim(),
@@ -247,6 +248,11 @@ export async function POST(req: NextRequest) {
           adminUrl,
         }),
       ]);
+      emailResults.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.error(`[booking] ${index === 0 ? "Customer" : "Admin"} email failed:`, result.reason);
+        }
+      });
     } catch (emailErr) {
       console.error("[booking] Background email send error:", emailErr);
     }

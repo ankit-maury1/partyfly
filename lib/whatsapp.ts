@@ -53,7 +53,7 @@ export function buildBookingWhatsAppUrl(params: {
   }
 
   const lines = [
-    `Hi! 👋 I just placed a booking request on *PartyFly* and wanted to confirm it here on WhatsApp.`,
+    `Hi PartyFly, I just placed a booking request and wanted to share the details here on WhatsApp.`,
     ``,
     `Here are my details:`,
     ``,
@@ -70,7 +70,7 @@ export function buildBookingWhatsAppUrl(params: {
     ``,
     `*Service Page:* ${serviceUrl}`,
     ``,
-    `Please let me know once my booking is confirmed. Thank you! 🙏`,
+    `Please let me know once my booking is confirmed. Thank you.`,
   ].filter((l) => l !== null).join("\n");
 
   const phone = waNumber(config);
@@ -99,19 +99,21 @@ export function buildContactWhatsAppUrl(params: {
     : null;
 
   const lines = [
-    `📬 *New Contact — PartyFly*`,
+    `Hi PartyFly, I would like to book a celebration with you.`,
     ``,
-    `👤 *Name:* ${customerName}`,
-    `📞 *Phone:* ${customerPhone}`,
-    `📧 *Email:* ${customerEmail}`,
-    customerAddress ? `📍 *Address:* ${customerAddress}` : null,
+    `Here are my details:`,
     ``,
-    category ? `🎊 *Occasion:* ${category}` : null,
-    formattedDate ? `📅 *Event Date:* ${formattedDate}` : null,
+    `Name: ${customerName}`,
+    `Phone: ${customerPhone}`,
+    `Email: ${customerEmail}`,
+    customerAddress ? `Address: ${customerAddress}` : null,
+    category ? `Celebration type: ${category}` : null,
+    formattedDate ? `Preferred event date: ${formattedDate}` : null,
     ``,
-    `💬 *Message:* ${message}`,
+    `My requirements: ${message}`,
     ``,
-    `_Sent via PartyFly Contact Form_`,
+    `Please share the available options, pricing, and next steps for booking.`,
+    `Thank you.`,
   ].filter((l) => l !== null).join("\n");
 
   const phone = waNumber(config);

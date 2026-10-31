@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect, RedirectType } from "next/navigation";
 import { getPhoneUrl } from "@/config/site-config";
@@ -256,7 +255,44 @@ export default async function ServiceDetailPage({
             {/* ══════════════════════════════════════════════════
                 HERO SECTION
                ══════════════════════════════════════════════════ */}
-            <section className="relative">
+            <section className="px-5 pb-10 pt-6 sm:px-8 sm:pb-14 sm:pt-8 lg:px-12">
+                <div className="mx-auto max-w-6xl">
+                    <Link href="/services" id="back-to-services" className="mb-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-pf-text-muted hover:text-pf-accent">
+                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                        All services
+                    </Link>
+                    <div className="grid items-end gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+                        <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-pf-border bg-pf-surface shadow-[var(--pf-card-shadow)] sm:aspect-[16/10]">
+                            {allImages.length > 0 ? <ImageCarousel images={allImages} altPrefix={service.title} /> : <div className="h-full w-full bg-pf-bg-alt" />}
+                            <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent" />
+                            <span className="absolute bottom-5 left-5 rounded-full border border-white/20 bg-black/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white backdrop-blur-md">
+                                {allImages.length > 1 ? `${allImages.length} views` : "PartyFly collection"}
+                            </span>
+                        </div>
+                        <div className="pb-1">
+                            <div className="mb-5 flex flex-wrap items-center gap-2">
+                                <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${accent.badge}`}>{formattedCategory}</span>
+                                {service.isFeatured && <span className="rounded-full bg-pf-gold-soft px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-pf-gold">Curated pick</span>}
+                            </div>
+                            <h1 className="max-w-xl text-4xl font-black leading-[1.05] tracking-[-0.04em] text-pf-text sm:text-5xl lg:text-6xl">{service.title}</h1>
+                            <div className="mt-6 flex items-center gap-3 text-sm text-pf-text-secondary">
+                                <span className="flex items-center gap-2">
+                                    <svg className="h-4 w-4 text-pf-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    {service.location}
+                                </span>
+                                <span className="h-1 w-1 rounded-full bg-pf-gold" />
+                                <span>Designed for your moment</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section className="hidden" aria-hidden="true">
                 {/* Hero image — full width, controlled height */}
                 <div className="relative h-[60vh] min-h-[320px] max-h-[560px] w-full overflow-hidden sm:h-[55vh] lg:h-[50vh]">
                     {allImages.length > 0 ? (
@@ -345,32 +381,37 @@ export default async function ServiceDetailPage({
             {/* ══════════════════════════════════════════════════
                 MAIN CONTENT
                ══════════════════════════════════════════════════ */}
-            <main className="px-5 pt-8 pb-20 sm:px-8 lg:px-12">
-                <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_380px] lg:gap-12">
+            <main className="border-t border-pf-border bg-pf-bg-alt/35 px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
+                <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_380px] lg:gap-14">
                     {/* ── Left Column: Details ───────────────── */}
                     <div className="space-y-10">
 
                         {/* Description */}
-                        <section id="service-description">
-                            <h2 className="mb-4 text-lg font-bold text-(--pf-text) sm:text-xl">
-                                About This Service
+                        <section id="service-description" className="max-w-2xl">
+                            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-pf-accent">The experience</p>
+                            <h2 className="mb-4 text-2xl font-black tracking-[-0.03em] text-pf-text sm:text-3xl">
+                                Made to feel effortless.
                             </h2>
-                            <p className="text-base leading-relaxed text-pf-text-secondary sm:text-lg sm:leading-8">
+                            <p className="text-base leading-8 text-pf-text-secondary sm:text-lg">
                                 {service.description}
                             </p>
                         </section>
 
                         {/* ── Features Grid ─────────────────── */}
                         <section id="service-features">
-                            <h2 className="mb-5 text-lg font-bold text-(--pf-text) sm:text-xl">
-                                What&apos;s Included
-                            </h2>
+                            <div className="mb-5 flex items-end justify-between gap-4">
+                                <div>
+                                    <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-pf-accent">Details</p>
+                                    <h2 className="text-2xl font-black tracking-[-0.03em] text-pf-text sm:text-3xl">What&apos;s included</h2>
+                                </div>
+                                <span className="hidden text-xs text-pf-text-muted sm:block">{service.features.length} thoughtful details</span>
+                            </div>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {service.features.map((feature: any, i: number) => (
                                     <div
                                         key={feature}
                                         className="group/feat flex items-start gap-3.5
-                                                   rounded-xl border border-[var(--pf-border)]
+                                                   rounded-2xl border border-[var(--pf-border)]
                                                    bg-[var(--pf-surface)] p-4
                                                    transition-all duration-300
                                                    hover:border-[var(--pf-border-hover)] hover:bg-[var(--pf-surface-hover)]"
@@ -395,9 +436,9 @@ export default async function ServiceDetailPage({
                     {/* ── Right Column: Sticky Price Card ──── */}
                     <aside className="lg:sticky lg:top-8 lg:self-start">
                         <div
-                            className={`overflow-hidden rounded-2xl border border-[var(--pf-border)]
+                            className={`overflow-hidden rounded-[1.75rem] border border-[var(--pf-border)]
                                         bg-[var(--pf-surface)] backdrop-blur-2xl
-                                        shadow-2xl shadow-black/10
+                                        shadow-[var(--pf-card-shadow)]
                                         ring-1 ${accent.ring}`}
                         >
                             {/* Price header */}
@@ -408,7 +449,7 @@ export default async function ServiceDetailPage({
                                                 bg-linear-to-br ${accent.gradient} opacity-20 blur-3xl`}
                                 />
                                 <div className="relative">
-                                    <p className="mb-1 text-xs font-medium uppercase tracking-widest text-pf-text-secondary">
+                                    <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-pf-accent">
                                         Starting at
                                     </p>
                                     <div className="flex items-baseline gap-3">
@@ -458,7 +499,6 @@ export default async function ServiceDetailPage({
                                 {/* Primary: Book Now */}
                                 <BookingCTA
                                     slug={expectedSlug}
-                                    accentGradient={accent.gradient}
                                 />
 
                                 {/* Secondary: Call */}

@@ -128,8 +128,7 @@ export default function ServicesClient({
               </p>
               <button
                 onClick={() => setQuery("")}
-                className="mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white transition-all hover:brightness-110 active:scale-95"
-                style={{ background: "linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-end))" }}
+                className="pf-btn pf-btn-primary mt-5 rounded-full px-5 py-2 text-sm"
               >
                 Clear Search
               </button>
