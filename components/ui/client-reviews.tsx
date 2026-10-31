@@ -62,20 +62,6 @@ function writeCache(data: PlaceData): void {
   }
 }
 
-function clearCache(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(CACHE_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-/** Returns how many minutes are left before the cache expires, or 0 if expired. */
-function minutesUntilExpiry(entry: CacheEntry): number {
-  return Math.max(0, Math.round((entry.expiresAt - Date.now()) / 60_000));
-}
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function StarRating({ rating, size = 16 }: { rating: number; size?: number }) {
@@ -218,7 +204,7 @@ function OverallRating({
       <div className="pf-reviews-overall-right">
         <StarRating rating={rating} size={20} />
         <p className="pf-reviews-overall-count">
-          {total.toLocaleString("en-IN")} customers ratings 
+          {total.toLocaleString("en-IN")} customer ratings
         </p>
         <div className="pf-reviews-google-link">
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
@@ -270,10 +256,6 @@ export default function ClientReviews() {
   const [placeData, setPlaceData] = useState<PlaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [fromCache, setFromCache] = useState(false);
-  const [minutesLeft, setMinutesLeft] = useState(0);
-  const [visible, setVisible] = useState(false);
-
   const fetchReviews = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
@@ -283,8 +265,6 @@ export default function ClientReviews() {
       const cached = readCache();
       if (cached) {
         setPlaceData(cached.data);
-        setFromCache(true);
-        setMinutesLeft(minutesUntilExpiry(cached));
         setLoading(false);
         return;
       }
@@ -304,8 +284,6 @@ export default function ClientReviews() {
       const data: PlaceData = await res.json();
       writeCache(data);
       setPlaceData(data);
-      setFromCache(false);
-      setMinutesLeft(60);
     } catch (err) {
       console.error("[ClientReviews] fetch failed:", err);
       // If fetch fails but we have an expired cache, show stale data with warning
@@ -322,8 +300,6 @@ export default function ClientReviews() {
 
       if (stale) {
         setPlaceData(stale);
-        setFromCache(true);
-        setMinutesLeft(0);
       } else {
         setError("Unable to load reviews right now. Please try again later.");
       }
@@ -336,13 +312,13 @@ export default function ClientReviews() {
   useEffect(() => {
     const el = document.getElementById("pf-client-reviews-section");
     if (!el) {
-      setVisible(true);
+      queueMicrotask(() => { void fetchReviews(); });
       return;
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setVisible(true);
+          void fetchReviews();
           observer.disconnect();
         }
       },
@@ -350,25 +326,10 @@ export default function ClientReviews() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-
-  // Fetch when visible
-  useEffect(() => {
-    if (visible) fetchReviews();
-  }, [visible, fetchReviews]);
-
-  // Countdown timer updates every minute
-  useEffect(() => {
-    if (!fromCache) return;
-    const interval = setInterval(() => {
-      const cached = readCache();
-      if (cached) setMinutesLeft(minutesUntilExpiry(cached));
-      else setMinutesLeft(0);
-    }, 60_000);
-    return () => clearInterval(interval);
-  }, [fromCache]);
+  }, [fetchReviews]);
 
   const reviews = placeData?.reviews ?? [];
+  const writtenReviews = reviews.filter((review) => review.text?.trim());
 
   return (
     <>
@@ -380,14 +341,29 @@ export default function ClientReviews() {
            ───────────────────────────────────────────────────── */
 
         /* ── Card grid ── */
-        .pf-reviews-grid {
-          display: grid;
-          gap: 1rem;
-          grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        .pf-reviews-scroller {
+          display: flex;
+          gap: 0.875rem;
+          overflow-x: auto;
+          overscroll-behavior-x: contain;
+          -webkit-overflow-scrolling: touch;
+          scroll-behavior: smooth;
+          scroll-padding-inline: 0.25rem;
+          padding: 0.25rem 0.25rem 0.75rem;
+          scroll-snap-type: x mandatory;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+          touch-action: auto;
+        }
+        .pf-reviews-scroller::-webkit-scrollbar {
+          display: none;
         }
 
         /* ── Individual card — base (theme tokens drive colours) ── */
         .pf-review-card {
+          flex: 0 0 min(86vw, 320px);
+          scroll-snap-align: start;
+          scroll-snap-stop: always;
           background: var(--pf-surface);
           border: 1px solid var(--pf-border);
           border-radius: 1.25rem;
@@ -405,6 +381,9 @@ export default function ClientReviews() {
           transform: translateY(-3px);
           box-shadow: var(--pf-card-shadow-hover);
           border-color: var(--pf-border-hover);
+        }
+        .pf-review-card:active {
+          transform: scale(0.985);
         }
 
         /* Light: warm ivory-cream + gold-shimmer edge */
@@ -646,7 +625,7 @@ export default function ClientReviews() {
 
         {/* Reviews grid */}
         {loading ? (
-          <div className="pf-reviews-grid" aria-busy="true" aria-label="Loading reviews">
+          <div className="pf-reviews-scroller" aria-busy="true" aria-label="Loading reviews">
             {Array.from({ length: 3 }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
@@ -662,16 +641,16 @@ export default function ClientReviews() {
               Try again
             </button>
           </div>
-        ) : reviews.length === 0 ? (
+        ) : writtenReviews.length === 0 ? (
           <div className="pf-reviews-empty">
-            <p>No reviews available yet.</p>
+            <p>No written reviews available yet.</p>
           </div>
         ) : (
           <div
-            className="pf-reviews-grid"
-            aria-label={`Customer reviews — ${reviews.length} shown`}
+            className="pf-reviews-scroller"
+            aria-label={`Written customer reviews — ${writtenReviews.length} shown`}
           >
-            {reviews.map((review, i) => (
+            {writtenReviews.map((review, i) => (
               <ReviewCard key={`${review.author_name}-${i}`} review={review} />
             ))}
           </div>

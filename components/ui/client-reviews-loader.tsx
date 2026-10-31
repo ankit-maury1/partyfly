@@ -10,12 +10,16 @@ import dynamic from "next/dynamic";
 const ClientReviews = dynamic(() => import("@/components/ui/client-reviews"), {
   loading: () => (
     <div
-      className="grid gap-4"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))" }}
+      className="flex gap-3.5 overflow-x-auto px-1 pb-3"
+      style={{ scrollSnapType: "x mandatory" }}
       aria-hidden
     >
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="h-48 w-full animate-pulse rounded-2xl bg-(--pf-surface)" />
+        <div
+          key={i}
+          className="h-48 w-[min(86vw,320px)] shrink-0 animate-pulse rounded-2xl bg-(--pf-surface)"
+          style={{ scrollSnapAlign: "start" }}
+        />
       ))}
     </div>
   ),

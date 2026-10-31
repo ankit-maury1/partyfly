@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 export interface TrackPayload {
   path: string;
   serviceId: string | null;
+  serviceSlug: string;
   categorySlug: string;
   themeSlug: string;
   referrer: string;
@@ -30,23 +31,21 @@ export default function Tracker() {
 
     // Extract metadata from URL path
     const pathParts = pathname.split("/");
-    let serviceId = null;
-    let categorySlug = "";
-    let themeSlug = "";
+    const serviceId: string | null = null;
+    let serviceSlug = "";
+    const categorySlug = searchParams.get("category") || "";
+    let themeSlug = searchParams.get("theme") || "";
 
-    // Naive extraction for demo purposes — you might need to adjust this 
-    // based on actual dynamic route structures (e.g., /services/[id])
     if (pathname.startsWith("/services/")) {
-      serviceId = pathParts[2];
-    } else if (pathname.startsWith("/category/")) {
-      categorySlug = pathParts[2];
-    } else if (pathname.startsWith("/kids-theme/")) {
-      themeSlug = pathParts[2];
+      serviceSlug = pathParts[2] || "";
+    } else if (pathname.startsWith("/themes/")) {
+      themeSlug = pathParts[2] || themeSlug;
     }
 
     const view = {
       path: pathname,
-      serviceId: serviceId && serviceId.length === 24 ? serviceId : null,
+      serviceId,
+      serviceSlug,
       categorySlug,
       themeSlug,
       referrer: document.referrer,
