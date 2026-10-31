@@ -26,6 +26,10 @@ export interface ICategory {
   name: string;
   slug: string;
   shortId?: string;
+  imageUrl?: string;
+  description?: string;
+  icon?: string;
+  count?: number;
   isActive: boolean;
   order?: number;
   createdAt?: Date;

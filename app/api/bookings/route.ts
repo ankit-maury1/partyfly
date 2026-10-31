@@ -72,7 +72,9 @@ export async function POST(req: NextRequest) {
     // ── Fetch the actual service from DB ─────────────────
     // We do NOT trust the frontend serviceName / price — we fetch it
     // from the database to create a tamper-proof snapshot.
-    const service = await Service.findById(serviceId).lean();
+    const service = await Service.findById(serviceId)
+      .select("title slug shortId imageUrl priceActual priceDiscounted category location duration features isActive")
+      .lean();
 
     if (!service) {
       return NextResponse.json(

@@ -88,27 +88,29 @@ export default function HeroCarousel({ hero, heroImages, config }: HeroCarouselP
           const isFirstSlide = index === 0;
           const hasError = imageErrors[index];
           return (
-            <div key={index} className="relative h-full w-full flex-none overflow-hidden bg-gray-900">
+            <div key={index} className="relative h-full w-full flex-none overflow-hidden bg-(--pf-bg-alt)">
               {!hasError ? (
                 <Image
                   src={img.url}
                   alt={img.title}
                   fill
                   sizes="100vw"
-                  className="object-cover"
+                  className="object-cover transition-opacity duration-300"
                   priority={isFirstSlide}
                   loading={isFirstSlide ? "eager" : "lazy"}
+                  fetchPriority={isFirstSlide ? "high" : "auto"}
                   onError={() => setImageErrors(prev => ({ ...prev, [index]: true }))}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
-                  <div className="text-center text-gray-500">
+                <div className="flex h-full w-full items-center justify-center bg-(--pf-surface)">
+                  <div className="text-center text-(--pf-text-secondary)">
                     <p className="text-sm font-medium">Image unavailable</p>
                     <p className="text-xs mt-1">{img.title}</p>
                   </div>
                 </div>
               )}
             </div>
+
           );
         })}
       </div>

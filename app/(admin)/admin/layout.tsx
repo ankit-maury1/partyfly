@@ -63,9 +63,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const toggleTheme = useCallback(() => {
     const nextTheme = theme === "dark" ? "light" : "dark";
+    document.documentElement.classList.add("theme-transitioning");
     setTheme(nextTheme);
     localStorage.setItem("admin-theme", nextTheme);
     document.documentElement.setAttribute("data-theme", nextTheme);
+    window.setTimeout(() => {
+      document.documentElement.classList.remove("theme-transitioning");
+    }, 450);
   }, [theme]);
 
   const isPublicPage = publicPages.some((p) => pathname === p);

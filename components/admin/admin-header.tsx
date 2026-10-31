@@ -9,7 +9,7 @@ interface AdminHeaderProps {
   userName?: string;
   userAvatar?: string;
   theme: "dark" | "light";
-  onToggleTheme: () => void;
+  onToggleTheme: (e?: React.MouseEvent) => void;
 }
 
 export default function AdminHeader({

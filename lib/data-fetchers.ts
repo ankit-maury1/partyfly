@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import dbConnect from "./mongodb";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
@@ -7,138 +8,182 @@ import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
 import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
-import type { IHeroImage, ICategory, ITheme, IService, ISiteConfig, ITestimonial, GooglePlaceData } from "@/types";
+import type { ICategory, ITheme, IService, ISiteConfig, ITestimonial, GooglePlaceData } from "@/types";
 
-export const getHeroImages = unstable_cache(
-  async (): Promise<IHeroImage[]> => {
-    try {
-      await dbConnect();
-      const heroImages = await HeroImage.find({ isActive: true })
-        .sort({ order: 1 })
-        .lean();
-      return JSON.parse(JSON.stringify(heroImages));
-    } catch (error) {
-      console.error("Error fetching hero images:", error);
-      return [];
-    }
-  },
-  ['heroImages'],
-  { revalidate: 3600, tags: ['heroImages'] }
-);
+export const getHeroImages = cache(
+  unstable_cache(
+    async (): Promise<{ url: string; title: string }[]> => {
+      try {
+        await dbConnect();
+        // Fetch only url and title; exclude _id to save transfer overhead
+        const heroImages = await HeroImage.find({ isActive: true })
+          .select("url title -_id")
+          .sort({ order: 1 })
+          .lean();
 
-export const getSiteConfig = unstable_cache(
-  async (): Promise<ISiteConfig | null> => {
-    try {
-      await dbConnect();
-      const config = await SiteConfigModel.findOne().lean();
-      if (!config) return null;
-      
-      const plainConfig = JSON.parse(JSON.stringify(config)) as ISiteConfig;
+        if (heroImages && heroImages.length > 0) {
+          return heroImages.map((h: any) => ({ url: h.url, title: h.title }));
+        }
 
-      if (plainConfig?.socialLinks?.whatsapp && typeof plainConfig.socialLinks.whatsapp === "string") {
-        // Keep as is
+        // Fallback: fetch top 5 services if no custom hero images configured
+        const fallbackServices = await Service.find({ isActive: true })
+          .select("title imageUrl -_id")
+          .limit(5)
+          .lean();
+        return fallbackServices.map((s: any) => ({ url: s.imageUrl, title: s.title }));
+      } catch (error) {
+        console.error("Error fetching hero images:", error);
+        return [];
       }
-
-      return plainConfig;
-    } catch (error) {
-      console.error("Error fetching site config:", error);
-      throw error;
-    }
-  },
-  ['siteConfig'],
-  { revalidate: 3600, tags: ['siteConfig'] }
+    },
+    ['heroImages'],
+    { revalidate: 3600, tags: ['heroImages', 'services'] }
+  )
 );
 
-// Shared aggregation: runs once and cached across requests
-const getServiceCountMaps = unstable_cache(
-  async (): Promise<{
-    categoryCountMap: Record<string, number>;
-    themeCountMap: Record<string, number>;
-  }> => {
-    try {
-      await dbConnect();
-      const [categoryAgg, themeAgg] = await Promise.all([
-        Service.aggregate([
+export const getSiteConfig = cache(
+  unstable_cache(
+    async (): Promise<ISiteConfig | null> => {
+      try {
+        await dbConnect();
+        // Only fetch sections displayed on the public site, excluding unreferenced
+        // howItWorks, stats, testimonialsSection, featuredSection, and internal mongo fields
+        const config = await SiteConfigModel.findOne()
+          .select("brand contact social seo hero categoriesSection ctaBanner -_id")
+          .lean();
+        if (!config) return null;
+        
+        return config as unknown as ISiteConfig;
+      } catch (error) {
+        console.error("Error fetching site config:", error);
+        throw error;
+      }
+    },
+    ['siteConfig'],
+    { revalidate: 3600, tags: ['siteConfig'] }
+  )
+);
+
+// Cached aggregation for category counts (themes count is not displayed anywhere)
+const getCategoryCountMap = cache(
+  unstable_cache(
+    async (): Promise<Record<string, number>> => {
+      try {
+        await dbConnect();
+        const categoryAgg = await Service.aggregate([
           { $match: { isActive: true } },
           { $unwind: "$category" },
           { $group: { _id: "$category", count: { $sum: 1 } } }
-        ]),
-        Service.aggregate([
-          { $match: { isActive: true } },
-          { $unwind: "$theme" },
-          { $group: { _id: "$theme", count: { $sum: 1 } } }
-        ])
-      ]);
-      return {
-        categoryCountMap: categoryAgg.reduce((acc: Record<string, number>, curr: any) => { acc[curr._id] = curr.count; return acc; }, {}),
-        themeCountMap:    themeAgg.reduce((acc: Record<string, number>, curr: any) => { acc[curr._id] = curr.count; return acc; }, {}),
-      };
-    } catch (error) {
-      console.error("Error fetching service counts:", error);
-      return { categoryCountMap: {}, themeCountMap: {} };
-    }
-  },
-  ['serviceCountMaps'],
-  { revalidate: 3600, tags: ['services', 'categories', 'themes'] }
+        ]);
+        return categoryAgg.reduce((acc: Record<string, number>, curr: any) => {
+          acc[curr._id] = curr.count;
+          return acc;
+        }, {});
+      } catch (error) {
+        console.error("Error fetching category service counts:", error);
+        return {};
+      }
+    },
+    ['categoryCountMap'],
+    { revalidate: 3600, tags: ['services', 'categories'] }
+  )
 );
 
-export const getCategories = unstable_cache(
-  async (): Promise<(ICategory & { count: number })[]> => {
-    try {
-      await dbConnect();
-      const [categories, { categoryCountMap }] = await Promise.all([
-        Category.find({ isActive: true }).sort({ order: 1 }).lean(),
-        getServiceCountMaps(),
-      ]);
+export const getCategories = cache(
+  unstable_cache(
+    async (): Promise<(ICategory & { count: number; imageUrl?: string; description?: string; icon?: string })[]> => {
+      try {
+        await dbConnect();
+        const [categories, categoryCountMap] = await Promise.all([
+          Category.find({ isActive: true })
+            .select("name slug imageUrl description shortId icon order count")
+            .sort({ order: 1 })
+            .lean(),
+          getCategoryCountMap(),
+        ]);
 
-      const mappedCategories = (categories as unknown as ICategory[]).map((cat) => ({
-        ...cat,
-        count: categoryCountMap[cat.shortId || cat.slug] || 0
-      }));
-
-      return JSON.parse(JSON.stringify(mappedCategories));
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-      return [];
-    }
-  },
-  ['categories'],
-  { revalidate: 3600, tags: ['categories'] }
+        return categories.map((cat: any) => ({
+          _id: cat._id.toString(),
+          name: cat.name,
+          slug: cat.slug,
+          shortId: cat.shortId || "",
+          imageUrl: cat.imageUrl || "",
+          description: cat.description || "",
+          icon: cat.icon || "",
+          count: categoryCountMap[cat.shortId || cat.slug] || cat.count || 0,
+          order: cat.order || 0,
+          isActive: true,
+        }));
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+        return [];
+      }
+    },
+    ['categories'],
+    { revalidate: 3600, tags: ['categories'] }
+  )
 );
 
-export const getKidsThemes = unstable_cache(
-  async (): Promise<(ITheme & { count: number })[]> => {
-    try {
-      await dbConnect();
-      const [themes, { themeCountMap }] = await Promise.all([
-        KidsTheme.find({ isActive: true }).sort({ order: 1 }).lean(),
-        getServiceCountMaps(),
-      ]);
+export const getKidsThemes = cache(
+  unstable_cache(
+    async (): Promise<(ITheme & { count: number })[]> => {
+      try {
+        await dbConnect();
+        // Fetch only relevant fields for kids themes grid. No heavy service aggregation needed.
+        const themes = await KidsTheme.find({ isActive: true })
+          .select("name slug imageUrl gender shortId order")
+          .sort({ order: 1 })
+          .lean();
 
-      const mappedThemes = (themes as unknown as ITheme[]).map((t) => ({
-        ...t,
-        count: themeCountMap[t.shortId || t.slug] || 0
-      }));
-
-      return JSON.parse(JSON.stringify(mappedThemes));
-    } catch (error) {
-      console.error("Error fetching kids themes:", error);
-      return [];
-    }
-  },
-  ['kidsThemes'],
-  { revalidate: 3600, tags: ['themes'] }
+        return themes.map((t: any) => ({
+          _id: t._id.toString(),
+          name: t.name,
+          slug: t.slug,
+          imageUrl: t.imageUrl || "",
+          gender: t.gender || "both",
+          shortId: t.shortId || "",
+          order: t.order || 0,
+          count: 0,
+          isActive: true,
+        }));
+      } catch (error) {
+        console.error("Error fetching kids themes:", error);
+        return [];
+      }
+    },
+    ['kidsThemes'],
+    { revalidate: 3600, tags: ['themes'] }
+  )
 );
 
 export const getServices = unstable_cache(
   async (): Promise<IService[]> => {
     try {
       await dbConnect();
+      // Drop heavy features text array, image delete keys, and audit fields not needed in service listings/cards
       const services = await Service.find({ isActive: true })
-        .select("title slug shortId imageUrl isActive isFeatured order category theme priceActual priceDiscounted location description features")
+        .select("title slug shortId imageUrl isFeatured order category theme priceActual priceDiscounted location description updatedAt")
         .sort({ order: 1 })
         .lean();
-      return JSON.parse(JSON.stringify(services));
+
+      return services.map((s: any) => ({
+        _id: s._id.toString(),
+        title: s.title,
+        slug: s.slug,
+        shortId: s.shortId || "",
+        imageUrl: s.imageUrl || "",
+        isFeatured: !!s.isFeatured,
+        order: s.order || 0,
+        category: s.category || [],
+        theme: s.theme || [],
+        priceActual: s.priceActual,
+        priceDiscounted: s.priceDiscounted,
+        location: s.location || "Kolkata",
+        description: s.description || "",
+        isActive: true,
+        features: [],
+        updatedAt: s.updatedAt,
+      })) as unknown as IService[];
     } catch (error) {
       console.error("Error fetching services:", error);
       return [];
@@ -148,33 +193,119 @@ export const getServices = unstable_cache(
   { revalidate: 3600, tags: ['services'] }
 );
 
+export const getServiceSlugs = unstable_cache(
+  async (): Promise<{ slug: string; shortId?: string }[]> => {
+    try {
+      await dbConnect();
+      return await Service.find({ isActive: true })
+        .select("slug shortId -_id")
+        .lean();
+    } catch (error) {
+      console.error("Error fetching service slugs:", error);
+      return [];
+    }
+  },
+  ['service_slugs'],
+  { revalidate: 3600, tags: ['services'] }
+);
+
+export const getRelatedServices = async (currentId: string, category?: string | string[]): Promise<Partial<IService>[]> => {
+  try {
+    await dbConnect();
+    const catArray = Array.isArray(category) ? category : category ? [category] : [];
+    const query: any = { isActive: true, _id: { $ne: currentId } };
+    if (catArray.length > 0) {
+      query.category = { $in: catArray };
+    }
+
+    let related = await Service.find(query)
+      .select("title slug shortId imageUrl priceActual priceDiscounted location description isFeatured category")
+      .limit(3)
+      .lean();
+
+    if (related.length < 3) {
+      const excludedIds = [currentId, ...related.map((r: any) => r._id)];
+      const additional = await Service.find({
+        isActive: true,
+        _id: { $nin: excludedIds }
+      })
+        .select("title slug shortId imageUrl priceActual priceDiscounted location description isFeatured category")
+        .limit(3 - related.length)
+        .lean();
+      related = [...related, ...additional];
+    }
+
+    return related.map((s: any) => ({
+      _id: s._id.toString(),
+      title: s.title,
+      slug: s.slug,
+      shortId: s.shortId || "",
+      imageUrl: s.imageUrl || "",
+      priceActual: s.priceActual,
+      priceDiscounted: s.priceDiscounted,
+      location: s.location || "Kolkata",
+      description: s.description || "",
+      isFeatured: !!s.isFeatured,
+      category: s.category || [],
+      isActive: true,
+    }));
+  } catch (error) {
+    console.error("Error fetching related services:", error);
+    return [];
+  }
+};
+
 export const getServiceBySlug = async (slugParam: string) => {
-  // We don't cache this wrapper completely because slugParam changes, 
-  // but we can cache the internal DB call if we want. For now, since Next.js fetches 
-  // are often cached at the segment level, this is okay. 
-  // Let's explicitly cache the inner query to save DB compute.
   const fetchService = unstable_cache(
     async (slug: string) => {
       try {
         await dbConnect();
         
-        let service = await Service.findOne({ shortId: slug, isActive: true }).lean();
+        // Exclude delete keys, audit stamps, admin fields, and pageViews
+        const projection = "title slug shortId description category priceActual priceDiscounted location duration imageUrl images.url features isActive isFeatured";
+        
+        let service = await Service.findOne({ shortId: slug, isActive: true })
+          .select(projection)
+          .lean();
         
         if (!service) {
-          service = await Service.findOne({ slug: slug, isActive: true }).lean();
+          service = await Service.findOne({ slug: slug, isActive: true })
+            .select(projection)
+            .lean();
         }
         
         if (!service) {
           const parts = slug.split("-");
           const possibleShortId = parts.length > 1 ? parts.pop() : null;
           if (possibleShortId) {
-            service = await Service.findOne({ shortId: possibleShortId, isActive: true }).lean();
+            service = await Service.findOne({ shortId: possibleShortId, isActive: true })
+              .select(projection)
+              .lean();
           }
         }
       
         if (!service) return null;
         
-        const plainService = JSON.parse(JSON.stringify(service));
+        const plainService = {
+          _id: (service as any)._id.toString(),
+          title: (service as any).title,
+          slug: (service as any).slug,
+          shortId: (service as any).shortId || "",
+          description: (service as any).description || "",
+          category: (service as any).category || [],
+          priceActual: (service as any).priceActual,
+          priceDiscounted: (service as any).priceDiscounted,
+          location: (service as any).location || "Kolkata",
+          duration: (service as any).duration || "",
+          imageUrl: (service as any).imageUrl || "",
+          images: Array.isArray((service as any).images)
+            ? (service as any).images.map((img: any) => ({ url: img.url }))
+            : [],
+          features: (service as any).features || [],
+          isActive: !!(service as any).isActive,
+          isFeatured: !!(service as any).isFeatured,
+        };
+
         const expectedSlug = getServiceUrlSlug(plainService);
       
         return { 
@@ -197,8 +328,11 @@ export const getTestimonials = unstable_cache(
   async (): Promise<ITestimonial[]> => {
     try {
       await dbConnect();
-      const testimonials = await Testimonial.find({ isActive: true }).sort({ order: 1 }).lean();
-      return JSON.parse(JSON.stringify(testimonials));
+      const testimonials = await Testimonial.find({ isActive: true })
+        .select("name role content rating avatar order -_id")
+        .sort({ order: 1 })
+        .lean();
+      return testimonials as unknown as ITestimonial[];
     } catch (error) {
       console.error("Error fetching testimonials:", error);
       return [];
@@ -208,39 +342,134 @@ export const getTestimonials = unstable_cache(
   { revalidate: 3600, tags: ['testimonials'] }
 );
 
-export const getGoogleReviews = unstable_cache(
+export const getGoogleReviews = cache(
+  unstable_cache(
   async (): Promise<GooglePlaceData | null> => {
-    const apiKey = process.env.GOOGLE_PLACE_API_KEY;
-    const placeId = process.env.GOOGLE_PLACE_ID;
-
-    if (!apiKey || !placeId) {
-      return null;
-    }
-
     try {
-      const res = await fetch(
-        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=name,rating,user_ratings_total,reviews&key=${apiKey}`,
-        { next: { revalidate: 3600 } }
+      const widgetId =
+        process.env.ELFSIGHT_WIDGET_ID ||
+        "e432427e-562a-45b9-8c47-d21832c367aa";
+      const bootUrl = new URL("https://core.service.elfsight.com/p/boot/");
+      bootUrl.searchParams.set("w", widgetId);
+      bootUrl.searchParams.set(
+        "page",
+        process.env.ELFSIGHT_PAGE_URL || "http://localhost:3000/"
       );
-      
-      if (!res.ok) {
-        console.error("Failed to fetch Google Reviews:", res.statusText);
-        return null;
-      }
-      
-      const data = await res.json();
-      
-      if (data.status !== "OK") {
-        console.error("Google Places API error:", data.status, data.error_message);
+
+      const bootResponse = await fetch(bootUrl, {
+        next: { revalidate: 3600 },
+      });
+      if (!bootResponse.ok) {
+        console.error(
+          "Failed to fetch Elfsight widget bootstrap:",
+          bootResponse.statusText
+        );
         return null;
       }
 
-      return data.result;
+      const bootPayload: unknown = await bootResponse.json();
+      const widgets =
+        bootPayload &&
+        typeof bootPayload === "object" &&
+        "data" in bootPayload &&
+        bootPayload.data &&
+        typeof bootPayload.data === "object" &&
+        "widgets" in bootPayload.data &&
+        bootPayload.data.widgets &&
+        typeof bootPayload.data.widgets === "object"
+          ? (bootPayload.data.widgets as Record<string, unknown>)
+          : null;
+      const widget = widgets?.[widgetId];
+      const widgetData =
+        widget &&
+        typeof widget === "object" &&
+        "data" in widget &&
+        widget.data &&
+        typeof widget.data === "object"
+          ? widget.data
+          : null;
+      const widgetToken =
+        widgetData &&
+        "public_widget_token" in widgetData &&
+        typeof widgetData.public_widget_token === "string"
+          ? widgetData.public_widget_token
+          : null;
+
+      if (!widgetToken) {
+        console.error("Elfsight widget bootstrap did not include a public token");
+        return null;
+      }
+
+      const reviewsUrl =
+        "https://service-reviews-ultimate.elfsight.com/data/reviews" +
+        "?uris%5B%5D=ChIJmYF-Li13AjoR0oX0tk7u5vc" +
+        "&page_length=100" +
+        "&exclude_keywords%5B%5D=bad&exclude_keywords%5B%5D=not" +
+        "&exclude_keywords%5B%5D=worst&exclude_keywords%5B%5D=poor&order=date";
+      const res = await fetch(
+        process.env.ELFSIGHT_REVIEWS_API_URL || reviewsUrl,
+        {
+          headers: { Authorization: `Bearer ${widgetToken}` },
+          next: { revalidate: 3600 },
+        }
+      );
+
+      if (!res.ok) {
+        console.error("Failed to fetch Elfsight Reviews:", res.statusText);
+        return null;
+      }
+
+      const payload: unknown = await res.json();
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        !("status" in payload) ||
+        payload.status !== "success" ||
+        !("result" in payload) ||
+        !payload.result ||
+        typeof payload.result !== "object" ||
+        !("data" in payload.result) ||
+        !Array.isArray(payload.result.data)
+      ) {
+        console.error("Elfsight Reviews API returned an invalid response");
+        return null;
+      }
+
+      const reviews = payload.result.data
+        .filter(
+          (review): review is Record<string, unknown> =>
+            !!review && typeof review === "object"
+        )
+        .map((review) => ({
+          id: typeof review.id === "string" ? review.id : undefined,
+          author_name:
+            typeof review.reviewer_name === "string"
+              ? review.reviewer_name
+              : "Google user",
+          profile_photo_url:
+            typeof review.reviewer_picture_url === "string"
+              ? review.reviewer_picture_url
+              : undefined,
+          rating: typeof review.rating === "number" ? review.rating : 0,
+          text: typeof review.text === "string" ? review.text : undefined,
+          relative_time_description: undefined,
+        }))
+        .filter((review) => review.rating > 0);
+
+      return {
+        rating: reviews.length
+          ? reviews.reduce((sum, review) => sum + review.rating, 0) /
+            reviews.length
+          : undefined,
+        user_ratings_total: reviews.length,
+        reviews,
+      };
     } catch (error) {
       console.error("Error fetching Google Reviews:", error);
       return null;
     }
   },
-  ['googleReviews'],
-  { revalidate: 3600, tags: ['googleReviews'] }
+  ['elfsightReviews'],
+  { revalidate: 3600, tags: ['elfsightReviews'] }
+  )
 );

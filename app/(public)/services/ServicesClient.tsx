@@ -1,6 +1,8 @@
 "use client";
+"use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { MdSearch } from "react-icons/md";
 import ServiceCard from "@/components/ui/service-card";
 import type { IService } from "@/types";
 
@@ -69,20 +71,10 @@ export default function ServicesClient({
             }}
             id="services-search-bar"
           >
-            <svg
+            <MdSearch
               className="h-5 w-5 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
               style={{ color: "var(--pf-accent)" }}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803a7.5 7.5 0 0010.607 10.607z"
-              />
-            </svg>
+            />
             <input
               ref={inputRef}
               type="search"

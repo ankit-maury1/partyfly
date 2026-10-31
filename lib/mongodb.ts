@@ -8,8 +8,7 @@ if (!MONGODB_URI) {
 
 /**
  * Global is used here to maintain a cached connection across hot reloads
- * in development. This prevents connections growing exponentially
- * during API Route usage.
+ * in development and reuse connection across serverless invocations.
  */
 let cached = (global as any).mongoose;
 
@@ -18,41 +17,49 @@ if (!cached) {
 }
 
 async function dbConnect() {
-    if (cached.conn && cached.conn.readyState === 1) {
-        return cached.conn;
-    }
-
+    // 1. If connection already established and ready, return it immediately
     if (mongoose.connection.readyState === 1) {
         cached.conn = mongoose;
         return cached.conn;
     }
 
-    if (!cached.promise) {
-        const opts = {
-            bufferCommands: false,
-            dbName: "partyfly", // Ensures we always use the "partyfly" database
-            maxPoolSize: 10, // Max 10 connections per serverless / container instance
-            minPoolSize: 0, // Allow idle connections to scale down to 0
-            maxIdleTimeMS: 10000, // Close idle connections after 10s of inactivity
-            serverSelectionTimeoutMS: 5000, // Fail fast if server is unreachable
-            socketTimeoutMS: 45000, // Close sockets after 45s of inactivity
-            connectTimeoutMS: 10000,
-        };
-
-        // If Mongoose has a stale/dirty connection (e.g. from hot reload with updated URI), disconnect first
-        if (mongoose.connection.readyState !== 0) {
-            await mongoose.disconnect();
+    // 2. If a connection is already in progress, await it
+    if (cached.promise) {
+        try {
+            cached.conn = await cached.promise;
+            return cached.conn;
+        } catch (e) {
+            cached.promise = null;
+            throw e;
         }
-
-        cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {
-            return mongooseInstance;
-        });
     }
+
+    // 3. Configure connection options tuned for Serverless & Atlas M0 (500 connections limit)
+    const opts: mongoose.ConnectOptions = {
+        bufferCommands: false,
+        dbName: "partyfly",
+        maxPoolSize: 2, // Maximum 2 connections per container (prevents exhausting Atlas M0 500 conn limit)
+        minPoolSize: 0, // Closes idle connections down to 0
+        maxIdleTimeMS: 5000, // Close idle connections after 5 seconds to free Atlas capacity
+        serverSelectionTimeoutMS: 5000, // Fail fast if unreachable
+        socketTimeoutMS: 30000, // Close sockets after 30s
+        connectTimeoutMS: 8000,
+    };
+
+    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {
+        cached.conn = mongooseInstance;
+        return mongooseInstance;
+    }).catch((err) => {
+        cached.promise = null;
+        cached.conn = null;
+        throw err;
+    });
 
     try {
         cached.conn = await cached.promise;
     } catch (e) {
         cached.promise = null;
+        cached.conn = null;
         throw e;
     }
 
@@ -60,7 +67,7 @@ async function dbConnect() {
 }
 
 export async function dbDisconnect() {
-    if (cached.conn || mongoose.connection.readyState !== 0) {
+    if (mongoose.connection.readyState !== 0) {
         await mongoose.disconnect();
         cached.conn = null;
         cached.promise = null;
@@ -68,3 +75,4 @@ export async function dbDisconnect() {
 }
 
 export default dbConnect;
+

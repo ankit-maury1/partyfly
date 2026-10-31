@@ -7,6 +7,9 @@ import SectionHeading from "@/components/ui/section-heading";
 
 export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] }) {
   const [filter, setFilter] = useState<"boy" | "girl">("boy");
+  const [themes, setThemes] = useState(kidsThemes || []);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
 
   const handleFilterChange = (newFilter: "boy" | "girl") => {
     if (newFilter === filter) return;
@@ -14,12 +17,36 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
   };
 
   const filteredThemes = useMemo(() => {
-    return (kidsThemes || []).filter((theme) => {
+    return themes.filter((theme: any) => {
       const tGender = theme.gender || "both";
       if (tGender === "both") return true;
       return tGender === filter;
     });
-  }, [kidsThemes, filter]);
+  }, [themes, filter]);
+
+  const retryThemes = async () => {
+    setRetrying(true);
+    setRetryError(null);
+
+    try {
+      const response = await fetch("/api/kids-themes", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const refreshedThemes = await response.json();
+      if (!Array.isArray(refreshedThemes)) {
+        throw new Error("Invalid themes response");
+      }
+
+      setThemes(refreshedThemes);
+    } catch (error) {
+      console.error("[KidsThemesSection] retry failed:", error);
+      setRetryError("Unable to load themes right now. Please try again later.");
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   return (
     <section id="kids-themes" className="px-2 pt-6 pb-2 sm:px-8 sm:py-10 lg:px-12">
@@ -92,8 +119,16 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
               </div>
             ))
           ) : (
-            <div className="col-span-3 sm:col-span-4 lg:col-span-6 flex items-center justify-center h-32 text-sm text-(--pf-text-secondary)">
-              No themes found for this gender yet.
+            <div className="col-span-3 sm:col-span-4 lg:col-span-6 flex min-h-32 flex-col items-center justify-center gap-2 text-sm text-(--pf-text-secondary)">
+              <p>{retryError || "No themes found for this gender yet."}</p>
+              <button
+                type="button"
+                onClick={retryThemes}
+                disabled={retrying}
+                className="rounded-full border border-(--pf-border) px-4 py-2 text-xs font-semibold text-(--pf-text) transition-colors hover:border-pf-accent disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {retrying ? "Trying again..." : "Try again"}
+              </button>
             </div>
           )}
         </div>
@@ -101,4 +136,3 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
     </section>
   );
 }
-

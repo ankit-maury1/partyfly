@@ -94,6 +94,10 @@ export default async function RootLayout({
       className={`${inter.variable} h-full antialiased`}
     >
       <head>
+        <link rel="preconnect" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link rel="preconnect" href="https://i.ibb.co" />
+        <link rel="dns-prefetch" href="https://i.ibb.co" />
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
@@ -104,6 +108,7 @@ export default async function RootLayout({
           }}
         />
       </head>
+
       <body className="min-h-full flex flex-col relative z-0">
         <AnimatedBackground />
         <ThemeProvider>

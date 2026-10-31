@@ -13,16 +13,28 @@ export const navLinks = [
 // ── Helper: Safely extract WhatsApp number (handles old string OR new object shape) ──
 function extractWhatsAppNumber(config: any): string {
   const wa = config?.contact?.whatsapp;
-  if (!wa) return '';
-  if (typeof wa === 'string') return wa.replace(/\D/g, '');
-  if (typeof wa === 'object' && wa.number) return String(wa.number).replace(/\D/g, '');
-  return '';
+  let raw = '';
+  if (typeof wa === 'string' && wa) {
+    raw = wa;
+  } else if (typeof wa === 'object' && wa?.number) {
+    raw = String(wa.number);
+  } else if (config?.contact?.phone) {
+    raw = String(config.contact.phone);
+  }
+
+  let clean = raw.replace(/\D/g, '');
+  if (!clean) return '';
+  // If 10 digits (e.g., standard Indian mobile without country code), prepend 91
+  if (clean.length === 10) {
+    clean = `91${clean}`;
+  }
+  return clean;
 }
 
 // ── Helper: Generate WhatsApp URL ──────────────────────
 export function getWhatsAppUrl(config: any, customMessage?: string): string {
   const number = extractWhatsAppNumber(config);
-  if (!number) return '#';
+  if (!number) return '';
   const wa = config?.contact?.whatsapp;
   const defaultMessage = (typeof wa === 'object' ? wa?.defaultMessage : '') ?? '';
   const message = customMessage ?? defaultMessage;
@@ -33,7 +45,7 @@ export function getWhatsAppUrl(config: any, customMessage?: string): string {
 // ── Helper: Generate WhatsApp URL (no message) ─────────
 export function getWhatsAppUrlSimple(config: any): string {
   const number = extractWhatsAppNumber(config);
-  if (!number) return '#';
+  if (!number) return '';
   return `https://wa.me/${number}`;
 }
 

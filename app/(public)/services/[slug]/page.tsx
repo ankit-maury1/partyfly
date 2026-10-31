@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect, RedirectType } from "next/navigation";
 import { getPhoneUrl } from "@/config/site-config";
-import { getServiceBySlug, getServices, getSiteConfig } from "@/lib/data-fetchers";
+import { getServiceBySlug, getServiceSlugs, getRelatedServices, getSiteConfig } from "@/lib/data-fetchers";
 import ServiceCard from "@/components/ui/service-card";
 import ImageCarousel from "@/components/ui/image-carousel";
 import BookingCTA from "@/components/BookingCTA";
@@ -60,7 +60,7 @@ const categoryAccent: Record<string, { gradient: string; ring: string; badge: st
 
 export async function generateStaticParams() {
     try {
-        const services = await getServices();
+        const services = await getServiceSlugs();
         const paramsList: { slug: string }[] = [];
         for (const s of services) {
             const slug = getServiceUrlSlug(s);
@@ -128,9 +128,8 @@ export default async function ServiceDetailPage({
     params: Promise<{ slug: string }>;
 }) {
     const { slug } = await params;
-    const [result, services, siteConfig] = await Promise.all([
+    const [result, siteConfig] = await Promise.all([
         getServiceBySlug(slug),
-        getServices(),
         getSiteConfig()
     ]);
     if (!result || !result.service || !siteConfig) notFound();
@@ -163,10 +162,8 @@ export default async function ServiceDetailPage({
         });
     }
 
-    // Related services: exclude current, pick up to 3
-    const related = services
-        .filter((s: any) => s.isActive && s._id?.toString() !== service._id?.toString())
-        .slice(0, 3);
+    // Related services: fetch only 3 related items with minimal projection
+    const related = await getRelatedServices(service._id, service.category);
 
     // Schema.org JSON-LD Structured Data
     const jsonLd = {

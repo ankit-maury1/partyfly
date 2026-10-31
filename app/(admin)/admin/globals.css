@@ -876,3 +876,17 @@ body,
     opacity: 1;
   }
 }
+
+/* ── Smooth Theme Transition for Admin ───────────────────────── */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning aside,
+html.theme-transitioning main,
+html.theme-transitioning [class*="admin-"] {
+  transition: background-color 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              color 200ms ease !important;
+}
+
+

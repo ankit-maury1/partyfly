@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import HeroImage from "@/models/HeroImage";
 import { getSession } from "@/lib/auth";
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
     await dbConnect();
     const body = await request.json();
     const image = await HeroImage.create(body);
+    revalidateTag("heroImages", { expire: 0 });
     return Response.json({ image }, { status: 201 });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });
