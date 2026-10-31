@@ -11,6 +11,7 @@ import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import AnimatedBackground from "@/components/ui/animated-background";
 import Tracker from "@/components/public/tracker";
+import AiChatbot from "@/components/ui/ai-chatbot";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -126,6 +127,7 @@ export default async function RootLayout({
           </div>
           {/* Mobile Bottom Navigation with WhatsApp above */}
           <BottomNav config={siteConfig} />
+          <AiChatbot />
         </ThemeProvider>
       </body>
     </html>

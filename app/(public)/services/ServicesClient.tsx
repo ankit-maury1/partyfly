@@ -1,8 +1,8 @@
 "use client";
-"use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { MdSearch } from "react-icons/md";
+import Link from "next/link";
 import ServiceCard from "@/components/ui/service-card";
 import type { IService } from "@/types";
 
@@ -20,7 +20,21 @@ export default function ServicesClient({
   filteredServices,
 }: ServicesClientProps) {
   const [query, setQuery] = useState("");
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   // Client-side search across all services
   const allServices = useMemo(
@@ -60,6 +74,11 @@ export default function ServicesClient({
 
   return (
     <>
+      {!isOnline && (
+        <div className="mx-5 mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-700 dark:text-amber-400 sm:mx-8 lg:mx-12" role="status">
+          You are offline. Search still works with the services already loaded.
+        </div>
+      )}
       {/* ── Services Search Bar ─────────────────────────────── */}
       <div className="px-5 pb-6 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-7xl">
@@ -119,7 +138,9 @@ export default function ServicesClient({
         noResults ? (
           <section className="px-5 py-12 text-center sm:px-8 lg:px-12">
             <div className="mx-auto max-w-md">
-              <span className="mx-auto block h-10 w-10 rounded-full border-4 border-(--pf-accent) border-r-transparent" aria-hidden="true" />
+              <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-(--pf-accent-soft) text-(--pf-accent)" aria-hidden="true">
+                <MdSearch className="h-5 w-5" />
+              </span>
               <h2 className="mt-4 text-xl font-bold" style={{ color: "var(--pf-text)" }}>
                 No services found
               </h2>
@@ -147,7 +168,13 @@ export default function ServicesClient({
         )
       ) : isFiltering ? (
         /* FILTERED RESULTS (URL params) */
-        <section className="px-5 pt-6 pb-12 sm:px-8 sm:pt-8 lg:px-12">
+        filteredServices.length === 0 ? (
+          <section className="px-5 py-12 text-center sm:px-8 lg:px-12">
+            <h2 className="text-xl font-bold" style={{ color: "var(--pf-text)" }}>No services match these filters</h2>
+            <p className="mt-2 text-sm" style={{ color: "var(--pf-text-secondary)" }}>Try another category or theme.</p>
+            <Link href="/services" className="pf-btn pf-btn-primary mt-5 inline-block rounded-full px-5 py-2 text-sm">View all services</Link>
+          </section>
+        ) : <section className="px-5 pt-6 pb-12 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-5">
               {filteredServices.map((service) => (

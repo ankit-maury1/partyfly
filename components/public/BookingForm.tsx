@@ -46,6 +46,12 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+function getMinimumBookingDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 2);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 // ── Time Picker ───────────────────────────────────────────────────────────────
 function TimePicker({
   value,
@@ -56,35 +62,12 @@ function TimePicker({
   onChange: (val: string) => void;
   error?: string;
 }) {
-  const parseTime = (v: string): { hour: number; minute: number; period: "AM" | "PM" } => {
-    if (!v) return { hour: 9, minute: 0, period: "AM" };
-    const [hStr, mStr] = v.split(":");
-    let h = parseInt(hStr, 10);
-    const m = parseInt(mStr, 10);
-    const period = h >= 12 ? "PM" : "AM";
-    if (h > 12) h -= 12;
-    if (h === 0) h = 12;
-    return { hour: h, minute: m, period };
-  };
-
-  const { hour: initH, minute: initM, period: initP } = parseTime(value);
-  const [hour, setHour] = useState(initH);
-  const [minute, setMinute] = useState(initM);
-  const [period, setPeriod] = useState<"AM" | "PM">(initP);
-
-  useEffect(() => {
-    let h24 = hour % 12;
-    if (period === "PM") h24 += 12;
-    onChange(`${String(h24).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hour, minute, period]);
-
-  const display12 = (() => {
-    const [h, m] = value.split(":");
-    const hNum = parseInt(h);
-    const h12 = hNum % 12 || 12;
-    return `Selected: ${h12}:${m} ${hNum >= 12 ? "PM" : "AM"}`;
-  })();
+  const display12 = value
+    ? new Date(`1970-01-01T${value}:00`).toLocaleTimeString("en-IN", {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "Select a time";
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -95,44 +78,21 @@ function TimePicker({
           error ? "border-red-500/60" : "border-(--pf-border) focus-within:border-(--pf-accent)",
         ].join(" ")}
       >
-        {/* Hour : Minute */}
-        <div className="flex items-center gap-1">
-          <input
-            type="number" min={1} max={12} value={hour}
-            onChange={(e) => setHour(Math.max(1, Math.min(12, parseInt(e.target.value) || 1)))}
-            className="w-9 rounded-lg border border-(--pf-border) bg-transparent text-center text-sm font-bold text-(--pf-text) outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            aria-label="Hour"
-          />
-          <span className="text-(--pf-text-muted) font-bold text-lg select-none">:</span>
-          <input
-            type="number" min={0} max={59} value={String(minute).padStart(2, "0")}
-            onChange={(e) => setMinute(Math.max(0, Math.min(59, parseInt(e.target.value) || 0)))}
-            className="w-9 rounded-lg border border-(--pf-border) bg-transparent text-center text-sm font-bold text-(--pf-text) outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            aria-label="Minute"
-          />
-        </div>
-        {/* AM/PM */}
-        <div className="flex rounded-lg overflow-hidden border border-(--pf-border)">
-          {(["AM", "PM"] as const).map((p) => (
-            <button key={p} type="button" onClick={() => setPeriod(p)}
-              className={["px-2.5 py-1 text-xs font-bold transition-all duration-200",
-                period === p ? "bg-(--pf-accent) text-white" : "bg-transparent text-(--pf-text-secondary) hover:text-(--pf-text)",
-              ].join(" ")}
-            >{p}</button>
-          ))}
-        </div>
-        {/* Presets */}
-        {/* <div className="flex gap-1 ml-auto">
-          {[{ label: "Morn", h: 9, m: 0, p: "AM" as const }, { label: "Noon", h: 12, m: 0, p: "PM" as const }, { label: "Eve", h: 6, m: 0, p: "PM" as const }].map((preset) => (
-            <button key={preset.label} type="button"
-              onClick={() => { setHour(preset.h); setMinute(preset.m); setPeriod(preset.p); }}
-              className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-(--pf-accent) transition-colors hover:bg-(--pf-accent-soft)"
-            >{preset.label}</button>
-          ))}
-        </div> */}
+        <input
+          type="time"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          min="00:00"
+          max="23:59"
+          step={60}
+          aria-label="Preferred time"
+          className="w-full bg-transparent text-sm font-bold text-(--pf-text) outline-none [color-scheme:light] dark:[color-scheme:dark]"
+        />
       </div>
       {error && <span className="text-xs text-red-500">{error}</span>}
-      <p className="text-[11px] text-(--pf-text-muted)">{value ? display12 : "Select a time"}</p>
+      <p className="text-[11px] text-(--pf-text-muted)">
+        {value ? `Selected: ${display12}` : "Choose any time that works for you"}
+      </p>
     </div>
   );
 }
@@ -148,7 +108,10 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     customerEmail: "",
     customerAddress: "",
     bookingDate: "",
-    bookingTime: "09:00",
+    bookingTime: "",
+    eventType: "",
+    guestCount: "",
+    venueType: "",
     message: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -156,15 +119,22 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
   const [success, setSuccess] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
-  const [minDate, setMinDate] = useState("");
+  const [minDate] = useState(getMinimumBookingDate);
   const [showWhatsAppAlert, setShowWhatsAppAlert] = useState(false);
+  const [bookingReference, setBookingReference] = useState("");
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
 
   useEffect(() => {
-    const date = new Date();
-    date.setDate(date.getDate() + 2);
-    setMinDate(
-      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-    );
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -184,7 +154,14 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     if (!formData.bookingDate) e.bookingDate = "Date is required";
     else if (minDate && formData.bookingDate < minDate) e.bookingDate = "Please book at least 2 days in advance";
     if (!formData.bookingTime) e.bookingTime = "Time is required";
+    else if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(formData.bookingTime)) e.bookingTime = "Choose a valid time";
     if (!formData.customerAddress.trim()) e.customerAddress = "Event address is required";
+    if (formData.guestCount) {
+      const guestCount = Number(formData.guestCount);
+      if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 10000) {
+        e.guestCount = "Enter a guest count between 1 and 10,000";
+      }
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -192,32 +169,51 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
   const handleSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!validate()) return;
+    if (!navigator.onLine) {
+      setSubmitError("You appear to be offline. Reconnect to the internet and try again.");
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError("");
     const [hStr, mStr] = formData.bookingTime.split(":");
     const hNum = parseInt(hStr);
     const displayTime = `${hNum % 12 || 12}:${mStr} ${hNum >= 12 ? "PM" : "AM"}`;
     try {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           ...formData, bookingTime: displayTime,
           serviceId: service._id, serviceName: service.title,
           serviceUrl: `${window.location.origin}/services/${getServiceUrlSlug(service)}`,
         }),
       });
-      const data = await res.json();
+      window.clearTimeout(timeout);
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "Failed to submit booking.");
       setSuccess(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
       if (data.whatsappUrl) {
         setWhatsappUrl(data.whatsappUrl);
       }
+      if (data.bookingReference) {
+        setBookingReference(data.bookingReference);
+      }
       // Show the WhatsApp alert instead of auto-redirecting
       setShowWhatsAppAlert(true);
-    } catch (err: any) {
-      setSubmitError(err.message || "A network error occurred.");
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setSubmitError("The request took too long. Check your connection and try again.");
+      } else if (!navigator.onLine || (err instanceof TypeError && err.message.includes("fetch"))) {
+        setSubmitError("Unable to reach the server. Check your internet connection and try again.");
+      } else if (err instanceof Error) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError("We could not submit your booking. Please try again.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -341,6 +337,18 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-(--pf-text-secondary)">
           Thank you, <strong className="text-(--pf-text)">{formData.customerName}</strong>! We've saved your request and sent a confirmation to your email.
         </p>
+        {bookingReference && (
+          <div className="mb-6 rounded-xl border border-(--pf-border) bg-(--pf-surface) px-4 py-3 text-sm">
+            <p className="text-xs text-(--pf-text-muted)">Your booking reference</p>
+            <p className="mt-1 font-mono font-bold tracking-wider text-(--pf-accent)">{bookingReference}</p>
+            <Link
+              href={`/booking-status?reference=${encodeURIComponent(bookingReference)}`}
+              className="mt-2 inline-block text-xs font-semibold text-(--pf-accent) underline"
+            >
+              Track booking status
+            </Link>
+          </div>
+        )}
 
         {/* Optional WhatsApp follow-up */}
         <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-(--pf-border) bg-(--pf-surface) px-4 py-3 max-w-xs text-left">
@@ -463,7 +471,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
             </div>
             <MobileForm
               formData={formData} errors={errors} submitError={submitError}
-              isSubmitting={isSubmitting} minDate={minDate} dateColorScheme={dateColorScheme}
+              isSubmitting={isSubmitting} isOnline={isOnline} minDate={minDate} dateColorScheme={dateColorScheme}
               handleChange={handleChange}
               handleTimeChange={(val) => {
                 setFormData((prev) => ({ ...prev, bookingTime: val }));
@@ -557,7 +565,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
           <MobileForm
             formData={formData} errors={errors} submitError={submitError}
-            isSubmitting={isSubmitting} minDate={minDate} dateColorScheme={dateColorScheme}
+            isSubmitting={isSubmitting} isOnline={isOnline} minDate={minDate} dateColorScheme={dateColorScheme}
             handleChange={handleChange}
             handleTimeChange={(val) => {
               setFormData((prev) => ({ ...prev, bookingTime: val }));
@@ -575,13 +583,14 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
 // ── Shared form fields (used in both mobile + desktop panels) ─────────────────
 function MobileForm({
-  formData, errors, submitError, isSubmitting, minDate, dateColorScheme,
+  formData, errors, submitError, isSubmitting, isOnline, minDate, dateColorScheme,
   handleChange, handleTimeChange, handleSubmit,
 }: {
   formData: Record<string, string>;
   errors: Record<string, string>;
   submitError: string;
   isSubmitting: boolean;
+  isOnline: boolean;
   minDate: string;
   dateColorScheme: string;
   handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
@@ -590,6 +599,12 @@ function MobileForm({
 }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 max-w-lg" noValidate>
+      {!isOnline && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm font-medium text-amber-700 dark:text-amber-400" role="status">
+          You are offline. Your booking will be available to submit when the connection returns.
+        </div>
+      )}
+
       {submitError && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-medium text-red-500">
           {submitError}
@@ -646,6 +661,40 @@ function MobileForm({
             placeholder="e.g. Flat 5B, Park Street, Kolkata — 700016" autoComplete="street-address"
             className={inputCls(errors.customerAddress)} />
           {errors.customerAddress && <span className="text-xs text-red-500">{errors.customerAddress}</span>}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel>Event Type</FieldLabel>
+          <select name="eventType" value={formData.eventType} onChange={handleChange} className={inputCls()}>
+            <option value="">Select event type</option>
+            <option value="Birthday">Birthday</option>
+            <option value="Anniversary">Anniversary</option>
+            <option value="Wedding">Wedding</option>
+            <option value="Baby Shower">Baby Shower</option>
+            <option value="Corporate Event">Corporate Event</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel>Approx. Guests</FieldLabel>
+          <input type="number" name="guestCount" min={1} max={10000} value={formData.guestCount}
+            onChange={handleChange} placeholder="e.g. 25" className={inputCls(errors.guestCount)} />
+          {errors.guestCount && <span className="text-xs text-red-500">{errors.guestCount}</span>}
+        </div>
+
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <FieldLabel>Venue Type</FieldLabel>
+          <select name="venueType" value={formData.venueType} onChange={handleChange} className={inputCls()}>
+            <option value="">Select venue type</option>
+            <option value="Home">Home</option>
+            <option value="Banquet Hall">Banquet Hall</option>
+            <option value="Hotel">Hotel</option>
+            <option value="Restaurant">Restaurant</option>
+            <option value="Outdoor Venue">Outdoor Venue</option>
+            <option value="Office">Office</option>
+            <option value="Other">Other</option>
+          </select>
         </div>
 
         {/* Message */}
