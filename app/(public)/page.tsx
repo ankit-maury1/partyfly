@@ -3,6 +3,7 @@ import { getSiteConfig, getCategories, getKidsThemes, getHeroImages } from "@/li
 import HeroCarousel from "@/components/ui/hero-carousel";
 import CelebrationsSection from "@/components/ui/celebrations-section";
 import KidsThemesSection from "@/components/ui/kids-themes-section";
+import SpecializedServicesSection from "@/components/ui/specialized-services-section";
 // Client wrapper that owns ssr:false — must live in a Client Component, not here
 import ClientReviews from "@/components/ui/client-reviews-loader";
 
@@ -100,6 +101,10 @@ export default async function Home() {
           KIDS THEMES GRID (Client Component with Gender Slider)
          ══════════════════════════════════════════════════ */}
       <KidsThemesSection kidsThemes={kidsThemes} />
+      {/* ══════════════════════════════════════════════════
+          SPECIALIZED CELEBRATION SERVICES
+         ══════════════════════════════════════════════════ */}
+      <SpecializedServicesSection />
       {/* ══════════════════════════════════════════════════
           GOOGLE REVIEWS (Cached — 1h localStorage + /api/reviews)
          ══════════════════════════════════════════════════ */}

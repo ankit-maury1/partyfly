@@ -25,7 +25,6 @@ const POPULAR_TAGS = [
 
 // ── Shared result thumbnail ───────────────────────────────
 function ResultThumb({ r }: { r: SearchResult }) {
-  const fallback = r.type === "category" ? "📂" : r.type === "theme" ? "✨" : null;
   if (r.imageUrl) {
     return (
       <span className="relative flex h-10 w-10 shrink-0 overflow-hidden rounded-xl">
@@ -47,7 +46,7 @@ function ResultThumb({ r }: { r: SearchResult }) {
       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg"
       style={{ background: "var(--pf-accent-soft)", color: "var(--pf-accent)" }}
     >
-      {fallback || "🎉"}
+      <span className="h-3 w-3 rounded-full border-2 border-current" aria-hidden="true" />
     </span>
   );
 }
@@ -120,7 +119,7 @@ function ResultsContent({
   if (query.trim()) {
     return (
       <div className="flex flex-col items-center px-4 py-10 text-center">
-        <span className="mb-3 text-4xl">🔍</span>
+        <span className="mb-3 h-8 w-8 rounded-full border-4 border-(--pf-accent) border-r-transparent" aria-hidden="true" />
         <p className="text-sm font-semibold" style={{ color: "var(--pf-text)" }}>
           No results for &ldquo;{query}&rdquo;
         </p>

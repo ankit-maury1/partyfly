@@ -16,33 +16,6 @@ interface ContactFormProps {
   whatsappNumber?: string;
 }
 
-// ── Celebration Emoji Map ─────────────────────────────────
-const celebrationEmojis: Record<string, string> = {
-  birthday: "🎂",
-  anniversary: "💍",
-  wedding: "👰",
-  "baby shower": "🍼",
-  engagement: "💑",
-  graduation: "🎓",
-  "baby announcement": "👶",
-  reunion: "🤝",
-  farewell: "👋",
-  "kids party": "🎈",
-  corporate: "💼",
-  festival: "🎆",
-  christmas: "🎄",
-  "new year": "🥂",
-  default: "🎉",
-};
-
-function getCelebrationEmoji(name: string): string {
-  const lower = name.toLowerCase();
-  for (const [key, emoji] of Object.entries(celebrationEmojis)) {
-    if (lower.includes(key)) return emoji;
-  }
-  return celebrationEmojis.default;
-}
-
 // ── Time Picker (same as BookingForm) ────────────────────
 function TimePicker({
   value,
@@ -278,13 +251,13 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
           </svg>
         </div>
         <h2 className="mb-3 text-3xl font-extrabold" style={{ color: "var(--pf-text)" }}>
-          Message Sent Successfully! 🎉
+          Message Sent Successfully!
         </h2>
         <p className="mx-auto mb-2 max-w-md text-base leading-relaxed" style={{ color: "var(--pf-text-secondary)" }}>
           Thank you, <strong style={{ color: "var(--pf-text)" }}>{formData.name}</strong>! We have received your message and sent a confirmation to your email.
         </p>
         <p className="mb-8 text-xs text-green-400 font-semibold animate-pulse">
-          ↗ Redirecting to WhatsApp to chat with our team...
+          Redirecting to WhatsApp to chat with our team...
         </p>
         <div className="flex w-full max-w-xs flex-col gap-4">
           <button
@@ -418,7 +391,6 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             <div className="flex flex-wrap gap-2">
               {categories.map((cat) => {
                 const isSelected = formData.category === cat.name;
-                const emoji = getCelebrationEmoji(cat.name);
                 return (
                   <button
                     key={cat._id}
@@ -436,7 +408,7 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
                       transform: isSelected ? "scale(1.04)" : "scale(1)",
                     }}
                   >
-                    <span className="text-base leading-none">{emoji}</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                     <span>{cat.name}</span>
                     {isSelected && (
                       <span className="ml-0.5 text-white/80">✓</span>

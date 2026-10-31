@@ -232,7 +232,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         priceText += ` (MRP: ₹${service.priceActual.toLocaleString("en-IN")})`;
       // Customer-voice fallback message (mirrors whatsapp.ts)
       const lines = [
-        `Hi! 👋 I just placed a booking request on *PartyFly* and wanted to confirm it here on WhatsApp.`,
+        `Hi! I just placed a booking request on *PartyFly* and wanted to confirm it here on WhatsApp.`,
         ``,
         `Here are my details:`,
         ``,
@@ -249,7 +249,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         ``,
         `*Service Page:* ${serviceUrl}`,
         ``,
-        `Please let me know once my booking is confirmed. Thank you! 🙏`,
+        `Please let me know once my booking is confirmed. Thank you!`,
       ].filter(Boolean).join("\n");
       return `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`;
     })();
@@ -284,7 +284,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
               </div>
 
               <h3 className="mb-2 text-lg font-extrabold text-(--pf-text)">
-                One More Step! 📲
+                One More Step
               </h3>
               <p className="mb-1 text-sm leading-relaxed text-(--pf-text-secondary)">
                 Your booking form has been submitted. To ensure our team sees it
@@ -330,7 +330,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="mb-2 text-2xl font-extrabold text-(--pf-text)">Booking Received! 🎉</h2>
+        <h2 className="mb-2 text-2xl font-extrabold text-(--pf-text)">Booking Received!</h2>
         <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-(--pf-text-secondary)">
           Thank you, <strong className="text-(--pf-text)">{formData.customerName}</strong>! We've saved your request and sent a confirmation to your email.
         </p>
@@ -433,7 +433,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
             {/* Meta row */}
             <div className="mt-2 flex flex-wrap gap-4 text-xs font-medium text-(--pf-text-secondary)">
-              {service.location && <span>📍 {service.location}</span>}
+              {service.location && <span>{service.location}</span>}
               {service.duration && (
                 <span className="flex items-center gap-1">
                   <svg className="h-3.5 w-3.5 text-(--pf-accent)" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -525,7 +525,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
               )}
             </div>
             <div className="mt-2.5 flex flex-wrap gap-4 text-xs font-medium text-white/70">
-              {service.location && <span>📍 {service.location}</span>}
+              {service.location && <span>{service.location}</span>}
               {service.duration && (
                 <span className="flex items-center gap-1">
                   <svg className="h-3.5 w-3.5 text-fuchsia-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

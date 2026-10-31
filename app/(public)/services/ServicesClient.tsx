@@ -119,7 +119,7 @@ export default function ServicesClient({
         noResults ? (
           <section className="px-5 py-12 text-center sm:px-8 lg:px-12">
             <div className="mx-auto max-w-md">
-              <span className="text-5xl">🔍</span>
+              <span className="mx-auto block h-10 w-10 rounded-full border-4 border-(--pf-accent) border-r-transparent" aria-hidden="true" />
               <h2 className="mt-4 text-xl font-bold" style={{ color: "var(--pf-text)" }}>
                 No services found
               </h2>

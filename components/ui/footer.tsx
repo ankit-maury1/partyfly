@@ -9,13 +9,12 @@ const quickLinks = [
   { label: "Contact Us", href: "/contact" },
 ];
 
-// const serviceLinks = [
-//   { label: "Birthday Decorations", href: "/services/birthday" },
-//   { label: "Anniversary Setups", href: "/services/anniversary" },
-//   { label: "Wedding Decor", href: "/services/wedding" },
-//   { label: "Baby Shower", href: "/services/baby-shower" },
-//   { label: "Engagement", href: "/services/engagement" },
-// ];
+const serviceLinks = [
+  { label: "Birthday Decorations", href: "/services?category=birthday" },
+  { label: "Wedding Decor", href: "/services?category=wedding" },
+  { label: "Kids Themes", href: "/themes#kids-themes" },
+  { label: "Photography", href: "/services?category=photography" },
+];
 
 export default function Footer({ config }: { config: any }) {
   const currentYear = new Date().getFullYear();
@@ -36,9 +35,21 @@ export default function Footer({ config }: { config: any }) {
         }}
       />
 
-      <div className="mx-auto max-w-7xl px-5 pt-16 pb-8 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-7xl px-5 pt-12 pb-6 sm:px-8 sm:pt-14 lg:px-12">
+        <div className="mb-12 flex flex-col gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-[var(--pf-gradient-end)]">PartyFly Kolkata</p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">Make your next celebration memorable.</h2>
+          </div>
+          <Link
+            href="/book"
+            className="inline-flex w-fit items-center justify-center rounded-lg border border-white/20 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:border-white/50 hover:bg-white/10"
+          >
+            Plan your event
+          </Link>
+        </div>
         {/* ── Grid ──────────────────────────────────────────── */}
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2 text-xl font-extrabold text-white">
@@ -162,7 +173,7 @@ export default function Footer({ config }: { config: any }) {
           </div>
 
           {/* Services */}
-          {/* <div>
+          <div>
             <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-white/80">
               Services
             </h3>
@@ -179,10 +190,10 @@ export default function Footer({ config }: { config: any }) {
                 </li>
               ))}
             </ul>
-          </div> */}
+          </div>
 
           {/* Contact */}
-          <div>
+          <div className="lg:pl-8">
             <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-white/80">
               Contact Us
             </h3>
@@ -234,7 +245,7 @@ export default function Footer({ config }: { config: any }) {
                       d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                     />
                   </svg>
-                  <span className="font-medium"> +{config?.contact?.phone}</span>
+                  <span className="font-medium"> {config?.contact?.phone}</span>
                 </a>
               </li>
               <li>
@@ -265,12 +276,12 @@ export default function Footer({ config }: { config: any }) {
         </div>
 
         {/* ── Copyright ─────────────────────────────────────── */}
-        <div className="border-t border-white/[0.06] text-center">
+        <div className="mt-10 flex flex-col gap-2 border-t border-white/[0.1] pt-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p className="text-xs" style={{ color: "var(--pf-footer-muted)" }}>
-            © {currentYear} PartyFly. All rights reserved. Made with 💜 in Kolkata.
+            © {currentYear} PartyFly. All rights reserved. Made in Kolkata.
           </p>
           <p className="text-xs" style={{ color: "var(--pf-footer-muted)" }}>
-            Develped & Managed by <Link href="https://techparichay.com">TechParichay AI Labs Pvt. Ltd.</Link>
+            Developed &amp; Managed by <Link className="text-white/70 hover:text-white" href="https://techparichay.com">TechParichay AI Labs Pvt. Ltd.</Link>
           </p>
         </div>
       </div>

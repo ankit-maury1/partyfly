@@ -483,7 +483,7 @@ export default async function ServiceDetailPage({
                             {/* Guarantee strip */}
                             <div className="bg-[var(--pf-surface)] px-6 py-3.5 text-center">
                                 <p className="text-xs text-pf-text-secondary">
-                                    ✨ Free consultation • No hidden charges • 100% refundable deposit
+                                    <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-pf-accent align-middle" aria-hidden="true" /> Free consultation • No hidden charges • 100% refundable deposit
                                 </p>
                             </div>
                         </div>
