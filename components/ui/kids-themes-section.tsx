@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import SectionHeading from "@/components/ui/section-heading";
@@ -14,7 +14,62 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
   const handleFilterChange = (newFilter: "boy" | "girl") => {
     if (newFilter === filter) return;
     setFilter(newFilter);
+    if (typeof window !== "undefined" && window.location.pathname === "/themes") {
+      window.history.replaceState(null, "", `/themes?gender=${newFilter}#kids-themes`);
+    }
   };
+
+  // Sync with URL query (?gender=girl / ?gender=boy) and custom event from navbar
+  useEffect(() => {
+    const handleGenderUpdate = (gender: "boy" | "girl", shouldScroll = false) => {
+      setFilter(gender);
+      if (shouldScroll) {
+        setTimeout(() => {
+          const el = document.getElementById("kids-themes");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth" });
+          }
+        }, 120);
+      }
+    };
+
+    const checkUrl = () => {
+      if (typeof window === "undefined") return;
+      const params = new URLSearchParams(window.location.search);
+      const genderParam = params.get("gender")?.toLowerCase();
+      const hasKidsThemesHash = window.location.hash.toLowerCase().includes("kids-themes");
+
+      if (genderParam === "girl" || genderParam === "boy") {
+        handleGenderUpdate(genderParam, hasKidsThemesHash);
+      } else if (hasKidsThemesHash) {
+        setTimeout(() => {
+          const el = document.getElementById("kids-themes");
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth" });
+          }
+        }, 120);
+      }
+    };
+
+    checkUrl();
+
+    const handleCustomEvent = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail === "girl" || detail === "boy") {
+        handleGenderUpdate(detail, true);
+      }
+    };
+
+    window.addEventListener("partyfly:set-kids-theme-gender", handleCustomEvent);
+    window.addEventListener("popstate", checkUrl);
+    window.addEventListener("hashchange", checkUrl);
+
+    return () => {
+      window.removeEventListener("partyfly:set-kids-theme-gender", handleCustomEvent);
+      window.removeEventListener("popstate", checkUrl);
+      window.removeEventListener("hashchange", checkUrl);
+    };
+  }, []);
 
   const filteredThemes = useMemo(() => {
     return themes.filter((theme: any) => {
@@ -49,7 +104,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
   };
 
   return (
-    <section id="kids-themes" className="relative px-4 py-12 sm:px-8 sm:py-16 lg:px-12">
+    <section id="kids-themes" className="relative px-4 py-12 sm:px-8 sm:py-16 lg:px-12 scroll-mt-24">
       <div className="mx-auto max-w-7xl">
         <SectionHeading
           label="Designed for little legends"
@@ -118,9 +173,6 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
                     <svg className="h-4 w-4 shrink-0 text-pf-accent transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    {/* <p className="mt-0.5 text-[10px] text-(--pf-text-muted) sm:mt-1 sm:text-xs hidden sm:block">
-                      {theme.count} {theme.count === 1 ? 'Theme' : 'Themes'}
-                    </p> */}
                   </div>
                 </Link>
               </div>

@@ -8,6 +8,7 @@ import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
 import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
+import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 import type { ICategory, ITheme, IService, ISiteConfig, ITestimonial, GooglePlaceData } from "@/types";
 
 export const getHeroImages = cache(
@@ -52,6 +53,22 @@ export const getSiteConfig = cache(
           .select("brand contact social seo hero categoriesSection ctaBanner -_id")
           .lean();
         if (!config) return null;
+        
+        if (config?.contact) {
+          const waRaw =
+            typeof (config.contact as any).whatsapp === "object"
+              ? (config.contact as any).whatsapp?.number || (config.contact as any).whatsapp?.displayNumber
+              : (config.contact as any).whatsapp;
+          (config.contact as any).whatsapp = {
+            number: formatWhatsAppNumber(waRaw),
+            displayNumber: formatPhoneDisplay(waRaw),
+            defaultMessage:
+              (typeof (config.contact as any).whatsapp === "object"
+                ? (config.contact as any).whatsapp?.defaultMessage
+                : "") || "Hi! I want to book a decoration.",
+          };
+          (config.contact as any).phone = formatPhoneDisplay(config.contact.phone || waRaw);
+        }
         
         return config as unknown as ISiteConfig;
       } catch (error) {

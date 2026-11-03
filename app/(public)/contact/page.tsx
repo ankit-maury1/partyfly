@@ -1,4 +1,5 @@
 import { getCategories, getSiteConfig } from "@/lib/data-fetchers";
+import { formatWhatsAppNumber } from "@/lib/phone";
 import ContactForm from "./ContactForm";
 
 // Revalidate every 5 minutes for contact form data (categories, site config)
@@ -15,10 +16,11 @@ export default async function ContactPage() {
     getSiteConfig(),
   ]);
 
-  const whatsappNumber =
-    (typeof siteConfig?.contact?.whatsapp === "string"
+  const whatsappNumber = formatWhatsAppNumber(
+    typeof siteConfig?.contact?.whatsapp === "string"
       ? siteConfig.contact.whatsapp
-      : (siteConfig?.contact?.whatsapp as any)?.number) || "919876543210";
+      : (siteConfig?.contact?.whatsapp as any)?.number || siteConfig?.contact?.phone
+  );
 
   return (
     <main className="min-h-screen" style={{ background: "var(--pf-bg)" }}>

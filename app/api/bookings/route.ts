@@ -11,6 +11,7 @@ import {
 import { getServiceUrlSlug } from "@/lib/format";
 import { buildBookingWhatsAppUrl } from "@/lib/whatsapp";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 import { sendAdminBookingPushNotification } from "@/lib/firebase-admin";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -122,9 +123,10 @@ export async function POST(req: NextRequest) {
     };
 
     // ── Save to Database ─────────────────────────────────
+    const normalizedCustomerPhone = formatPhoneDisplay(customerPhone);
     const newBooking = await Booking.create({
       customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
+      customerPhone: normalizedCustomerPhone,
       customerEmail: customerEmail.trim().toLowerCase(),
       customerAddress: customerAddress?.trim() || "",
       bookingDate,
@@ -148,7 +150,7 @@ export async function POST(req: NextRequest) {
     const whatsappUrl = buildBookingWhatsAppUrl({
       config: siteConfig,
       customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
+      customerPhone: normalizedCustomerPhone,
       customerEmail: customerEmail.trim().toLowerCase(),
       customerAddress: customerAddress?.trim(),
       serviceName: service.title,
@@ -183,7 +185,7 @@ export async function POST(req: NextRequest) {
       data: {
         bookingId: newBooking._id.toString(),
         customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
+        customerPhone: normalizedCustomerPhone,
         customerEmail: customerEmail.trim().toLowerCase(),
         customerAddress: customerAddress?.trim() || "",
         serviceName: service.title,
@@ -202,7 +204,7 @@ export async function POST(req: NextRequest) {
     sendAdminBookingPushNotification({
       bookingId: newBooking._id.toString(),
       customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
+      customerPhone: normalizedCustomerPhone,
       serviceName: service.title,
       price: service.priceDiscounted || service.priceActual || 0,
       bookingDate,
@@ -217,7 +219,7 @@ export async function POST(req: NextRequest) {
         sendCustomerBookingReceivedEmail({
           email: customerEmail.trim().toLowerCase(),
           customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
+          customerPhone: normalizedCustomerPhone,
           customerAddress: customerAddress?.trim(),
           serviceName: service.title,
           serviceUrl: resolvedServiceUrl,
@@ -226,13 +228,13 @@ export async function POST(req: NextRequest) {
           priceDiscounted: service.priceDiscounted,
           priceActual: service.priceActual,
           message: message?.trim(),
-          contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
-          contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+          contactPhone: formatPhoneDisplay(siteConfig?.contact?.phone || siteConfig?.contact?.whatsapp?.displayNumber),
+          contactWhatsapp: formatWhatsAppNumber(siteConfig?.contact?.whatsapp?.number || siteConfig?.contact?.phone),
         }),
         sendAdminNotificationEmail({
           adminEmails,
           customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
+          customerPhone: normalizedCustomerPhone,
           customerEmail: customerEmail.trim().toLowerCase(),
           customerAddress: customerAddress?.trim(),
           serviceName: service.title,

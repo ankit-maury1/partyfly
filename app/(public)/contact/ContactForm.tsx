@@ -445,7 +445,7 @@ export default function ContactForm({ categories, whatsappNumber }: ContactFormP
             name="phone"
             value={formData.phone}
             onChange={handleChange}
-            placeholder="e.g. 9876543210"
+            placeholder="e.g. 98765 43210 or +91 98765 43210"
             className="rounded-xl border px-4 py-3 text-sm outline-none transition-all"
             style={{
               background: "var(--pf-bg)",

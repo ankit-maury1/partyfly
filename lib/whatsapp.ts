@@ -3,17 +3,17 @@
  * Used by booking API, contact API, and admin notification system.
  */
 
+import { formatWhatsAppNumber, formatPhoneDisplay } from "@/lib/phone";
+
 function waNumber(config: any): string {
   const wa = config?.contact?.whatsapp;
-  // Handle old DB shape: contact.whatsapp = "9580305553" (plain string)
-  if (typeof wa === "string" && wa) return wa.replace(/\D/g, "");
-  // Handle new DB shape: contact.whatsapp = { number: "91...", ... }
   const raw =
-    (typeof wa === "object" ? wa?.number : null) ||
+    (typeof wa === "object" ? wa?.number || wa?.displayNumber : null) ||
+    (typeof wa === "string" && wa ? wa : null) ||
     config?.contact?.phone ||
     process.env.ADMIN_WHATSAPP_NUMBER ||
     "";
-  return raw.replace(/\D/g, "");
+  return formatWhatsAppNumber(raw);
 }
 
 export function buildBookingWhatsAppUrl(params: {
@@ -58,7 +58,7 @@ export function buildBookingWhatsAppUrl(params: {
     `Here are my details:`,
     ``,
     `*Name:* ${customerName}`,
-    `*Phone:* ${customerPhone}`,
+    `*Phone:* ${formatPhoneDisplay(customerPhone)}`,
     `*Email:* ${customerEmail}`,
     customerAddress ? `*Address:* ${customerAddress}` : null,
     ``,
@@ -104,7 +104,7 @@ export function buildContactWhatsAppUrl(params: {
     `Here are my details:`,
     ``,
     `Name: ${customerName}`,
-    `Phone: ${customerPhone}`,
+    `Phone: ${formatPhoneDisplay(customerPhone)}`,
     `Email: ${customerEmail}`,
     customerAddress ? `Address: ${customerAddress}` : null,
     category ? `Celebration type: ${category}` : null,

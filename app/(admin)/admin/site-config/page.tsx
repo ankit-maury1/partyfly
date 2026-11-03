@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/admin/toast";
+import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 
 export default function SiteConfigPage() {
   const [config, setConfig] = useState<any>(null);
@@ -187,8 +188,49 @@ export default function SiteConfigPage() {
               <div>
                 <h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, color: "var(--admin-text)" }}>Contact Details</h4>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                  <div><label className="admin-label">WhatsApp Number (e.g., 919876543210)</label><input className="admin-input" value={typeof config?.contact?.whatsapp === "object" ? (config?.contact?.whatsapp?.number || "") : (config?.contact?.whatsapp || "")} onChange={e => updateConfig("contact", "whatsapp", { ...(typeof config?.contact?.whatsapp === "object" ? config.contact.whatsapp : {}), number: e.target.value, displayNumber: `+${e.target.value}`, defaultMessage: config?.contact?.whatsapp?.defaultMessage || "Hi! I want to book a decoration." })} /></div>
-                  <div><label className="admin-label">Phone (displayed in menu/footer)</label><input className="admin-input" value={config?.contact?.phone || ""} onChange={e => updateConfig("contact", "phone", e.target.value)} /></div>
+                  <div>
+                    <label className="admin-label">WhatsApp Number (e.g., 918318238708)</label>
+                    <input
+                      className="admin-input"
+                      value={typeof config?.contact?.whatsapp === "object" ? (config?.contact?.whatsapp?.number || "") : (config?.contact?.whatsapp || "")}
+                      onChange={e => updateConfig("contact", "whatsapp", {
+                        ...(typeof config?.contact?.whatsapp === "object" ? config.contact.whatsapp : {}),
+                        number: e.target.value,
+                        displayNumber: formatPhoneDisplay(e.target.value),
+                        defaultMessage: config?.contact?.whatsapp?.defaultMessage || "Hi! I want to book a decoration.",
+                      })}
+                      onBlur={() => {
+                        const raw = typeof config?.contact?.whatsapp === "object" ? config?.contact?.whatsapp?.number : config?.contact?.whatsapp;
+                        if (raw) {
+                          updateConfig("contact", "whatsapp", {
+                            ...(typeof config?.contact?.whatsapp === "object" ? config.contact.whatsapp : {}),
+                            number: formatWhatsAppNumber(raw),
+                            displayNumber: formatPhoneDisplay(raw),
+                            defaultMessage: config?.contact?.whatsapp?.defaultMessage || "Hi! I want to book a decoration.",
+                          });
+                        }
+                      }}
+                    />
+                    <span style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 4, display: "block" }}>
+                      Display format: {formatPhoneDisplay(typeof config?.contact?.whatsapp === "object" ? config?.contact?.whatsapp?.number : config?.contact?.whatsapp)}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="admin-label">Phone (displayed in menu/footer)</label>
+                    <input
+                      className="admin-input"
+                      value={config?.contact?.phone || ""}
+                      onChange={e => updateConfig("contact", "phone", e.target.value)}
+                      onBlur={() => {
+                        if (config?.contact?.phone) {
+                          updateConfig("contact", "phone", formatPhoneDisplay(config.contact.phone));
+                        }
+                      }}
+                    />
+                    <span style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 4, display: "block" }}>
+                      Display format: {formatPhoneDisplay(config?.contact?.phone)}
+                    </span>
+                  </div>
                   <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Email</label><input className="admin-input" value={config?.contact?.email || ""} onChange={e => updateConfig("contact", "email", e.target.value)} /></div>
                 </div>
               </div>

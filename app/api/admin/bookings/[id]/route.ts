@@ -8,6 +8,7 @@ import {
 } from "@/lib/email";
 import { getServiceUrlSlug } from "@/lib/format";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -85,8 +86,8 @@ export async function PATCH(
           priceDiscounted: updated.serviceSnapshot?.priceDiscounted,
           priceActual: updated.serviceSnapshot?.priceActual,
           message: updated.message,
-          contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
-          contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+          contactPhone: formatPhoneDisplay(siteConfig?.contact?.phone || siteConfig?.contact?.whatsapp?.displayNumber),
+          contactWhatsapp: formatWhatsAppNumber(siteConfig?.contact?.whatsapp?.number || siteConfig?.contact?.phone),
         });
       } catch (emailErr) {
         console.error("[admin-booking-update] Confirmation email error:", emailErr);
@@ -106,8 +107,8 @@ export async function PATCH(
           date: updated.bookingDate,
           time: updated.bookingTime,
           reason: body.cancellationReason || body.reason || updated.cancellationReason,
-          contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
-          contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+          contactPhone: formatPhoneDisplay(siteConfig?.contact?.phone || siteConfig?.contact?.whatsapp?.displayNumber),
+          contactWhatsapp: formatWhatsAppNumber(siteConfig?.contact?.whatsapp?.number || siteConfig?.contact?.phone),
         });
       } catch (emailErr) {
         console.error("[admin-booking-update] Cancellation email error:", emailErr);

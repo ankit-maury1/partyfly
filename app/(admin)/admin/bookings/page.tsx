@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { useToast } from "@/components/admin/toast";
 import Link from "next/link";
 import { getServiceUrlSlug } from "@/lib/format";
+import { formatPhoneDisplay, formatWhatsAppNumber, formatPhoneTel } from "@/lib/phone";
 import {
   MdDelete,
   MdVisibility,
@@ -484,7 +485,9 @@ export default function BookingsPage() {
               <tbody>
                 {filtered.map((booking) => {
                   const locked = isBookingLocked(booking);
-                  const cleanPhone = booking.customerPhone?.replace(/[\s-+]/g, "") || "";
+                  const cleanPhone = formatWhatsAppNumber(booking.customerPhone);
+                  const displayPhone = formatPhoneDisplay(booking.customerPhone);
+                  const telPhone = formatPhoneTel(booking.customerPhone);
                   const daysLeft = activeTab === "deleted" ? getDaysRemainingInTrash(booking.deletedAt) : 0;
 
                   return (
@@ -512,7 +515,7 @@ export default function BookingsPage() {
                               color: "var(--admin-text-muted)",
                             }}
                           >
-                            <MdPhone size={12} /> {booking.customerPhone}
+                            <MdPhone size={12} /> {displayPhone}
                           </span>
                           {booking.message && (
                             <span
@@ -701,7 +704,9 @@ export default function BookingsPage() {
           <div className="admin-cards-view" style={{ display: "none", flexDirection: "column", gap: 12 }}>
             {filtered.map((booking) => {
               const locked = isBookingLocked(booking);
-              const cleanPhone = booking.customerPhone?.replace(/[\s-+]/g, "") || "";
+              const cleanPhone = formatWhatsAppNumber(booking.customerPhone);
+              const displayPhone = formatPhoneDisplay(booking.customerPhone);
+              const telPhone = formatPhoneTel(booking.customerPhone);
               const daysLeft = activeTab === "deleted" ? getDaysRemainingInTrash(booking.deletedAt) : 0;
 
               return (
@@ -728,7 +733,7 @@ export default function BookingsPage() {
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 16 }}>{booking.customerName}</div>
                       <div style={{ fontSize: 12, color: "var(--admin-text-muted)", marginTop: 2 }}>
-                        {booking.customerPhone} · {booking.customerEmail}
+                        {displayPhone} · {booking.customerEmail}
                       </div>
                     </div>
                     <div>

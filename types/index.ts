@@ -131,7 +131,7 @@ export interface ISiteConfig {
   businessEmail?: string;
   businessAddress?: string;
   contact?: {
-    whatsapp?: string;
+    whatsapp?: string | { number?: string; displayNumber?: string; defaultMessage?: string };
     phone?: string;
     email?: string;
   };
@@ -191,7 +191,7 @@ export interface ISiteConfig {
     ctaLabel?: string;
   };
   socialLinks?: {
-    whatsapp?: string;
+    whatsapp?: string | { number?: string; displayNumber?: string; defaultMessage?: string };
     instagram?: string;
     facebook?: string;
     youtube?: string;

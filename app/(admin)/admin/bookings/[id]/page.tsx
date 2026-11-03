@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/toast";
 import Link from "next/link";
 import { getServiceUrlSlug } from "@/lib/format";
+import { formatPhoneDisplay, formatWhatsAppNumber, formatPhoneTel } from "@/lib/phone";
 import {
   MdArrowBack,
   MdEmail,
@@ -188,7 +189,9 @@ export default function BookingDetailsPage() {
 
   const sc = statusConfig[booking.status] || statusConfig.Pending;
   const StatusIcon = sc.icon;
-  const cleanPhone = booking.customerPhone?.replace(/[\s-+]/g, "") || "";
+  const cleanPhone = formatWhatsAppNumber(booking.customerPhone);
+  const displayPhone = formatPhoneDisplay(booking.customerPhone);
+  const telPhone = formatPhoneTel(booking.customerPhone);
   const locked = isBookingLocked(booking);
 
   return (
@@ -355,11 +358,11 @@ export default function BookingDetailsPage() {
               <div className="pf-info-label">Phone Number</div>
               <div className="pf-info-value-row">
                 <MdPhone size={15} color="var(--admin-text-muted)" className="pf-shrink-0" />
-                <a href={`tel:${booking.customerPhone}`} className="pf-link">
-                  {booking.customerPhone}
+                <a href={telPhone} className="pf-link">
+                  {displayPhone}
                 </a>
                 <button
-                  onClick={() => copyToClipboard(booking.customerPhone)}
+                  onClick={() => copyToClipboard(displayPhone)}
                   className="admin-btn admin-btn-ghost pf-copy-btn"
                   title="Copy phone"
                 >
@@ -406,7 +409,7 @@ export default function BookingDetailsPage() {
             >
               <IoLogoWhatsapp size={16} /> WhatsApp
             </a>
-            <a href={`tel:${booking.customerPhone}`} className="admin-btn admin-btn-secondary admin-btn-sm pf-qa-btn">
+            <a href={telPhone} className="admin-btn admin-btn-secondary admin-btn-sm pf-qa-btn">
               <MdPhone size={16} /> Call
             </a>
             <a href={`mailto:${booking.customerEmail}`} className="admin-btn admin-btn-secondary admin-btn-sm pf-qa-btn">

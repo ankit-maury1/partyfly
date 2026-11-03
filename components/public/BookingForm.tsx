@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getServiceUrlSlug } from "@/lib/format";
 import { useTheme } from "@/components/ui/theme-provider";
+import { formatWhatsAppNumber, formatPhoneDisplay } from "@/lib/phone";
 
 interface ServiceData {
   _id: string;
@@ -222,7 +223,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
   const handleWhatsAppRedirect = () => {
     setShowWhatsAppAlert(false);
     const url = whatsappUrl || (() => {
-      const phone = whatsappNumber?.replace(/[\s\-+]/g, "") || "918318238708";
+      const phone = formatWhatsAppNumber(whatsappNumber);
       const serviceUrl = `${window.location.origin}/services/${getServiceUrlSlug(service)}`;
       let priceText = `₹${service.priceDiscounted.toLocaleString("en-IN")}`;
       if (service.priceActual > service.priceDiscounted)
@@ -234,7 +235,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         `Here are my details:`,
         ``,
         `*Name:* ${formData.customerName}`,
-        `*Phone:* ${formData.customerPhone}`,
+        `*Phone:* ${formatPhoneDisplay(formData.customerPhone)}`,
         `*Email:* ${formData.customerEmail}`,
         formData.customerAddress ? `*Address:* ${formData.customerAddress}` : null,
         ``,
@@ -624,7 +625,7 @@ function MobileForm({
         <div className="flex flex-col gap-1.5">
           <FieldLabel>Phone Number *</FieldLabel>
           <input type="tel" name="customerPhone" value={formData.customerPhone} onChange={handleChange}
-            placeholder="e.g. 9876543210" autoComplete="tel" className={inputCls(errors.customerPhone)} />
+            placeholder="e.g. 98765 43210 or +91 98765 43210" autoComplete="tel" className={inputCls(errors.customerPhone)} />
           {errors.customerPhone && <span className="text-xs text-red-500">{errors.customerPhone}</span>}
         </div>
 
