@@ -14,6 +14,7 @@ import { getSiteConfig } from "@/lib/data-fetchers";
 import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 import { sendAdminBookingPushNotification } from "@/lib/firebase-admin";
 import { checkRateLimit } from "@/lib/rate-limit";
+import crypto from "node:crypto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -124,7 +125,9 @@ export async function POST(req: NextRequest) {
 
     // ── Save to Database ─────────────────────────────────
     const normalizedCustomerPhone = formatPhoneDisplay(customerPhone);
+    const bookingReference = `PF-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
     const newBooking = await Booking.create({
+      bookingReference,
       customerName: customerName.trim(),
       customerPhone: normalizedCustomerPhone,
       customerEmail: customerEmail.trim().toLowerCase(),
@@ -260,7 +263,11 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, bookingId: newBooking._id, whatsappUrl },
+      {
+        success: true,
+        bookingReference: newBooking.bookingReference,
+        whatsappUrl,
+      },
       { status: 201 }
     );
   } catch (error: any) {

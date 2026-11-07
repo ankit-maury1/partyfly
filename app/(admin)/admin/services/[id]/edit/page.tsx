@@ -1,12 +1,26 @@
 "use client";
 
-import { useState, useEffect, use, useRef } from "react";
+import { useState, useEffect, use, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/toast";
 import ImageUpload from "@/components/admin/image-upload";
 import MultiImageUpload, { ImageType } from "@/components/admin/multi-image-upload";
 import Modal from "@/components/admin/modal";
+import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
 import { MdAdd } from "react-icons/md";
+
+const POPULAR_FEATURES: CreatableOption[] = [
+  { label: "Professional setup & dismantling", value: "Professional setup & dismantling", icon: "✨" },
+  { label: "Balloon arch & backdrop", value: "Balloon arch & backdrop", icon: "🎈" },
+  { label: "Theme-matched color palette", value: "Theme-matched color palette", icon: "🎨" },
+  { label: "Customized message board / name cut-out", value: "Customized message board / name cut-out", icon: "🪧" },
+  { label: "LED neon light sign", value: "LED neon light sign", icon: "💡" },
+  { label: "Cake table styling & props", value: "Cake table styling & props", icon: "🎂" },
+  { label: "Photo booth area with fun props", value: "Photo booth area with fun props", icon: "📸" },
+  { label: "Fairy lights & ambient lighting", value: "Fairy lights & ambient lighting", icon: "🌟" },
+  { label: "High-quality metallic / pastel balloons", value: "High-quality metallic / pastel balloons", icon: "🎈" },
+  { label: "On-time doorstep delivery & execution", value: "On-time doorstep delivery & execution", icon: "⏱️" },
+];
 
 export default function EditServicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -22,7 +36,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [savingCat, setSavingCat] = useState(false);
   const [catForm, setCatForm] = useState({ name: "", slug: "", icon: "", imageUrl: "", imageDeleteUrl: "", description: "", gradient: "from-gray-500 to-gray-700", count: 0, isActive: true });
-  const [featureInput, setFeatureInput] = useState("");
+
   const [form, setForm] = useState({
     title: "", slug: "", description: "", category: [] as string[], priceActual: "", priceDiscounted: "",
     location: "Kolkata", duration: "", imageUrl: "", imageDeleteUrl: "", images: [] as ImageType[], features: [] as string[],
@@ -105,7 +119,6 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
       }
     });
 
-    // Sync uploadedImagesRef.current to remove any image that was removed from newImages
     const newImageUrls = new Set(newImages.map(img => img.url));
     uploadedImagesRef.current = uploadedImagesRef.current.filter(img => newImageUrls.has(img.url));
 
@@ -122,23 +135,104 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
     });
   }
 
-  function toggleArrayField(field: "category" | "theme", value: string) {
-    setForm(prev => {
-      const current = prev[field] as string[];
-      const updated = current.includes(value) ? current.filter(item => item !== value) : [...current, value];
-      return { ...prev, [field]: updated };
-    });
-  }
+  // Transform categories to CreatableOption format
+  const categoryOptions = useMemo<CreatableOption[]>(() => {
+    return categories.map(c => ({
+      label: c.name,
+      value: c.shortId ? `${c.slug}-${c.shortId}` : c.slug,
+      icon: c.icon || "🎈",
+      description: c.description || undefined,
+    }));
+  }, [categories]);
 
-  function addFeature() {
-    if (featureInput.trim()) {
-      setForm(prev => ({ ...prev, features: [...prev.features, featureInput.trim()] }));
-      setFeatureInput("");
+  // Transform kidsThemes to CreatableOption format
+  const kidsThemeOptions = useMemo<CreatableOption[]>(() => {
+    return kidsThemes.map(t => ({
+      label: t.name,
+      value: t.shortId ? `${t.slug}-${t.shortId}` : t.slug,
+      icon: t.icon || "✨",
+    }));
+  }, [kidsThemes]);
+
+  // Combine popular features with already-entered features
+  const featureOptions = useMemo<CreatableOption[]>(() => {
+    const existingValues = new Set(POPULAR_FEATURES.map(f => f.value));
+    const customOptions: CreatableOption[] = form.features
+      .filter(f => !existingValues.has(f))
+      .map(f => ({ label: f, value: f, icon: "⭐" }));
+    return [...POPULAR_FEATURES, ...customOptions];
+  }, [form.features]);
+
+  async function handleCreateCategory(name: string): Promise<CreatableOption | null> {
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+          icon: "🎉",
+          description: `${name} decoration services`,
+          isActive: true,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Failed to create category");
+      }
+      const data = await res.json();
+      const createdCat = data.category;
+      const catId = createdCat.shortId ? `${createdCat.slug}-${createdCat.shortId}` : createdCat.slug;
+      setCategories(prev => [...prev, createdCat]);
+      showToast(`Category "${createdCat.name}" created!`, "success");
+      return {
+        label: createdCat.name,
+        value: catId,
+        icon: createdCat.icon || "🎉",
+      };
+    } catch (err: any) {
+      showToast(err.message || "Failed to create category", "error");
+      return null;
     }
   }
 
-  function removeFeature(index: number) {
-    setForm(prev => ({ ...prev, features: prev.features.filter((_, i) => i !== index) }));
+  async function handleCreateTheme(name: string): Promise<CreatableOption | null> {
+    try {
+      const res = await fetch("/api/admin/kids-themes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+          icon: "🎈",
+          gender: "both",
+          isActive: true,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Failed to create theme");
+      }
+      const data = await res.json();
+      const createdTheme = data.theme;
+      const themeId = createdTheme.shortId ? `${createdTheme.slug}-${createdTheme.shortId}` : createdTheme.slug;
+      setKidsThemes(prev => [...prev, createdTheme]);
+      showToast(`Theme "${createdTheme.name}" created!`, "success");
+      return {
+        label: createdTheme.name,
+        value: themeId,
+        icon: createdTheme.icon || "🎈",
+      };
+    } catch (err: any) {
+      showToast(err.message || "Failed to create theme", "error");
+      return null;
+    }
+  }
+
+  async function handleCreateFeature(label: string): Promise<CreatableOption | null> {
+    const trimmed = label.trim();
+    if (!trimmed) return null;
+    return { label: trimmed, value: trimmed, icon: "⭐" };
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -258,53 +352,70 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Basic Info</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-            <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Title *</label><input className="admin-input" value={form.title} onChange={e => updateField("title", e.target.value)} required /></div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label className="admin-label">Title *</label>
+              <input className="admin-input" value={form.title} onChange={e => updateField("title", e.target.value)} required />
+            </div>
+
             <div style={{ gridColumn: "1 / -1" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <label className="admin-label" style={{ marginBottom: 0 }}>Categories *</label>
-                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => setCatModalOpen(true)}><MdAdd size={14} /> New Category</button>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => setCatModalOpen(true)}>
+                  <MdAdd size={14} /> Full Category Details
+                </button>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {categories.map(c => (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => toggleArrayField("category", c.shortId ? `${c.slug}-${c.shortId}` : c.slug)}
-                    className={`admin-btn admin-btn-sm ${form.category.includes(c.shortId ? `${c.slug}-${c.shortId}` : c.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
-                  >
-                    {c.name}
-                  </button>
-                ))}
-              </div>
+              <CreatableMultiSelect
+                options={categoryOptions}
+                value={form.category}
+                onChange={(vals) => updateField("category", vals)}
+                placeholder="Search and select categories..."
+                emptyLabel="No categories found. Type a name to create one."
+                onCreate={handleCreateCategory}
+              />
             </div>
-            <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Description *</label><textarea className="admin-textarea" value={form.description} onChange={e => updateField("description", e.target.value)} required rows={3} /></div>
+
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label className="admin-label">Description *</label>
+              <textarea className="admin-textarea" value={form.description} onChange={e => updateField("description", e.target.value)} required rows={3} />
+            </div>
           </div>
         </div>
 
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Pricing & Details</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-            <div><label className="admin-label">Actual Price (₹) *</label><input className="admin-input" type="number" value={form.priceActual} onChange={e => updateField("priceActual", e.target.value)} required /></div>
-            <div><label className="admin-label">Discounted Price (₹) *</label><input className="admin-input" type="number" value={form.priceDiscounted} onChange={e => updateField("priceDiscounted", e.target.value)} required /></div>
-            <div><label className="admin-label">Location</label><input className="admin-input" value={form.location} onChange={e => updateField("location", e.target.value)} /></div>
-            <div style={{ display: "none" }}><label className="admin-label">Duration *</label><input className="admin-input" value={form.duration} onChange={e => updateField("duration", e.target.value)} required /></div>
+            <div>
+              <label className="admin-label">Actual Price (₹) *</label>
+              <input className="admin-input" type="number" value={form.priceActual} onChange={e => updateField("priceActual", e.target.value)} required />
+            </div>
+            <div>
+              <label className="admin-label">Discounted Price (₹) *</label>
+              <input className="admin-input" type="number" value={form.priceDiscounted} onChange={e => updateField("priceDiscounted", e.target.value)} required />
+            </div>
+            <div>
+              <label className="admin-label">Location</label>
+              <input className="admin-input" value={form.location} onChange={e => updateField("location", e.target.value)} />
+            </div>
+            <div style={{ display: "none" }}>
+              <label className="admin-label">Duration *</label>
+              <input className="admin-input" value={form.duration} onChange={e => updateField("duration", e.target.value)} required />
+            </div>
+
             <div style={{ gridColumn: "1 / -1" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <label className="admin-label" style={{ marginBottom: 0 }}>Kids Theme Tags</label>
-                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => setThemeModalOpen(true)}><MdAdd size={14} /> New Theme</button>
+                <button type="button" className="admin-btn admin-btn-sm admin-btn-secondary" style={{ padding: "4px 8px", fontSize: 12 }} onClick={() => setThemeModalOpen(true)}>
+                  <MdAdd size={14} /> Full Theme Details
+                </button>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {kidsThemes.map(t => (
-                  <button
-                    key={t._id}
-                    type="button"
-                    onClick={() => toggleArrayField("theme", t.shortId ? `${t.slug}-${t.shortId}` : t.slug)}
-                    className={`admin-btn admin-btn-sm ${form.theme.includes(t.shortId ? `${t.slug}-${t.shortId}` : t.slug) ? "admin-btn-primary" : "admin-btn-secondary"}`}
-                  >
-                    {t.name}
-                  </button>
-                ))}
-              </div>
+              <CreatableMultiSelect
+                options={kidsThemeOptions}
+                value={form.theme}
+                onChange={(vals) => updateField("theme", vals)}
+                placeholder="Search and select kids theme tags..."
+                emptyLabel="No themes found. Type a name to create one."
+                onCreate={handleCreateTheme}
+              />
             </div>
           </div>
         </div>
@@ -319,16 +430,18 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Features</h3>
-          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-            <input className="admin-input" value={featureInput} onChange={e => setFeatureInput(e.target.value)} placeholder="Add a feature..." onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addFeature(); } }} />
-            <button type="button" className="admin-btn admin-btn-secondary" onClick={addFeature}>Add</button>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--admin-accent)" }}>Features</h3>
+            <span style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>{form.features.length} selected</span>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {form.features.map((f, i) => (
-              <span key={i} className="admin-badge admin-badge-info" style={{ cursor: "pointer", padding: "5px 10px" }} onClick={() => removeFeature(i)}>{f} ✕</span>
-            ))}
-          </div>
+          <CreatableMultiSelect
+            options={featureOptions}
+            value={form.features}
+            onChange={(vals) => updateField("features", vals)}
+            placeholder="Select features or type custom inclusions..."
+            emptyLabel="No matching preset. Hit Enter to create."
+            onCreate={handleCreateFeature}
+          />
         </div>
 
         <div className="admin-card" style={{ padding: 16, marginBottom: 16 }}>

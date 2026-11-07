@@ -20,7 +20,10 @@ export async function GET(request: NextRequest) {
 
     const query: any = {};
     if (search) query.title = { $regex: search, $options: "i" };
-    if (category) query.category = category; // Mongoose automatically handles finding this in an array
+    if (category) {
+      const catList = category.split(",").map((c) => c.trim()).filter(Boolean);
+      query.category = catList.length > 1 ? { $in: catList } : catList[0];
+    }
     if (active === "true") query.isActive = true;
     if (active === "false") query.isActive = false;
 

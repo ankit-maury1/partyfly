@@ -8,6 +8,7 @@ import Sidebar from "@/components/admin/sidebar";
 import AdminHeader from "@/components/admin/admin-header";
 import { ToastProvider } from "@/components/admin/toast";
 import NotificationAlert from "@/components/admin/NotificationAlert";
+import PullToRefresh from "@/components/ui/pull-to-refresh";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -24,6 +25,7 @@ const pageTitles: Record<string, string> = {
   "/admin/dashboard": "Dashboard",
   "/admin/bookings": "Bookings",
   "/admin/services": "Services",
+  "/admin/image-pipeline": "Image Pipeline",
   "/admin/services/create": "Create Service",
   "/admin/categories": "Categories",
   "/admin/kids-themes": "Kids Themes",
@@ -48,17 +50,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    if (typeof window === "undefined") return "dark";
+    return (localStorage.getItem("admin-theme") as "dark" | "light") || "dark";
+  });
 
   // Read theme on mount
   useEffect(() => {
     const savedTheme = localStorage.getItem("admin-theme") as "dark" | "light";
-    if (savedTheme) {
-      setTheme(savedTheme);
-      document.documentElement.setAttribute("data-theme", savedTheme);
-    } else {
-      document.documentElement.setAttribute("data-theme", "dark");
-    }
+    document.documentElement.setAttribute("data-theme", savedTheme || "dark");
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -193,9 +193,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onToggleTheme={toggleTheme}
             />
 
-            <main style={{ padding: "16px", minHeight: "calc(100dvh - var(--admin-header-height))" }}>
-              {children}
-            </main>
+            <PullToRefresh>
+              <main className="admin-content">
+                {children}
+              </main>
+            </PullToRefresh>
           </div>
         </ToastProvider>
       </body>

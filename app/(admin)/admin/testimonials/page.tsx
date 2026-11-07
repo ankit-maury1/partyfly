@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useToast } from "@/components/admin/toast";
 import Modal from "@/components/admin/modal";
+import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
 import { MdAdd, MdEdit, MdDelete, MdStar } from "react-icons/md";
 
 export default function TestimonialsPage() {
@@ -13,6 +14,21 @@ export default function TestimonialsPage() {
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
   const [form, setForm] = useState({ name: "", initials: "", rating: 5, review: "", serviceUsed: "", isActive: true });
+  const [serviceOptions, setServiceOptions] = useState<CreatableOption[]>([]);
+
+  useEffect(() => {
+    fetch("/api/admin/services?limit=100")
+      .then((r) => r.json())
+      .then((data) => {
+        const sList: CreatableOption[] = (data.services || []).map((s: any) => ({
+          label: s.title,
+          value: s.title,
+          icon: "🎉",
+        }));
+        setServiceOptions(sList);
+      })
+      .catch(() => {});
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -104,7 +120,7 @@ export default function TestimonialsPage() {
           {Array.from({ length: 4 }).map((_, i) => <div key={i} className="admin-skeleton" style={{ height: 160, borderRadius: 12 }} />)}
         </div>
       ) : testimonials.length === 0 ? (
-        <div className="admin-empty"><div className="admin-empty-icon">💬</div><p>No testimonials yet</p></div>
+        <div className="admin-empty"><div className="admin-empty-icon">—</div><p>No testimonials yet</p></div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
           {testimonials.map((t) => (
@@ -160,7 +176,18 @@ export default function TestimonialsPage() {
               </div>
             </div>
             <div><label className="admin-label">Review *</label><textarea className="admin-textarea" value={form.review} onChange={e => setForm(p => ({ ...p, review: e.target.value }))} required rows={3} /></div>
-            <div><label className="admin-label">Service Used</label><input className="admin-input" value={form.serviceUsed} onChange={e => setForm(p => ({ ...p, serviceUsed: e.target.value }))} placeholder="Birthday Decoration" /></div>
+            <div>
+              <label className="admin-label">Service Used</label>
+              <CreatableMultiSelect
+                options={serviceOptions}
+                value={form.serviceUsed ? [form.serviceUsed] : []}
+                onChange={(vals) => setForm((p) => ({ ...p, serviceUsed: vals[0] || "" }))}
+                single={true}
+                placeholder="Select decoration service or type custom..."
+                emptyLabel="No matching services. Hit Enter to create."
+                onCreate={async (label) => ({ label: label.trim(), value: label.trim(), icon: "🎉" })}
+              />
+            </div>
           </div>
         </form>
       </Modal>

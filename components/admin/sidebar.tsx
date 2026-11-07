@@ -18,6 +18,7 @@ import {
   MdClose,
   MdPublic,
   MdOpenInNew,
+  MdAutoAwesome,
 } from "react-icons/md";
 
 interface SidebarProps {
@@ -34,6 +35,7 @@ const navItems = [
   { label: "Dashboard", href: "/admin/dashboard", icon: MdDashboard },
   { label: "Bookings", href: "/admin/bookings", icon: MdEventNote },
   { label: "Services", href: "/admin/services", icon: MdDesignServices },
+  { label: "Image Pipeline", href: "/admin/image-pipeline", icon: MdAutoAwesome },
   { label: "Categories", href: "/admin/categories", icon: MdCategory },
   { label: "Kids Themes", href: "/admin/kids-themes", icon: MdChildCare },
   { label: "Hero Images", href: "/admin/hero-images", icon: MdImage },

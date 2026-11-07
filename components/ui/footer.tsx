@@ -7,6 +7,9 @@ const quickLinks = [
   { label: "Services", href: "/services" },
   { label: "Themes", href: "/themes" },
   { label: "Contact Us", href: "/contact" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
+  { label: "Cancellation Policy", href: "/cancellation" },
 ];
 
 const serviceLinks = [

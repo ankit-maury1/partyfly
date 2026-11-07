@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Image from "next/image";
+import React, { useState } from "react";
+import SafeImage from "@/components/ui/safe-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getServiceUrlSlug } from "@/lib/format";
@@ -123,21 +123,6 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
   const [minDate] = useState(getMinimumBookingDate);
   const [showWhatsAppAlert, setShowWhatsAppAlert] = useState(false);
   const [bookingReference, setBookingReference] = useState("");
-  const [isOnline, setIsOnline] = useState(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine
-  );
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -170,10 +155,6 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
   const handleSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!validate()) return;
-    if (!navigator.onLine) {
-      setSubmitError("You appear to be offline. Reconnect to the internet and try again.");
-      return;
-    }
     setIsSubmitting(true);
     setSubmitError("");
     const [hStr, mStr] = formData.bookingTime.split(":");
@@ -208,8 +189,8 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setSubmitError("The request took too long. Check your connection and try again.");
-      } else if (!navigator.onLine || (err instanceof TypeError && err.message.includes("fetch"))) {
-        setSubmitError("Unable to reach the server. Check your internet connection and try again.");
+      } else if (err instanceof TypeError && err.message.includes("fetch")) {
+        setSubmitError("Unable to reach the server. Please try again.");
       } else if (err instanceof Error) {
         setSubmitError(err.message);
       } else {
@@ -336,7 +317,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         </div>
         <h2 className="mb-2 text-2xl font-extrabold text-(--pf-text)">Booking Received!</h2>
         <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-(--pf-text-secondary)">
-          Thank you, <strong className="text-(--pf-text)">{formData.customerName}</strong>! We've saved your request and sent a confirmation to your email.
+          Thank you, <strong className="text-(--pf-text)">{formData.customerName}</strong>! We've saved your request and shared the next steps below.
         </p>
         {bookingReference && (
           <div className="mb-6 rounded-xl border border-(--pf-border) bg-(--pf-surface) px-4 py-3 text-sm">
@@ -394,7 +375,9 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
         {/* ── Sticky hero image ─────────────────────────────────────── */}
         <div className="sticky top-0 z-0 h-[52vw] min-h-[220px] max-h-[380px] w-full overflow-hidden">
-          <Image
+          <SafeImage
+            fallbackTitle={service.title}
+            useBrandCardFallback={true}
             src={service.imageUrl}
             alt={service.title}
             fill
@@ -472,7 +455,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
             </div>
             <MobileForm
               formData={formData} errors={errors} submitError={submitError}
-              isSubmitting={isSubmitting} isOnline={isOnline} minDate={minDate} dateColorScheme={dateColorScheme}
+              isSubmitting={isSubmitting} minDate={minDate} dateColorScheme={dateColorScheme}
               handleChange={handleChange}
               handleTimeChange={(val) => {
                 setFormData((prev) => ({ ...prev, bookingTime: val }));
@@ -493,7 +476,9 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         {/* ── LEFT: sticky image + info panel ──────────────────────── */}
         <div className="sticky top-0 h-screen w-[42%] shrink-0 overflow-hidden">
           {/* Full-height image */}
-          <Image
+          <SafeImage
+            fallbackTitle={service.title}
+            useBrandCardFallback={true}
             src={service.imageUrl}
             alt={service.title}
             fill
@@ -566,7 +551,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
           <MobileForm
             formData={formData} errors={errors} submitError={submitError}
-            isSubmitting={isSubmitting} isOnline={isOnline} minDate={minDate} dateColorScheme={dateColorScheme}
+            isSubmitting={isSubmitting} minDate={minDate} dateColorScheme={dateColorScheme}
             handleChange={handleChange}
             handleTimeChange={(val) => {
               setFormData((prev) => ({ ...prev, bookingTime: val }));
@@ -584,14 +569,13 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
 
 // ── Shared form fields (used in both mobile + desktop panels) ─────────────────
 function MobileForm({
-  formData, errors, submitError, isSubmitting, isOnline, minDate, dateColorScheme,
+  formData, errors, submitError, isSubmitting, minDate, dateColorScheme,
   handleChange, handleTimeChange, handleSubmit,
 }: {
   formData: Record<string, string>;
   errors: Record<string, string>;
   submitError: string;
   isSubmitting: boolean;
-  isOnline: boolean;
   minDate: string;
   dateColorScheme: string;
   handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
@@ -600,12 +584,6 @@ function MobileForm({
 }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 max-w-lg" noValidate>
-      {!isOnline && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm font-medium text-amber-700 dark:text-amber-400" role="status">
-          You are offline. Your booking will be available to submit when the connection returns.
-        </div>
-      )}
-
       {submitError && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-medium text-red-500">
           {submitError}
@@ -664,7 +642,7 @@ function MobileForm({
           {errors.customerAddress && <span className="text-xs text-red-500">{errors.customerAddress}</span>}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        {/* <div className="flex flex-col gap-1.5">
           <FieldLabel>Event Type</FieldLabel>
           <select name="eventType" value={formData.eventType} onChange={handleChange} className={inputCls()}>
             <option value="">Select event type</option>
@@ -675,16 +653,16 @@ function MobileForm({
             <option value="Corporate Event">Corporate Event</option>
             <option value="Other">Other</option>
           </select>
-        </div>
+        </div> */}
 
-        <div className="flex flex-col gap-1.5">
+        {/* <div className="flex flex-col gap-1.5">
           <FieldLabel>Approx. Guests</FieldLabel>
           <input type="number" name="guestCount" min={1} max={10000} value={formData.guestCount}
             onChange={handleChange} placeholder="e.g. 25" className={inputCls(errors.guestCount)} />
           {errors.guestCount && <span className="text-xs text-red-500">{errors.guestCount}</span>}
-        </div>
+        </div> */}
 
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
+        {/* <div className="flex flex-col gap-1.5 sm:col-span-2">
           <FieldLabel>Venue Type</FieldLabel>
           <select name="venueType" value={formData.venueType} onChange={handleChange} className={inputCls()}>
             <option value="">Select venue type</option>
@@ -696,7 +674,7 @@ function MobileForm({
             <option value="Office">Office</option>
             <option value="Other">Other</option>
           </select>
-        </div>
+        </div> */}
 
         {/* Message */}
         <div className="flex flex-col gap-1.5 sm:col-span-2">

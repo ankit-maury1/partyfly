@@ -20,21 +20,7 @@ export default function ServicesClient({
   filteredServices,
 }: ServicesClientProps) {
   const [query, setQuery] = useState("");
-  const [isOnline, setIsOnline] = useState(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine
-  );
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
 
   // Client-side search across all services
   const allServices = useMemo(
@@ -74,11 +60,6 @@ export default function ServicesClient({
 
   return (
     <>
-      {!isOnline && (
-        <div className="mx-5 mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-700 dark:text-amber-400 sm:mx-8 lg:mx-12" role="status">
-          You are offline. Search still works with the services already loaded.
-        </div>
-      )}
       {/* ── Services Search Bar ─────────────────────────────── */}
       <div className="px-5 pb-6 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-7xl">

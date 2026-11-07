@@ -1,14 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getServices, getCategories, getKidsThemes } from "@/lib/data-fetchers";
+import { getServices, getKidsThemes } from "@/lib/data-fetchers";
 import { getServiceUrlSlug } from "@/lib/format";
 import type { IService, ITheme } from "@/types";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [services, categories, themes] = await Promise.all([
+  const [services, themes] = await Promise.all([
     getServices().catch(() => []),
-    getCategories().catch(() => []),
     getKidsThemes().catch(() => []),
   ]);
 
@@ -33,6 +32,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: lastMod,
       changeFrequency: "monthly",
       priority: 0.7,
+    },
+    {
+      url: `${BASE_URL}/themes`,
+      lastModified: lastMod,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    {
+      url: `${BASE_URL}/privacy`,
+      lastModified: lastMod,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${BASE_URL}/terms`,
+      lastModified: lastMod,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${BASE_URL}/cancellation`,
+      lastModified: lastMod,
+      changeFrequency: "yearly",
+      priority: 0.3,
     },
     {
       url: `${BASE_URL}/book`,

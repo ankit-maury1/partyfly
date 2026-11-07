@@ -1,33 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/admin/toast";
-import { MdAdd, MdEdit, MdDelete, MdSearch, MdVisibility, MdVisibilityOff } from "react-icons/md";
-import { formatDisplaySlug } from "@/lib/format";
+import { MdAdd, MdEdit, MdDelete, MdSearch } from "react-icons/md";
+import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
 import type { IService } from "@/types";
+
+interface CategoryItem {
+  _id: string;
+  name: string;
+  slug: string;
+  shortId?: string;
+  icon?: string;
+}
 
 export default function ServicesPage() {
   const [services, setServices] = useState<IService[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const { showToast } = useToast();
 
-  async function loadServices() {
+  useEffect(() => {
+    fetch("/api/admin/categories")
+      .then((r) => r.json())
+      .then((data) => setCategories(data.categories || []))
+      .catch((err) => console.error("Failed to load categories:", err));
+  }, []);
+
+  const categoryOptions = useMemo<CreatableOption[]>(() => {
+    return categories.map((c) => ({
+      label: c.name,
+      value: c.shortId ? `${c.slug}-${c.shortId}` : c.slug,
+      icon: c.icon || "🎈",
+    }));
+  }, [categories]);
+
+  const loadServices = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page), limit: "15", search });
+      if (selectedCategories.length > 0) {
+        params.set("category", selectedCategories.join(","));
+      }
       const res = await fetch(`/api/admin/services?${params}`);
       const data = await res.json();
       setServices(data.services || []);
       setTotalPages(data.pagination?.totalPages || 1);
-    } catch { showToast("Failed to load services", "error"); }
-    finally { setLoading(false); }
-  }
+    } catch {
+      showToast("Failed to load services", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, search, selectedCategories, showToast]);
 
-  useEffect(() => { loadServices(); }, [page, search]);
+  useEffect(() => {
+    loadServices();
+  }, [loadServices]);
 
   async function toggleActive(id: string, isActive: boolean) {
     try {
@@ -38,7 +71,9 @@ export default function ServicesPage() {
       });
       showToast(`Service ${!isActive ? "activated" : "deactivated"}`, "success");
       loadServices();
-    } catch { showToast("Failed to update", "error"); }
+    } catch {
+      showToast("Failed to update", "error");
+    }
   }
 
   async function deleteService(id: string) {
@@ -47,7 +82,9 @@ export default function ServicesPage() {
       await fetch(`/api/admin/services/${id}`, { method: "DELETE" });
       showToast("Service deleted", "success");
       loadServices();
-    } catch { showToast("Failed to delete", "error"); }
+    } catch {
+      showToast("Failed to delete", "error");
+    }
   }
 
   return (
@@ -63,16 +100,36 @@ export default function ServicesPage() {
         </Link>
       </div>
 
-      {/* Search */}
-      <div style={{ marginBottom: 20, position: "relative" }}>
-        <MdSearch size={18} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--admin-text-muted)" }} />
-        <input
-          className="admin-input"
-          placeholder="Search services..."
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          style={{ paddingLeft: 38 }}
-        />
+      {/* Search & Category Filter Controls */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gap: 12,
+          marginBottom: 20,
+          alignItems: "center",
+        }}
+      >
+        <div style={{ position: "relative" }}>
+          <MdSearch size={18} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--admin-text-muted)" }} />
+          <input
+            className="admin-input"
+            placeholder="Search services by title..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            style={{ paddingLeft: 38, minHeight: 44 }}
+          />
+        </div>
+
+        <div>
+          <CreatableMultiSelect
+            options={categoryOptions}
+            value={selectedCategories}
+            onChange={(vals) => { setSelectedCategories(vals); setPage(1); }}
+            placeholder="Filter by celebration categories..."
+            emptyLabel="No categories match search"
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -84,10 +141,22 @@ export default function ServicesPage() {
       ) : services.length === 0 ? (
         <div className="admin-empty">
           <div className="admin-empty-icon">📦</div>
-          <p>No services found</p>
-          <Link href="/admin/services/create" className="admin-btn admin-btn-primary" style={{ marginTop: 16, textDecoration: "none" }}>
-            <MdAdd /> Create your first service
-          </Link>
+          <p>
+            {search || selectedCategories.length > 0 ? "No services match your filters" : "No services found"}
+          </p>
+          {search || selectedCategories.length > 0 ? (
+            <button
+              className="admin-btn admin-btn-secondary"
+              style={{ marginTop: 14 }}
+              onClick={() => { setSearch(""); setSelectedCategories([]); setPage(1); }}
+            >
+              Clear filters
+            </button>
+          ) : (
+            <Link href="/admin/services/create" className="admin-btn admin-btn-primary" style={{ marginTop: 16, textDecoration: "none" }}>
+              <MdAdd /> Create your first service
+            </Link>
+          )}
         </div>
       ) : (
         <>

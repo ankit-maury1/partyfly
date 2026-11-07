@@ -88,7 +88,7 @@ export async function generateMetadata({
     const { service, expectedSlug } = result;
     const location = "Kolkata";
     const title = `${service.title} in ${location} | Best Rates - Partyfly`;
-    const description = `Book ${service.title} in ${location} starting at ₹${service.priceDiscounted}. 100% on-time setup guarantee, premium decor & real customer reviews!`;
+    const description = `Explore ${service.title} in ${location}, including package pricing, service details and booking information from Partyfly.`;
     const canonicalUrl = `${BASE_URL}/services/${expectedSlug}`;
     const heroImage = service.imageUrl || `${BASE_URL}/favicon.png`;
 
@@ -211,13 +211,6 @@ export default async function ServiceDetailPage({
                     priceCurrency: "INR",
                     availability: "https://schema.org/InStock",
                     url: `${BASE_URL}/services/${expectedSlug}`,
-                },
-                aggregateRating: {
-                    "@type": "AggregateRating",
-                    ratingValue: "4.9",
-                    reviewCount: "128",
-                    bestRating: "5",
-                    worstRating: "1",
                 },
             },
             {

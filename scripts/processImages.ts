@@ -84,7 +84,7 @@ function loadState(): ProgressState {
       const raw = fs.readFileSync(STATE_FILE, "utf-8");
       return JSON.parse(raw);
     } catch {
-      console.warn("⚠️  Could not parse state file, initializing fresh state.");
+      console.warn("Could not parse state file, initializing fresh state.");
     }
   }
   return {};
@@ -94,7 +94,7 @@ function saveState(state: ProgressState): void {
   try {
     fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), "utf-8");
   } catch (err) {
-    console.error("❌ Failed to write state file:", err);
+    console.error("Failed to write state file:", err);
   }
 }
 
@@ -210,9 +210,9 @@ Respond ONLY with the JSON object matching the schema. No extra text.`,
   };
 
   const CANDIDATE_MODELS = [
-    "gemini-2.5-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash",
   ];
 
   let lastError: any = null;

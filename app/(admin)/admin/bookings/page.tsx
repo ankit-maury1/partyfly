@@ -596,7 +596,7 @@ export default function BookingsPage() {
                               }}
                             >
                               <option value="Pending">⏳ Pending</option>
-                              <option value="Confirmed">✅ Confirmed</option>
+                              <option value="Confirmed">Confirmed</option>
                               <option value="Cancelled">❌ Cancelled</option>
                             </select>
                             {locked && (
@@ -870,7 +870,7 @@ export default function BookingsPage() {
                           }}
                         >
                           <option value="Pending">⏳ Pending</option>
-                          <option value="Confirmed">✅ Confirmed</option>
+                          <option value="Confirmed">Confirmed</option>
                           <option value="Cancelled">❌ Cancelled</option>
                         </select>
                         <a

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SafeImage from "./safe-image";
 import Link from "next/link";
 import SectionHeading from "@/components/ui/section-heading";
 
@@ -119,7 +119,9 @@ export default function SpecializedServicesSection() {
                   className="glass-card group overflow-hidden rounded-2xl border border-(--pf-border) transition-all duration-300 hover:-translate-y-1 hover:border-pf-accent"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <Image
+                    <SafeImage
+                      fallbackTitle={item.title}
+                      useBrandCardFallback={true}
                       src={item.imageUrl}
                       alt={`${item.title} by Partyfly`}
                       fill

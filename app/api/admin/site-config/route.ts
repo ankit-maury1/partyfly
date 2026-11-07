@@ -3,6 +3,7 @@ import dbConnect from "@/lib/mongodb";
 import SiteConfigModel from "@/models/SiteConfig";
 import { getSession } from "@/lib/auth";
 import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
+import { revalidateTag } from "next/cache";
 
 export async function GET() {
   const session = await getSession();
@@ -112,6 +113,7 @@ export async function PATCH(request: NextRequest) {
       await config.save();
     }
 
+    revalidateTag("siteConfig", "max");
     return Response.json({ config });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "process-images": "ts-node --project tsconfig.scripts.json scripts/processImages.ts",
+    "generate-kids-theme-images": "ts-node --project tsconfig.scripts.json scripts/generateKidsThemeImages.ts",
     "setup-images-folder": "node -e \"require('fs').mkdirSync('./images-to-process', { recursive: true }); console.log('Created ./images-to-process — place your images here.')\""
   },
   "dependencies": {

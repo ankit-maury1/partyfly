@@ -15,6 +15,7 @@ export interface IServiceSnapshot {
 }
 
 export interface IBooking extends mongoose.Document {
+  bookingReference?: string;
   customerName: string;
   customerPhone: string;
   customerEmail: string;
@@ -52,6 +53,10 @@ const ServiceSnapshotSchema = new mongoose.Schema(
 
 const BookingSchema = new mongoose.Schema(
   {
+    bookingReference: {
+      type: String,
+      required: false,
+    },
     customerName: {
       type: String,
       required: [true, "Customer name is required"],
@@ -117,6 +122,8 @@ const BookingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+BookingSchema.index({ bookingReference: 1 }, { unique: true, sparse: true });
+
 // Auto-purge recycle bin entries after 30 days
 BookingSchema.index(
   { deletedAt: 1 },
@@ -125,4 +132,3 @@ BookingSchema.index(
 
 export default mongoose.models.Booking ||
   mongoose.model<IBooking>("Booking", BookingSchema);
-

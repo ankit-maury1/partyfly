@@ -19,7 +19,7 @@ export default function StatsCard({ icon, label, value, trend, trendUp, color = 
   };
 
   return (
-    <div className="admin-card p-5">
+    <div className="admin-card admin-stat-card p-5">
       <div className="flex items-start justify-between mb-4">
         <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl ${colorClasses[color]}`}>
           {icon}

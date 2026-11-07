@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "./safe-image";
 import SectionHeading from "@/components/ui/section-heading";
 
 export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] }) {
@@ -147,7 +147,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
 
         <div
           key={filter}
-          className="grid min-h-[150px] grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6"
+          className="grid min-h-[150px] grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-6 lg:gap-5"
         >
           {filteredThemes.length > 0 ? (
             filteredThemes.map((theme: any) => (
@@ -155,22 +155,31 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
                 <Link
                   href={`/services?theme=${theme.shortId ? `${theme.slug}-${theme.shortId}` : theme.slug}`}
                   prefetch={false}
-                  className="glass-card group flex flex-col items-center justify-start gap-1.5 rounded-2xl p-2.5 text-center transition-all duration-200
+                  className="glass-card group flex flex-col items-center justify-start gap-1 rounded-xl p-2 text-center transition-all duration-200
                              active:scale-95 sm:rounded-[1.5rem] sm:gap-3 sm:p-4 h-full border border-pf-border bg-pf-surface shadow-[var(--pf-card-shadow)] hover:-translate-y-1 hover:border-pf-border-hover hover:bg-pf-surface-hover hover:shadow-[var(--pf-card-shadow-hover)]"
                 >
-                  {/* Larger image area: h-24 w-full on mobile, h-28 w-28 on sm */}
-                  <div className="relative aspect-[1.15] w-full shrink-0 overflow-hidden rounded-[1rem] shadow-md transition-transform duration-500 group-hover:scale-[1.03] sm:aspect-square sm:h-28 sm:w-28 sm:rounded-full">
+                  {/* Image area: square on mobile, h-28 w-28 circular on sm */}
+                  <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-lg shadow-xs transition-transform duration-500 group-hover:scale-[1.03] sm:aspect-square sm:h-28 sm:w-28 sm:rounded-full sm:shadow-md">
                     {theme.imageUrl ? (
-                      <Image src={theme.imageUrl} alt={theme.name} fill sizes="(max-width: 640px) 112px, 128px" className="object-cover" loading="lazy" />
+                      <SafeImage
+                        src={theme.imageUrl}
+                        alt={theme.altText || theme.name}
+                        fill
+                        sizes="(max-width: 640px) 112px, (max-width: 1024px) 140px, 160px"
+                        className="object-cover"
+                        loading="lazy"
+                        fallbackTitle={theme.name}
+                        useBrandCardFallback={true}
+                      />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-(--pf-accent-soft) text-2xl font-bold text-pf-accent">
+                      <div className="flex h-full w-full items-center justify-center bg-(--pf-accent-soft) text-xl font-bold text-pf-accent sm:text-2xl">
                         {theme.name?.[0]?.toUpperCase() || "T"}
                       </div>
                     )}
                   </div>
-                  <div className="mt-1 flex w-full grow items-center justify-between gap-2 text-left sm:mt-2">
-                    <h3 className="text-xs font-bold leading-tight text-(--pf-text) sm:text-sm line-clamp-2">{theme.name}</h3>
-                    <svg className="h-4 w-4 shrink-0 text-pf-accent transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <div className="mt-1 flex w-full grow items-center justify-between gap-1 text-left sm:mt-2 sm:gap-2">
+                    <h3 className="text-[11px] font-bold leading-tight text-(--pf-text) sm:text-sm line-clamp-2">{theme.name}</h3>
+                    <svg className="h-3 w-3 sm:h-4 sm:w-4 shrink-0 text-pf-accent transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
@@ -178,7 +187,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
               </div>
             ))
           ) : (
-            <div className="col-span-3 sm:col-span-4 lg:col-span-6 flex min-h-32 flex-col items-center justify-center gap-2 text-sm text-(--pf-text-secondary)">
+            <div className="col-span-3 sm:col-span-4 md:col-span-5 lg:col-span-6 flex min-h-32 flex-col items-center justify-center gap-2 text-sm text-(--pf-text-secondary)">
               <p>{retryError || "No themes found for this gender yet."}</p>
               <button
                 type="button"

@@ -1,11 +1,17 @@
 import { getWhatsAppUrlSimple } from "@/config/site-config";
-import { getSiteConfig, getCategories, getKidsThemes, getHeroImages } from "@/lib/data-fetchers";
+
+import { getHomepageData } from "@/lib/data-fetchers";
 import HeroCarousel from "@/components/ui/hero-carousel";
+// import CategoryStoryPills from "@/components/ui/category-story-pills";
+// import TrustStrip from "@/components/ui/trust-strip";
+// import CuratedExperienceTabs from "@/components/ui/curated-experience-tabs";
 import CelebrationsSection from "@/components/ui/celebrations-section";
 import KidsThemesSection from "@/components/ui/kids-themes-section";
 import SpecializedServicesSection from "@/components/ui/specialized-services-section";
 // Client wrapper that owns ssr:false — must live in a Client Component, not here
 import ClientReviews from "@/components/ui/client-reviews-loader";
+import PullToRefresh from "@/components/ui/pull-to-refresh";
+
 
 // ISR: page regenerates in the background every 5 min; previous version served instantly
 export const revalidate = 300;
@@ -23,17 +29,7 @@ function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
 // HOME PAGE
 // ═══════════════════════════════════════════════════════
 export default async function Home() {
-  const [
-    siteConfig,
-    categories,
-    kidsThemes,
-    heroImages
-  ] = await Promise.all([
-    getSiteConfig(),
-    getCategories(),
-    getKidsThemes(),
-    getHeroImages()
-  ]);
+  const { siteConfig, categories, kidsThemes, heroImages } = await getHomepageData();
 
   if (!siteConfig) return null;
 
@@ -78,7 +74,8 @@ export default async function Home() {
   };
 
   return (
-    <main className="flex flex-col overflow-hidden">
+    <PullToRefresh>
+      <main className="flex flex-col overflow-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }}
@@ -87,6 +84,16 @@ export default async function Home() {
           HERO SECTION (Auto-playing Carousel)
          ══════════════════════════════════════════════════ */}
       <HeroCarousel hero={hero} heroImages={heroImages} config={siteConfig} />
+
+      {/* ══════════════════════════════════════════════════
+          CHERISHX-STYLE CATEGORY STORY PILLS
+         ══════════════════════════════════════════════════ */}
+      {/* <CategoryStoryPills /> */}
+
+      {/* ══════════════════════════════════════════════════
+          TRUST & REASSURANCE STRIP (Express setup, 4.9★, verified stylists)
+         ══════════════════════════════════════════════════ */}
+      {/* <TrustStrip /> */}
 
 
       {/* ══════════════════════════════════════════════════
@@ -97,6 +104,10 @@ export default async function Home() {
         subtitle={categoriesSection?.subtitle}
         serverCategories={categories}
       />
+      {/* {featuredServices.length > 0 && (
+        <CuratedExperienceTabs services={featuredServices} />
+      )} */}
+
       {/* ══════════════════════════════════════════════════
           KIDS THEMES GRID (Client Component with Gender Slider)
          ══════════════════════════════════════════════════ */}
@@ -155,6 +166,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </PullToRefresh>
   );
 }
