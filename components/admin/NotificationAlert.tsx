@@ -1,7 +1,19 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import { IoLogoWhatsapp } from "react-icons/io5";
+import {
+  MdClose,
+  MdCalendarToday,
+  MdAccessTime,
+  MdPhone,
+  MdOpenInNew,
+  MdArrowForward,
+  MdDoneAll,
+  MdCelebration,
+  MdEmail,
+} from "react-icons/md";
 
 // ── Types ─────────────────────────────────────────────────
 interface NotificationData {
@@ -27,235 +39,48 @@ interface NotificationData {
   createdAt: string;
 }
 
+// ── Web Audio Chime Generator (No external audio files required) ──
+function playNotificationSound() {
+  try {
+    const AudioContextClass =
+      window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    // Pleasant two-tone chime (E5 to A5)
+    osc.frequency.setValueAtTime(659.25, now);
+    osc.frequency.setValueAtTime(880, now + 0.12);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.5);
+  } catch {
+    // Ignore audio autoplay policy restrictions if blocked
+  }
+}
+
 // ── Polling interval (ms) ─────────────────────────────────
 const POLL_INTERVAL = 20_000; // 20 seconds
 
-// ── Detail Row ────────────────────────────────────────────
-function Row({ icon, label, value }: { icon: string; label: string; value?: string }) {
-  if (!value) return null;
-  return (
-    <div className="flex items-start gap-3 py-2.5 border-b last:border-0"
-      style={{ borderColor: "rgba(255,255,255,0.06)" }}>
-      <span className="text-lg shrink-0 mt-0.5">{icon}</span>
-      <div className="min-w-0">
-        <p style={{ color: "#9ca0b0", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-          {label}
-        </p>
-        <p style={{ color: "#e8e9ed", fontSize: 14, fontWeight: 500, marginTop: 2, wordBreak: "break-word" }}>
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// ── Notification Card (full-screen overlay) ───────────────
-function NotificationOverlay({
-  notification,
-  onDismiss,
-  onMarkRead,
-}: {
-  notification: NotificationData;
-  onDismiss: () => void;
-  onMarkRead: (id: string) => void;
-}) {
-  const d = notification.data;
-  const isBooking = notification.type === "booking";
-
-  const formattedDate = (dateStr?: string) => {
-    if (!dateStr) return undefined;
-    try {
-      return new Date(dateStr).toLocaleDateString("en-IN", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const handleMarkRead = () => {
-    onMarkRead(notification._id);
-    onDismiss();
-  };
-
-  const handleWhatsApp = () => {
-    window.open(notification.whatsappUrl, "_blank");
-    onMarkRead(notification._id);
-    onDismiss();
-  };
-
-  const handleViewAdmin = () => {
-    if (d.adminUrl) window.open(d.adminUrl, "_self");
-    onMarkRead(notification._id);
-    onDismiss();
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-[9999] flex flex-col"
-      style={{
-        background: "rgba(0,0,0,0.85)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-      }}
-    >
-      {/* Animated pulse ring at top */}
-      <div className="flex items-center justify-center pt-10 pb-4">
-        <div className="relative flex items-center justify-center">
-          <span
-            className="absolute h-20 w-20 rounded-full"
-            style={{
-              background: isBooking
-                ? "rgba(217,70,239,0.15)"
-                : "rgba(249,115,22,0.15)",
-              animation: "ping 1.5s cubic-bezier(0,0,0.2,1) infinite",
-            }}
-          />
-          <span
-            className="absolute h-16 w-16 rounded-full"
-            style={{
-              background: isBooking
-                ? "rgba(217,70,239,0.25)"
-                : "rgba(249,115,22,0.25)",
-              animation: "ping 1.5s cubic-bezier(0,0,0.2,1) 0.4s infinite",
-            }}
-          />
-          <div
-            className="relative flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-2xl"
-            style={{
-              background: isBooking
-                ? "linear-gradient(135deg,#d946ef,#ec4899)"
-                : "linear-gradient(135deg,#f97316,#ef4444)",
-            }}
-          >
-            {isBooking ? "🎉" : "📬"}
-          </div>
-        </div>
-      </div>
-
-      {/* Header */}
-      <div className="px-5 text-center">
-        <p style={{ color: isBooking ? "#d946ef" : "#f97316", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em" }}>
-          {isBooking ? "New Booking Request" : "New Contact Message"}
-        </p>
-        <h1 style={{ color: "#fff", fontSize: 20, fontWeight: 900, margin: "6px 0 4px" }}>
-          {d.customerName || "New Enquiry"}
-        </h1>
-        <p style={{ color: "#9ca0b0", fontSize: 13 }}>
-          {notification.subtitle}
-        </p>
-        <p style={{ color: "#5f6374", fontSize: 11, marginTop: 4 }}>
-          {new Date(notification.createdAt).toLocaleTimeString("en-IN", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-          {" · "}
-          {new Date(notification.createdAt).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "short",
-          })}
-        </p>
-      </div>
-
-      {/* Details card */}
-      <div className="mx-4 mt-5 flex-1 overflow-y-auto rounded-2xl"
-        style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
-        <div className="p-4">
-          {/* Contact info */}
-          <Row icon="👤" label="Name" value={d.customerName} />
-          <Row icon="📞" label="Phone" value={d.customerPhone} />
-          <Row icon="📧" label="Email" value={d.customerEmail} />
-          <Row icon="📍" label="Address" value={d.customerAddress} />
-
-          {/* Booking-specific */}
-          {isBooking && (
-            <>
-              <Row icon="🎂" label="Service" value={d.serviceName} />
-              <Row icon="📅" label="Date" value={formattedDate(d.bookingDate)} />
-              <Row icon="⏰" label="Time" value={d.bookingTime} />
-            </>
-          )}
-
-          {/* Contact-specific */}
-          {!isBooking && (
-            <>
-              <Row icon="🎊" label="Occasion" value={d.category} />
-              <Row icon="📅" label="Event Date" value={formattedDate(d.eventDate)} />
-            </>
-          )}
-
-          <Row icon="💬" label="Message" value={d.message} />
-        </div>
-      </div>
-
-      {/* Action buttons */}
-      <div className="mx-4 mt-4 mb-6 flex flex-col gap-3">
-        {/* WhatsApp - primary */}
-        <button
-          onClick={handleWhatsApp}
-          className="flex items-center justify-center gap-2.5 rounded-xl py-4 text-sm font-bold text-white transition-transform active:scale-[0.97]"
-          style={{ background: "#25D366", boxShadow: "0 4px 20px rgba(37,211,102,0.4)" }}
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-          </svg>
-          Reply on WhatsApp
-        </button>
-
-        {/* View in admin */}
-        {d.adminUrl && (
-          <button
-            onClick={handleViewAdmin}
-            className="flex items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold transition-transform active:scale-[0.97]"
-            style={{
-              background: "rgba(217,70,239,0.12)",
-              border: "1px solid rgba(217,70,239,0.3)",
-              color: "#d946ef",
-            }}
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-            View Full Details in Admin
-          </button>
-        )}
-
-        {/* Dismiss */}
-        <button
-          onClick={handleMarkRead}
-          className="rounded-xl py-3 text-sm font-medium transition-transform active:scale-[0.97]"
-          style={{ color: "#5f6374" }}
-        >
-          Dismiss
-        </button>
-      </div>
-
-      <style jsx global>{`
-        @keyframes ping {
-          75%, 100% { transform: scale(1.8); opacity: 0; }
-        }
-      `}</style>
-    </div>
-  );
-}
-
-// ── Badge on document title ───────────────────────────────
-function updateDocTitle(count: number, original: string) {
-  document.title = count > 0 ? `(${count}) ${original}` : original;
-}
-
-// ── Main polling component ────────────────────────────────
 export default function NotificationAlert() {
+  const router = useRouter();
+  const pathname = usePathname();
   const [queue, setQueue] = useState<NotificationData[]>([]);
-  const [visible, setVisible] = useState<NotificationData | null>(null);
+  const [current, setCurrent] = useState<NotificationData | null>(null);
+  const [isMinimized, setIsMinimized] = useState(false);
   const seenIds = useRef<Set<string>>(new Set());
   const originalTitle = useRef("");
-  const pathname = usePathname();
 
-  // Persist original document title
   useEffect(() => {
     originalTitle.current = document.title;
   }, []);
@@ -269,32 +94,37 @@ export default function NotificationAlert() {
       const data: { notifications: NotificationData[]; unreadCount: number } =
         await res.json();
 
-      // Only enqueue truly new ones (not seen in this session)
-      const fresh = data.notifications.filter(
+      const fresh = (data.notifications || []).filter(
         (n) => !seenIds.current.has(n._id)
       );
 
       if (fresh.length > 0) {
-        // Mark as seen so we don't alert twice
         fresh.forEach((n) => seenIds.current.add(n._id));
 
-        setQueue((prev) => [...prev, ...fresh]);
-        updateDocTitle(data.unreadCount, originalTitle.current);
+        setQueue((prev) => {
+          const combined = [...prev, ...fresh];
+          return combined;
+        });
 
-        // Vibrate (Capacitor WebView supports this)
+        // Update document title
+        if (data.unreadCount > 0) {
+          document.title = `🔔 (${data.unreadCount}) New Booking! — PartyFly`;
+        }
+
+        // Play gentle audio & vibrate on mobile devices
+        playNotificationSound();
         if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-          navigator.vibrate([300, 100, 300, 100, 300]);
+          navigator.vibrate([200, 100, 200]);
         }
       }
     } catch {
-      // Silently ignore fetch errors (offline, etc.)
+      // Silently ignore fetch errors
     }
   }, []);
 
-  // Kick off polling
+  // Periodic polling
   useEffect(() => {
-    // Initial fetch after 3s (let page load settle)
-    const initTimer = setTimeout(fetchUnread, 3000);
+    const initTimer = setTimeout(fetchUnread, 2500);
     const interval = setInterval(fetchUnread, POLL_INTERVAL);
     return () => {
       clearTimeout(initTimer);
@@ -302,13 +132,12 @@ export default function NotificationAlert() {
     };
   }, [fetchUnread]);
 
-  // Show next in queue
+  // Set current visible notification
   useEffect(() => {
-    if (!visible && queue.length > 0) {
-      setVisible(queue[0]);
-      setQueue((prev) => prev.slice(1));
+    if (!current && queue.length > 0) {
+      setCurrent(queue[0]);
     }
-  }, [queue, visible]);
+  }, [queue, current]);
 
   const markRead = useCallback(async (id: string) => {
     try {
@@ -316,18 +145,503 @@ export default function NotificationAlert() {
     } catch {}
   }, []);
 
-  const handleDismiss = useCallback(() => {
-    setVisible(null);
-    updateDocTitle(0, originalTitle.current);
+  const handleDismissCurrent = useCallback(() => {
+    if (!current) return;
+    markRead(current._id);
+
+    setQueue((prev) => {
+      const nextQueue = prev.filter((n) => n._id !== current._id);
+      setCurrent(nextQueue.length > 0 ? nextQueue[0] : null);
+      if (nextQueue.length === 0) {
+        document.title = originalTitle.current || "PartyFly Admin";
+      }
+      return nextQueue;
+    });
+  }, [current, markRead]);
+
+  const handleDismissAll = useCallback(async () => {
+    try {
+      await fetch("/api/admin/notifications", { method: "PATCH" });
+    } catch {}
+    setQueue([]);
+    setCurrent(null);
+    document.title = originalTitle.current || "PartyFly Admin";
   }, []);
 
-  if (!visible) return null;
+  const handleNextInQueue = useCallback(() => {
+    if (!current) return;
+    markRead(current._id);
+    setQueue((prev) => {
+      const nextQueue = prev.filter((n) => n._id !== current._id);
+      setCurrent(nextQueue.length > 0 ? nextQueue[0] : null);
+      return nextQueue;
+    });
+  }, [current, markRead]);
+
+  const handleOpenDetails = useCallback(() => {
+    if (!current) return;
+    markRead(current._id);
+
+    const bookingId = current.data?.bookingId;
+    if (bookingId) {
+      router.push(`/admin/bookings/${bookingId}`);
+    } else if (current.data?.adminUrl) {
+      router.push(current.data.adminUrl.replace(/^https?:\/\/[^/]+/, ""));
+    } else {
+      router.push("/admin/bookings");
+    }
+
+    handleDismissCurrent();
+  }, [current, markRead, router, handleDismissCurrent]);
+
+  const handleOpenWhatsApp = useCallback(() => {
+    if (!current?.whatsappUrl) return;
+    window.open(current.whatsappUrl, "_blank");
+    markRead(current._id);
+    handleDismissCurrent();
+  }, [current, markRead, handleDismissCurrent]);
+
+  if (!current) return null;
+
+  const d = current.data;
+  const isBooking = current.type === "booking";
+  const formattedEventDate = d.bookingDate || d.eventDate
+    ? new Date(d.bookingDate || d.eventDate!).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : null;
+
+  const totalInQueue = queue.length;
 
   return (
-    <NotificationOverlay
-      notification={visible}
-      onDismiss={handleDismiss}
-      onMarkRead={markRead}
-    />
+    <div className="pf-notification-alert-container">
+      {/* ── Floating Card / Bottom Sheet ──────────────────── */}
+      <div className="pf-alert-card">
+        {/* Glow Border Header Indicator */}
+        <div
+          className="pf-alert-top-bar"
+          style={{
+            background: isBooking
+              ? "linear-gradient(90deg, #d946ef, #ec4899, #f97316)"
+              : "linear-gradient(90deg, #3b82f6, #06b6d4, #10b981)",
+          }}
+        />
+
+        <div className="pf-alert-inner">
+          {/* Header row with badge, queue counter and close */}
+          <div className="pf-alert-header">
+            <div className="pf-alert-badge-group">
+              <div
+                className="pf-alert-icon-wrap"
+                style={{
+                  background: isBooking
+                    ? "rgba(217,70,239,0.15)"
+                    : "rgba(59,130,246,0.15)",
+                  color: isBooking ? "#d946ef" : "#3b82f6",
+                }}
+              >
+                <span className="pf-pulse-dot" />
+                {isBooking ? <MdCelebration size={16} /> : <MdEmail size={16} />}
+              </div>
+              <div className="pf-alert-type-title">
+                {isBooking ? "New Booking Alert" : "New Contact Inquiry"}
+              </div>
+              {totalInQueue > 1 && (
+                <span className="pf-queue-pill">
+                  1 of {totalInQueue}
+                </span>
+              )}
+            </div>
+
+            <div className="pf-header-actions">
+              {totalInQueue > 1 && (
+                <button
+                  onClick={handleDismissAll}
+                  className="pf-btn-text"
+                  title="Clear all alerts"
+                >
+                  <MdDoneAll size={14} /> Clear all
+                </button>
+              )}
+              <button
+                onClick={handleDismissCurrent}
+                className="pf-close-btn"
+                title="Dismiss alert"
+                aria-label="Close"
+              >
+                <MdClose size={18} />
+              </button>
+            </div>
+          </div>
+
+          {/* Main Content Body */}
+          <div className="pf-alert-content">
+            <div className="pf-customer-name">
+              {d.customerName || "Customer Request"}
+            </div>
+            <div className="pf-service-highlight">
+              {isBooking ? d.serviceName : d.category || "General Enquiry"}
+            </div>
+
+            {/* Quick meta details (Event Date, Time, Phone) */}
+            <div className="pf-meta-pills">
+              {formattedEventDate && (
+                <span className="pf-meta-pill">
+                  <MdCalendarToday size={12} /> {formattedEventDate}
+                </span>
+              )}
+              {d.bookingTime && (
+                <span className="pf-meta-pill">
+                  <MdAccessTime size={12} /> {d.bookingTime}
+                </span>
+              )}
+              {d.customerPhone && (
+                <a
+                  href={`tel:${d.customerPhone}`}
+                  className="pf-meta-pill pf-meta-link"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <MdPhone size={12} /> {d.customerPhone}
+                </a>
+              )}
+            </div>
+
+            {/* Customer Message / Notes snippet */}
+            {d.message && (
+              <div className="pf-message-preview">
+                &ldquo;{d.message}&rdquo;
+              </div>
+            )}
+          </div>
+
+          {/* Action Buttons Row */}
+          <div className="pf-alert-actions">
+            {/* Direct WhatsApp button */}
+            <button
+              onClick={handleOpenWhatsApp}
+              className="pf-action-btn pf-wa-btn"
+              title="Reply directly on WhatsApp"
+            >
+              <IoLogoWhatsapp size={16} /> WhatsApp
+            </button>
+
+            {/* View in Admin Details button */}
+            <button
+              onClick={handleOpenDetails}
+              className="pf-action-btn pf-view-btn"
+              title="Open full booking details"
+            >
+              <span>View Details</span>
+              <MdOpenInNew size={14} />
+            </button>
+
+            {/* Next item in queue if multiple */}
+            {totalInQueue > 1 && (
+              <button
+                onClick={handleNextInQueue}
+                className="pf-action-btn pf-next-btn"
+                title="View next notification"
+              >
+                <span>Next</span>
+                <MdArrowForward size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Scoped Mobile-First Styles ────────────────────── */}
+      <style jsx>{`
+        .pf-notification-alert-container {
+          position: fixed;
+          bottom: 16px;
+          right: 16px;
+          left: 16px;
+          z-index: 99999;
+          display: flex;
+          justify-content: flex-end;
+          pointer-events: none;
+          animation: pf-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @media (min-width: 640px) {
+          .pf-notification-alert-container {
+            left: auto;
+            max-width: 440px;
+            bottom: 24px;
+            right: 24px;
+          }
+        }
+
+        .pf-alert-card {
+          pointer-events: auto;
+          width: 100%;
+          background: rgba(18, 19, 26, 0.95);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(217, 70, 239, 0.3);
+          border-radius: 18px;
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(217, 70, 239, 0.15);
+          overflow: hidden;
+          transition: transform 0.2s ease;
+        }
+
+        .pf-alert-top-bar {
+          height: 3px;
+          width: 100%;
+        }
+
+        .pf-alert-inner {
+          padding: 14px 16px;
+        }
+
+        .pf-alert-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 10px;
+          gap: 8px;
+        }
+
+        .pf-alert-badge-group {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+        }
+
+        .pf-alert-icon-wrap {
+          position: relative;
+          width: 28px;
+          height: 28px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .pf-pulse-dot {
+          position: absolute;
+          top: -2px;
+          right: -2px;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #22c55e;
+          box-shadow: 0 0 8px #22c55e;
+          animation: pf-pulse 1.8s infinite;
+        }
+
+        .pf-alert-type-title {
+          font-size: 11px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+          color: #d946ef;
+          white-space: nowrap;
+        }
+
+        .pf-queue-pill {
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          color: #e8e9ed;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 2px 7px;
+          border-radius: 12px;
+          white-space: nowrap;
+        }
+
+        .pf-header-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+
+        .pf-btn-text {
+          background: none;
+          border: none;
+          color: #9ca0b0;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          padding: 4px 6px;
+          border-radius: 6px;
+          transition: color 0.15s;
+        }
+
+        .pf-btn-text:hover {
+          color: #ffffff;
+        }
+
+        .pf-close-btn {
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: #9ca0b0;
+          cursor: pointer;
+          width: 28px;
+          height: 28px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.15s;
+        }
+
+        .pf-close-btn:hover {
+          background: rgba(255, 255, 255, 0.12);
+          color: #ffffff;
+        }
+
+        .pf-alert-content {
+          margin-bottom: 12px;
+        }
+
+        .pf-customer-name {
+          font-size: 16px;
+          font-weight: 800;
+          color: #ffffff;
+          line-height: 1.2;
+          margin-bottom: 3px;
+        }
+
+        .pf-service-highlight {
+          font-size: 13px;
+          font-weight: 600;
+          color: #d946ef;
+          margin-bottom: 8px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .pf-meta-pills {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-bottom: 8px;
+        }
+
+        .pf-meta-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 11px;
+          font-weight: 600;
+          padding: 3px 8px;
+          border-radius: 6px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #cbd5e1;
+        }
+
+        .pf-meta-link {
+          color: #38bdf8;
+          text-decoration: none;
+        }
+
+        .pf-meta-link:hover {
+          text-decoration: underline;
+        }
+
+        .pf-message-preview {
+          font-size: 11px;
+          color: #9ca0b0;
+          font-style: italic;
+          background: rgba(0, 0, 0, 0.25);
+          padding: 6px 10px;
+          border-radius: 6px;
+          border-left: 2px solid #d946ef;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .pf-alert-actions {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .pf-action-btn {
+          height: 38px;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          transition: all 0.15s ease;
+          border: none;
+          padding: 0 14px;
+        }
+
+        .pf-wa-btn {
+          background: #25D366;
+          color: #ffffff;
+          flex: 1 1 110px;
+          box-shadow: 0 2px 10px rgba(37, 211, 102, 0.3);
+        }
+
+        .pf-wa-btn:hover {
+          background: #20bd5a;
+          transform: translateY(-1px);
+        }
+
+        .pf-view-btn {
+          background: linear-gradient(135deg, #d946ef, #c026d3);
+          color: #ffffff;
+          flex: 1 1 110px;
+          box-shadow: 0 2px 10px rgba(217, 70, 239, 0.3);
+        }
+
+        .pf-view-btn:hover {
+          filter: brightness(1.1);
+          transform: translateY(-1px);
+        }
+
+        .pf-next-btn {
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          color: #e8e9ed;
+          flex: 0 0 auto;
+        }
+
+        .pf-next-btn:hover {
+          background: rgba(255, 255, 255, 0.14);
+        }
+
+        @keyframes pf-slide-up {
+          from {
+            opacity: 0;
+            transform: translateY(20px) scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        @keyframes pf-pulse {
+          0%, 100% {
+            transform: scale(1);
+            opacity: 1;
+          }
+          50% {
+            transform: scale(1.4);
+            opacity: 0.6;
+          }
+        }
+      `}</style>
+    </div>
   );
 }

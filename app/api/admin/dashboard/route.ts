@@ -34,8 +34,8 @@ export async function GET() {
       HeroImage.countDocuments(),
       Testimonial.countDocuments(),
       PageView.countDocuments(),
-      Service.find().sort({ createdAt: -1 }).limit(5).lean(),
-      Testimonial.find().sort({ createdAt: -1 }).limit(5).lean(),
+      Service.find().select("title category imageUrl isActive").sort({ createdAt: -1 }).limit(5).lean(),
+      Testimonial.find().select("name rating role content").sort({ createdAt: -1 }).limit(5).lean(),
     ]);
 
     return Response.json({

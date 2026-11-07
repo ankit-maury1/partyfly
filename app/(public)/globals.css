@@ -5,85 +5,105 @@
    Light & Dark Theme via [data-theme] attribute
    ═══════════════════════════════════════════════════════ */
 
-/* ── Light Theme (default) ─────────────────────────────── */
+/* ── Light Theme — Warm Editorial Luxury ───────────────── */
+/* Palette: Alabaster · Royal Plum · Antique Gold · Rose-Berry */
 :root,
 [data-theme="light"] {
-  --pf-bg:            #FEFAFC;
-  --pf-bg-alt:        #F8F3F7;
-  --pf-surface:       rgba(253, 242, 255, 0.85); /* Very light lavender/pink */
-  --pf-surface-hover: rgba(255, 235, 245, 1);    /* Very light pink */
-  --pf-border:        rgba(217, 70, 239, 0.08);  /* Subtle accent border */
-  --pf-border-hover:  rgba(217, 70, 239, 0.15);
+  --pf-bg:            #FAF7F2; /* Warm Alabaster — art-gallery white */
+  --pf-bg-alt:        #F5F0E8; /* Slightly deeper champagne for alt sections */
+  --pf-surface:       rgba(255, 248, 243, 0.92); /* Ivory Cream card surface */
+  --pf-surface-hover: rgba(255, 241, 230, 1);    /* Warm ivory on hover */
+  --pf-border:        rgba(212, 175, 55, 0.14);  /* Subtle antique gold border */
+  --pf-border-hover:  rgba(212, 175, 55, 0.40);  /* Gold border on interaction */
 
-  --pf-text:          #2C2D35;
-  --pf-text-secondary:#646675;
-  --pf-text-muted:    #9CA3AF;
+  --pf-text:          #1E1024; /* Deep Royal Plum — rich, not harsh */
+  --pf-text-secondary:#6B5B6E; /* Warm Mauve Gray */
+  --pf-text-muted:    #A8949B; /* Soft rose-gray muted text */
   --pf-text-inverse:  #FFFFFF;
 
-  --pf-accent:        #d946ef;
-  --pf-accent-hover:  #c026d3;
-  --pf-accent-soft:   rgba(217, 70, 239, 0.08);
-  --pf-accent-glow:   rgba(217, 70, 239, 0.25);
+  /* Rose-Berry as primary accent (CTAs, highlights, active states) */
+  --pf-accent:        #C83E6B;
+  --pf-accent-hover:  #A82E57;
+  --pf-accent-soft:   rgba(200, 62, 107, 0.10);
+  --pf-accent-glow:   rgba(200, 62, 107, 0.28);
 
-  --pf-gradient-start:#d946ef;
-  --pf-gradient-mid:  #ec4899;
-  --pf-gradient-end:  #f97316;
+  /* Gradient: Plum → Rose-Berry → deep rose (rich, premium) */
+  --pf-gradient-start:#1E1024;
+  --pf-gradient-mid:  #C83E6B;
+  --pf-gradient-end:  #E8527A;
 
-  --pf-header-bg:     rgba(254, 250, 252, 0.75);
-  --pf-header-border: rgba(0, 0, 0, 0.05);
+  /* Antique Gold — decorative accent for borders, icons, shimmer */
+  --pf-gold:          #D4AF37;
+  --pf-gold-soft:     rgba(212, 175, 55, 0.18);
+  --pf-gold-glow:     rgba(212, 175, 55, 0.35);
 
-  --pf-card-shadow:   0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
-  --pf-card-shadow-hover: 0 10px 30px rgba(0, 0, 0, 0.08), 0 4px 8px rgba(0, 0, 0, 0.04);
+  --pf-header-bg:     rgba(250, 247, 242, 0.88);
+  --pf-header-border: rgba(212, 175, 55, 0.18);
 
-  --pf-skeleton-base: #E2E4EB;
-  --pf-skeleton-shine:#F1F2F5;
+  --pf-card-shadow:   0 4px 20px rgba(30, 16, 36, 0.06), 0 1px 3px rgba(30, 16, 36, 0.03);
+  --pf-card-shadow-hover: 0 12px 36px rgba(30, 16, 36, 0.10), 0 4px 10px rgba(212, 175, 55, 0.12);
 
-  --pf-success:       #10b981;
-  --pf-warning:       #f59e0b;
-  --pf-danger:        #ef4444;
+  --pf-skeleton-base: #EDE8E0;
+  --pf-skeleton-shine:#F7F3EC;
 
-  --pf-star-rating:   #f59e0b;
+  --pf-success:       #059669;
+  --pf-warning:       #D97706;
+  --pf-danger:        #DC2626;
 
-  --pf-footer-bg:     #1C1D24;
-  --pf-footer-text:   #C2C4D1;
-  --pf-footer-muted:  #989AAF;
+  --pf-star-rating:   #D4AF37; /* Gold stars — consistent with accent */
+
+  --pf-footer-bg:     #130B18; /* Very deep plum-black footer */
+  --pf-footer-text:   #D9C8C0;
+  --pf-footer-muted:  #9A8590;
 
   color-scheme: light;
 }
 
-/* ── Dark Theme ────────────────────────────────────────── */
+/* ── Dark Theme — Plum Velvet ───────────────────────────── */
 [data-theme="dark"] {
-  --pf-bg:            #0F1015;
-  --pf-bg-alt:        #16171E;
-  --pf-surface:       rgba(255, 255, 255, 0.04);
-  --pf-surface-hover: rgba(255, 255, 255, 0.08);
-  --pf-border:        rgba(255, 255, 255, 0.06);
-  --pf-border-hover:  rgba(255, 255, 255, 0.12);
+  --pf-bg:            #100B14; /* Near-black royal plum */
+  --pf-bg-alt:        #18101F; /* Slightly lighter plum-black */
+  --pf-surface:       rgba(255, 248, 243, 0.05);
+  --pf-surface-hover: rgba(255, 241, 230, 0.09);
+  --pf-border:        rgba(212, 175, 55, 0.10); /* Faint gold border in dark */
+  --pf-border-hover:  rgba(212, 175, 55, 0.22);
 
-  --pf-text:          #E4E5EB;
-  --pf-text-secondary:#A0A2B1;
-  --pf-text-muted:    #6A6D7C;
-  --pf-text-inverse:  #0F1015;
+  --pf-text:          #F0E8E0; /* Warm off-white — softer than pure white */
+  --pf-text-secondary:#C4ADB5; /* Warm rose-gray */
+  --pf-text-muted:    #7A6470;
+  --pf-text-inverse:  #100B14;
 
-  --pf-accent:        #d946ef;
-  --pf-accent-hover:  #e879f9;
-  --pf-accent-soft:   rgba(217, 70, 239, 0.12);
-  --pf-accent-glow:   rgba(217, 70, 239, 0.30);
+  --pf-accent:        #E05580; /* Brighter rose-berry for dark contrast */
+  --pf-accent-hover:  #F06B92;
+  --pf-accent-soft:   rgba(224, 85, 128, 0.14);
+  --pf-accent-glow:   rgba(224, 85, 128, 0.35);
 
-  --pf-header-bg:     rgba(15, 16, 21, 0.75);
-  --pf-header-border: rgba(255, 255, 255, 0.06);
+  --pf-gradient-start:#C83E6B;
+  --pf-gradient-mid:  #E05580;
+  --pf-gradient-end:  #F0857A;
 
-  --pf-card-shadow:   0 8px 32px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --pf-card-shadow-hover: 0 12px 48px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --pf-gold:          #D4AF37;
+  --pf-gold-soft:     rgba(212, 175, 55, 0.16);
+  --pf-gold-glow:     rgba(212, 175, 55, 0.30);
 
-  --pf-skeleton-base: rgba(255, 255, 255, 0.06);
-  --pf-skeleton-shine:rgba(255, 255, 255, 0.12);
+  --pf-header-bg:     rgba(16, 11, 20, 0.82);
+  --pf-header-border: rgba(212, 175, 55, 0.14);
 
-  --pf-footer-bg:     #0A0B0E;
-  --pf-footer-text:   rgba(255, 255, 255, 0.65);
-  --pf-footer-muted:  rgba(255, 255, 255, 0.5);
+  --pf-card-shadow:   0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(212, 175, 55, 0.06);
+  --pf-card-shadow-hover: 0 14px 48px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(212, 175, 55, 0.14);
 
-  --pf-star-rating:   #f59e0b;
+  --pf-skeleton-base: rgba(255, 248, 243, 0.06);
+  --pf-skeleton-shine:rgba(255, 248, 243, 0.12);
+
+  --pf-footer-bg:     #0A0610;
+  --pf-footer-text:   rgba(240, 232, 224, 0.70);
+  --pf-footer-muted:  rgba(240, 232, 224, 0.45);
+
+  --pf-star-rating:   #D4AF37;
+
+  --pf-success:       #34d399;
+  --pf-warning:       #D4AF37;
+  --pf-danger:        #f87171;
 
   color-scheme: dark;
 }
@@ -113,11 +133,60 @@
   --color-pf-accent-soft: var(--pf-accent-soft);
   --color-pf-accent-glow: var(--pf-accent-glow);
 
+  /* Gold tokens — available as Tailwind classes e.g. bg-pf-gold */
+  --color-pf-gold: var(--pf-gold);
+  --color-pf-gold-soft: var(--pf-gold-soft);
+  --color-pf-gold-glow: var(--pf-gold-glow);
+
   --font-sans: var(--font-inter);
 }
 
+/* ── Native date/time inputs: color-scheme follows active theme ─────────── */
+/* This ensures the browser's calendar popup matches light or dark mode.      */
+[data-theme="light"] input[type="date"],
+[data-theme="light"] input[type="time"],
+[data-theme="light"] input[type="datetime-local"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="time"],
+[data-theme="dark"] input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
+/* ── .pf-input — reusable themed form field ──────────────────────────────── */
+.pf-input {
+  width: 100%;
+  border-radius: 0.75rem;               /* rounded-xl */
+  border: 1px solid var(--pf-border);
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.pf-input::placeholder {
+  color: var(--pf-text-muted);
+}
+
+.pf-input:focus {
+  border-color: var(--pf-accent);
+  background: var(--pf-surface-hover);
+}
+
+.pf-input.error {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.pf-input.error:focus {
+  border-color: #ef4444;
+}
+
 /* ── Base & Performance Optimization Styles ──────────────── */
-a, button, input, select, textarea, [data-theme] {
+a, button, input, select, textarea {
   transition-property: background-color, border-color, color, opacity, transform;
   transition-duration: 0.15s;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -127,6 +196,7 @@ a, button, input, select, textarea, [data-theme] {
   content-visibility: auto;
   contain-intrinsic-size: 1px 320px;
 }
+
 
 /* ── Accessible Keyboard Focus Indicators (WCAG 2.1 AA) ──── */
 :focus-visible {
@@ -156,14 +226,15 @@ a, button, input, select, textarea, [data-theme] {
 }
 
 .pf-btn-primary {
-  background: linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-mid), var(--pf-gradient-end));
+  background: linear-gradient(135deg, var(--pf-gradient-mid), var(--pf-gradient-end));
   color: #ffffff;
+  border: 1px solid rgba(212, 175, 55, 0.25); /* Antique gold shimmer edge */
   box-shadow: 0 4px 14px var(--pf-accent-glow);
 }
 
 .pf-btn-primary:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 6px 20px var(--pf-accent-glow);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 22px var(--pf-accent-glow), 0 0 0 1px rgba(212, 175, 55, 0.35);
 }
 
 .pf-btn-secondary {
@@ -190,6 +261,7 @@ a, button, input, select, textarea, [data-theme] {
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -199,6 +271,25 @@ body {
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+.mobile-safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.mobile-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ── Skeleton Shimmer Animation ────────────────────────── */
@@ -319,7 +410,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--pf-text-secondary);
+  background: var(--pf-gold, #D4AF37);
 }
 
 /* Hide scrollbar on horizontal carousels */
@@ -362,19 +453,22 @@ body {
   contain: layout style;
 }
 
+/* Light: warm ivory-cream glass with subtle gold edge */
 [data-theme="light"] .glass-panel {
-  background: linear-gradient(135deg, rgba(255, 230, 243, 0.9), rgba(234, 225, 255, 0.9), rgba(255, 240, 245, 0.9));
+  background: linear-gradient(135deg, rgba(255, 248, 243, 0.92), rgba(250, 242, 230, 0.88), rgba(255, 252, 245, 0.92));
+  border-color: rgba(212, 175, 55, 0.16);
 }
 
 .glass-panel:hover {
   background: var(--pf-surface-hover);
   border-color: var(--pf-border-hover);
-  box-shadow: var(--pf-card-shadow-hover), 0 0 20px var(--pf-accent-soft);
+  box-shadow: var(--pf-card-shadow-hover), 0 0 22px var(--pf-gold-soft);
   transform: translateY(-2px);
 }
 
 [data-theme="light"] .glass-panel:hover {
-  background: linear-gradient(135deg, rgba(255, 220, 238, 0.95), rgba(225, 215, 255, 0.95), rgba(255, 230, 240, 0.95));
+  background: linear-gradient(135deg, rgba(255, 241, 230, 0.96), rgba(250, 238, 218, 0.92), rgba(255, 248, 238, 0.96));
+  border-color: rgba(212, 175, 55, 0.38);
 }
 
 .glass-card {
@@ -387,31 +481,39 @@ body {
   contain: layout style;
 }
 
+/* Light: Ivory cream cards with warm champagne gradient */
 [data-theme="light"] .glass-card {
-  background: linear-gradient(135deg, rgba(255, 230, 243, 0.95), rgba(234, 225, 255, 0.85), rgba(255, 245, 235, 0.9));
+  background: linear-gradient(145deg, rgba(255, 252, 248, 0.98), rgba(255, 245, 235, 0.92));
+  border-color: rgba(212, 175, 55, 0.12);
   border-top-color: rgba(255, 255, 255, 1);
   border-left-color: rgba(255, 255, 255, 0.9);
 }
 
+/* Dark: deep plum glass with faint gold inset */
 [data-theme="dark"] .glass-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.05));
-  border-top-color: rgba(255, 255, 255, 0.12);
-  border-left-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(255, 248, 243, 0.06), rgba(212, 175, 55, 0.03), rgba(255, 248, 243, 0.04));
+  border-color: rgba(212, 175, 55, 0.10);
+  border-top-color: rgba(212, 175, 55, 0.16);
+  border-left-color: rgba(212, 175, 55, 0.08);
 }
 
 .glass-card:hover {
   transform: translateY(-4px) scale(1.01);
   background: var(--pf-surface-hover);
-  border-color: var(--pf-accent-soft);
-  box-shadow: var(--pf-card-shadow-hover), 0 0 20px var(--pf-accent-soft);
+  border-color: var(--pf-border-hover);
+  box-shadow: var(--pf-card-shadow-hover), 0 0 24px var(--pf-gold-soft);
 }
 
+/* Light hover: warm champagne with gold shimmer */
 [data-theme="light"] .glass-card:hover {
-  background: linear-gradient(135deg, rgba(255, 220, 238, 1), rgba(225, 215, 255, 0.95), rgba(255, 235, 225, 0.95));
+  background: linear-gradient(145deg, rgba(255, 248, 236, 1), rgba(255, 238, 218, 0.96));
+  border-color: rgba(212, 175, 55, 0.42);
+  box-shadow: var(--pf-card-shadow-hover), 0 0 24px rgba(212, 175, 55, 0.20);
 }
 
 [data-theme="dark"] .glass-card:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
+  background: linear-gradient(135deg, rgba(255, 248, 243, 0.10), rgba(212, 175, 55, 0.06), rgba(255, 248, 243, 0.08));
+  border-color: rgba(212, 175, 55, 0.22);
 }
 
 /* ── Floating Animation ────────────────────────────────── */
@@ -436,15 +538,18 @@ body {
 
 /* ── Blob Animation for Background ─────────────────────── */
 @keyframes blob {
-  0% { transform: translate(0px, 0px) scale(1); }
-  33% { transform: translate(30px, -50px) scale(1.1); }
-  66% { transform: translate(-20px, 20px) scale(0.9); }
-  100% { transform: translate(0px, 0px) scale(1); }
+  0% { transform: translate3d(0px, 0px, 0) scale(1); }
+  33% { transform: translate3d(30px, -40px, 0) scale(1.08); }
+  66% { transform: translate3d(-20px, 20px, 0) scale(0.95); }
+  100% { transform: translate3d(0px, 0px, 0) scale(1); }
 }
 
 @utility animate-blob {
-  animation: blob 15s infinite;
+  animation: blob 16s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
 }
+
 
 @utility animation-delay-2000 {
   animation-delay: 2s;
@@ -480,4 +585,159 @@ body {
     opacity: 1 !important;
     animation: none !important;
   }
+}
+
+/* ── Elfsight Widget: Hide Free Link / Branding ───────────────── */
+a[href*="elfsight.com"],
+a[href*="elfsight.com/google-reviews-widget"],
+div[class*="elfsight-app"] a[href*="elfsight"],
+[class*="es-widget-free-link"],
+[class*="FreeLink"],
+[class*="BadgeContainer"] a[href*="elfsight"] {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  width: 0 !important;
+  position: absolute !important;
+  z-index: -99999 !important;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PREMIUM THEME SWITCH: LIGHTWEIGHT GPU AURORA SWEEP
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Targeted Surface Smooth Glide (zero lag, no wildcard *) ── */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning footer,
+html.theme-transitioning nav,
+html.theme-transitioning [class*="bg-pf-"],
+html.theme-transitioning [class*="border-pf-"],
+html.theme-transitioning [class*="text-pf-"] {
+  transition: background-color 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              color 240ms ease !important;
+}
+
+/* ── Ambient Celestial Atmospheric Flash ──────────────── */
+@keyframes theme-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-theme-flash {
+  animation: theme-flash 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity;
+}
+
+/* ── Luminous Celestial Beam Sweep across Viewport ───── */
+@keyframes theme-beam {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(35deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-180vw, 130vh, 0) rotate(35deg);
+    opacity: 0;
+  }
+}
+
+.animate-theme-beam {
+  animation: theme-beam 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* ── Stardust Shooting Particle Trails ────────────────── */
+@keyframes theme-spark-1 {
+  0% { transform: translate3d(0, 0, 0) scale(0); opacity: 0; }
+  30% { transform: translate3d(-30vw, 20vh, 0) scale(1.4); opacity: 1; }
+  100% { transform: translate3d(-100vw, 65vh, 0) scale(0); opacity: 0; }
+}
+
+@keyframes theme-spark-2 {
+  0% { transform: translate3d(0, 0, 0) scale(0); opacity: 0; }
+  25% { transform: translate3d(-25vw, 25vh, 0) scale(1.6); opacity: 1; }
+  100% { transform: translate3d(-110vw, 75vh, 0) scale(0); opacity: 0; }
+}
+
+@keyframes theme-spark-3 {
+  0% { transform: translate3d(0, 0, 0) scale(0); opacity: 0; }
+  35% { transform: translate3d(-35vw, 15vh, 0) scale(1.8); opacity: 1; }
+  100% { transform: translate3d(-120vw, 60vh, 0) scale(0); opacity: 0; }
+}
+
+.animate-theme-spark-1 {
+  animation: theme-spark-1 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-theme-spark-2 {
+  animation: theme-spark-2 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-theme-spark-3 {
+  animation: theme-spark-3 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* ── 3D Toggle Button Micro Spark Burst ──────────────── */
+@keyframes spark-n {
+  0% { transform: translate(-50%, 0) scale(0); opacity: 1; }
+  100% { transform: translate(-50%, -14px) scale(1.2); opacity: 0; }
+}
+@keyframes spark-s {
+  0% { transform: translate(-50%, 0) scale(0); opacity: 1; }
+  100% { transform: translate(-50%, 14px) scale(1.2); opacity: 0; }
+}
+@keyframes spark-w {
+  0% { transform: translate(0, -50%) scale(0); opacity: 1; }
+  100% { transform: translate(-14px, -50%) scale(1.2); opacity: 0; }
+}
+@keyframes spark-e {
+  0% { transform: translate(0, -50%) scale(0); opacity: 1; }
+  100% { transform: translate(14px, -50%) scale(1.2); opacity: 0; }
+}
+
+.animate-spark-n { animation: spark-n 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.animate-spark-s { animation: spark-s 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.animate-spark-w { animation: spark-w 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.animate-spark-e { animation: spark-e 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+/* ── Moon Star Twinkles ──────────────────────────────── */
+@keyframes sparkle-twinkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.35) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+.animate-sparkle-1 {
+  animation: sparkle-twinkle 2.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-sparkle-2 {
+  animation: sparkle-twinkle 2.8s ease-in-out infinite 0.7s;
+  transform-origin: center;
 }

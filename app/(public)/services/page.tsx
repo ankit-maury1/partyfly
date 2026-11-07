@@ -17,6 +17,13 @@ type Props = {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
+type FilterRecord = {
+    shortId?: string;
+    slug?: string;
+    name?: string;
+    title?: string;
+};
+
 export default async function ServicesPage({ searchParams }: Props) {
     const params = await searchParams;
     const categoryQuery = typeof params.category === "string" ? params.category : undefined;
@@ -121,6 +128,30 @@ export default async function ServicesPage({ searchParams }: Props) {
     const isFiltering = !!(categoryQuery || themeQuery);
     const featuredServices = filteredServices.filter((s: any) => s.isFeatured);
     const otherServices = filteredServices.filter((s: any) => !s.isFeatured);
+    const filterLabel = (query: string | undefined, records: FilterRecord[]) => {
+        if (!query) return "";
+        const normalizedQuery = query.toLowerCase().trim();
+        const withoutShortId = normalizedQuery.replace(/-[a-f0-9]{6}$/i, "");
+        const match = records.find((record) => {
+            const identifiers = [
+                record.shortId,
+                record.slug,
+                record.name,
+                record.title,
+                formatDisplaySlug(record.name || record.title || record.slug || ""),
+            ]
+                .filter(Boolean)
+                .map((value) => String(value).toLowerCase().trim());
+
+            return identifiers.includes(normalizedQuery) || identifiers.includes(withoutShortId);
+        });
+
+        return match?.name || match?.title || formatDisplaySlug(query);
+    };
+
+    const themeLabel = filterLabel(themeQuery, kidsThemes);
+    const categoryLabel = filterLabel(categoryQuery, categories);
+    const recommendedServices = allServices.filter((service) => service.isActive).slice(0, 3);
 
     // Similar suggestions logic when filtering
     let similarSuggestions: any[] = [];
@@ -134,22 +165,19 @@ export default async function ServicesPage({ searchParams }: Props) {
     return (
         <div className="min-h-screen bg-(--pf-bg)">
             {/* PAGE HEADER */}
-            <section className="px-5 pt-5 pb-4 sm:px-8 sm:pt-10 sm:pb-8 lg:px-12">
-                <div className="mx-auto max-w-7xl text-center">
-                    {/* <p
-                        className="text-[11px] font-semibold uppercase tracking-[0.3em]
-                                   text-fuchsia-400/70 mb-3
-                                   sm:text-xs sm:tracking-[0.25em] sm:mb-4"
-                    >
-                        {isFiltering ? "Tailored For You" : "What We Offer"}
-                    </p> */}
+            <section className="relative overflow-hidden px-5 pb-8 pt-10 sm:px-8 sm:pb-12 sm:pt-14 lg:px-12">
+                <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: "radial-gradient(ellipse at 50% 0%, var(--pf-accent-soft), transparent 62%)" }} />
+                <div className="relative mx-auto max-w-7xl text-center">
+                    <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-pf-accent">
+                        The PartyFly collection
+                    </p>
                     <h1
                         className="text-3xl font-extrabold text-(--pf-text) leading-tight
                                    sm:text-4xl md:text-5xl lg:text-6xl"
                     >
                         {themeQuery ? (
                             <>
-                                <span className="capitalize">{themeQuery.replace(/-/g, ' ')}</span>{" "}
+                                <span>{themeLabel}</span>{" "}
                                 <span
                                     className="bg-linear-to-r from-fuchsia-500 via-pink-500 to-orange-400
                                                bg-clip-text text-transparent"
@@ -159,7 +187,7 @@ export default async function ServicesPage({ searchParams }: Props) {
                             </>
                         ) : categoryQuery ? (
                             <>
-                                <span className="capitalize">{categoryQuery.replace(/-/g, ' ')}</span>{" "}
+                                <span>{categoryLabel}</span>{" "}
                                 <span
                                     className="bg-linear-to-r from-fuchsia-500 via-pink-500 to-orange-400
                                                bg-clip-text text-transparent"
@@ -180,28 +208,61 @@ export default async function ServicesPage({ searchParams }: Props) {
                         )}
                     </h1>
                     <p
-                        className="mt-3 max-w-xl mx-auto text-sm text-pf-text-secondaryrelaxed
-                                   sm:mt-5 sm:max-w-2xl sm:text-base"
+                        className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-pf-text-secondary
+                                   sm:mt-3 sm:max-w-2xl sm:text-base"
                     >
                         {themeQuery
-                            ? `Explore our stunning ${themeQuery.replace(/-/g, ' ')} themed decorations to make your celebration unforgettable.`
-                            : "From intimate celebrations to grand events — we craft stunning decor experiences that turn every moment into a memory."}
+                            ? `Explore decoration services inspired by our ${themeLabel} theme.`
+                            : categoryQuery
+                                ? `Explore our curated ${categoryLabel} decoration services.`
+                                : "Premium decoration experiences for birthdays, weddings, anniversaries, and every milestone."}
                     </p>
                 </div>
             </section>
 
             {/* NO RESULTS fallback (URL filter yields nothing) */}
             {filteredServices.length === 0 && isFiltering ? (
-                <section className="px-5 py-20 text-center">
-                    <div className="mx-auto max-w-lg">
-                        <h2 className="text-xl font-bold mb-2 text-(--pf-text)">No services found</h2>
-                        <p className="text-sm text-pf-text-secondary mb-6">
-                            We couldn&apos;t find any exact matches for your search. Feel free to browse our other categories!
-                        </p>
-                        <Link href="/services" className="inline-block rounded-full bg-linear-to-r from-fuchsia-500 to-pink-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-105">
-                            View All Services
-                        </Link>
+                <section className="px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+                    <div className="mx-auto max-w-5xl">
+                        <div className="relative overflow-hidden rounded-[2rem] border border-(--pf-border) bg-(--pf-surface) px-6 py-10 text-center shadow-[var(--pf-card-shadow)] sm:px-12 sm:py-14">
+                            <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-pf-accent-soft blur-3xl" />
+                            <div className="relative">
+                                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-fuchsia-500/15 to-orange-400/20">
+                                    <span className="h-5 w-5 rounded-full border-2 border-fuchsia-500/60" aria-hidden="true" />
+                                </div>
+                                <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-pf-accent">
+                                    Let&apos;s create something special
+                                </p>
+                                <h2 className="mt-2 text-2xl font-black text-(--pf-text) sm:text-3xl">
+                                    No services found for {themeLabel || categoryLabel}
+                                </h2>
+                                <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-pf-text-secondary sm:text-base">
+                                    We don&apos;t have a ready-made package for this selection yet, but our decorators can build a custom setup around your idea.
+                                </p>
+                                <div className="mt-7 flex flex-wrap justify-center gap-3">
+                                    <Link href="/services" className="pf-btn pf-btn-primary rounded-full px-6 py-3 text-sm">
+                                        Explore all services
+                                    </Link>
+                                    <Link href="/contact" className="inline-flex items-center rounded-full border border-(--pf-border) bg-(--pf-bg) px-6 py-3 text-sm font-bold text-(--pf-text) transition-colors hover:border-pf-accent">
+                                        Talk to our team
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                    {recommendedServices.length > 0 && (
+                        <div className="mx-auto mt-10 max-w-7xl">
+                            <div className="mb-5 text-center">
+                                <p className="text-xs font-bold uppercase tracking-[0.2em] text-pf-accent">You may also like</p>
+                                <h3 className="mt-1 text-xl font-black text-(--pf-text)">Popular PartyFly services</h3>
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                {recommendedServices.map((service) => (
+                                    <ServiceCard key={service._id} service={service} />
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </section>
             ) : (
                 <ServicesClient

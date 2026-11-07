@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
 
     const total = await Service.countDocuments(query);
     const services = await Service.find(query)
+      .select("title imageUrl priceActual priceDiscounted isActive isFeatured order createdAt")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

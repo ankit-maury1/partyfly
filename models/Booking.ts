@@ -26,6 +26,10 @@ export interface IBooking extends mongoose.Document {
   serviceName: string;
   serviceSnapshot: IServiceSnapshot;
   status: "Pending" | "Confirmed" | "Cancelled";
+  isDeleted: boolean;
+  deletedAt?: Date | null;
+  deletedBy?: string | null;
+  cancellationReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -92,9 +96,33 @@ const BookingSchema = new mongoose.Schema(
       enum: ["Pending", "Confirmed", "Cancelled"],
       default: "Pending",
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: String,
+      default: null,
+    },
+    cancellationReason: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );
 
+// Auto-purge recycle bin entries after 30 days
+BookingSchema.index(
+  { deletedAt: 1 },
+  { expireAfterSeconds: 30 * 24 * 60 * 60, partialFilterExpression: { isDeleted: true } }
+);
+
 export default mongoose.models.Booking ||
   mongoose.model<IBooking>("Booking", BookingSchema);
+

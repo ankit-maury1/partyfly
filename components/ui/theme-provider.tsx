@@ -8,12 +8,15 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
+import ThemeSweepEffect from "./theme-sweep-effect";
 
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark";
 
-interface ThemeContextValue {
+export interface ThemeContextValue {
   theme: Theme;
   toggleTheme: () => void;
+  setTheme: (theme: Theme) => void;
+  isTransitioning: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -21,34 +24,30 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 /**
  * Inline script to set data-theme on <html> BEFORE React hydrates.
  * Prevents flash-of-wrong-theme (FOWT).
- * This should be placed in the <head> of the root layout.
  */
 export const themeInitScript = `
 (function(){
   try {
     var t = localStorage.getItem('pf-theme');
-    if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (!t) t = 'dark';
     document.documentElement.setAttribute('data-theme', t);
   } catch(e) {
-    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-theme', 'dark');
   }
 })();
 `;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   useEffect(() => {
-    // Read theme from localStorage or system preference
     const stored = localStorage.getItem("pf-theme") as Theme | null;
     if (stored === "light" || stored === "dark") {
-      setTheme(stored);
+      setThemeState(stored);
     } else {
-      const prefersDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
-      setTheme(prefersDark ? "dark" : "light");
+      setThemeState("dark");
     }
     setMounted(true);
   }, []);
@@ -59,13 +58,39 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("pf-theme", theme);
   }, [theme, mounted]);
 
+  const setTheme = useCallback((newTheme: Theme) => {
+    setThemeState(newTheme);
+    document.documentElement.setAttribute("data-theme", newTheme);
+    localStorage.setItem("pf-theme", newTheme);
+  }, []);
+
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    const current =
+      document.documentElement.getAttribute("data-theme") === "light"
+        ? "light"
+        : "dark";
+    const next: Theme = current === "dark" ? "light" : "dark";
+
+    // 1. Immediately apply class and state (zero blocking delay)
+    document.documentElement.classList.add("theme-transitioning");
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("pf-theme", next);
+    setThemeState(next);
+
+    // 2. Trigger lightweight GPU beam effect
+    setIsTransitioning(true);
+
+    // 3. Remove transition classes once complete
+    window.setTimeout(() => {
+      setIsTransitioning(false);
+      document.documentElement.classList.remove("theme-transitioning");
+    }, 480);
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, isTransitioning }}>
       {children}
+      {isTransitioning && <ThemeSweepEffect theme={theme} />}
     </ThemeContext.Provider>
   );
 }

@@ -57,12 +57,12 @@ export default function ServiceCard({ service }: ServiceCardProps) {
             href={`/services/${serviceSlug}`}
             prefetch={false}
             id={`service-card-${serviceSlug}`}
-            className="glass-card cv-auto transform-gpu group relative flex flex-col overflow-hidden rounded-2xl
+            className="glass-card cv-auto transform-gpu group relative flex flex-col overflow-hidden rounded-[1.5rem] border border-pf-border bg-pf-surface
                        transition-all duration-300 ease-out
-                       active:scale-[0.98]"
+                       shadow-[var(--pf-card-shadow)] hover:-translate-y-1 hover:border-pf-border-hover hover:shadow-[var(--pf-card-shadow-hover)] active:scale-[0.98]"
         >
             {/* ── Image ──────────────────────────────────────── */}
-            <div className="relative aspect-[16/9] w-full overflow-hidden">
+            <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10]">
                 <Image
                     src={service.imageUrl || (service.gallery && service.gallery[0]?.url) || ""}
                     alt={service.title || "Partyfly service"}
@@ -104,12 +104,12 @@ export default function ServiceCard({ service }: ServiceCardProps) {
             </div>
 
             {/* ── Content ─────────────────────────────────────── */}
-            <div className="flex flex-1 flex-col gap-1.5 p-3.5 sm:gap-2 sm:p-4">
+            <div className="flex flex-1 flex-col gap-2 p-4 sm:gap-2.5 sm:p-5">
                 {/* Title */}
                 <h3
-                    className="text-sm font-bold leading-snug text-pf-text
+                    className="text-base font-bold leading-snug text-pf-text
                                transition-colors duration-300
-                               sm:text-base"
+                               sm:text-lg"
                 >
                     {service.title}
                 </h3>
@@ -143,7 +143,7 @@ export default function ServiceCard({ service }: ServiceCardProps) {
                 )} */}
 
                 {/* Meta row: location */}
-                <div className="mt-auto flex items-center gap-2 pt-0.5 text-[10px] text-pf-text-muted sm:text-[11px]">
+                <div className="mt-auto flex items-center gap-2 pt-1 text-[10px] text-pf-text-muted sm:text-[11px]">
                     <span className="flex items-center gap-1">
                         <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
@@ -157,7 +157,7 @@ export default function ServiceCard({ service }: ServiceCardProps) {
             {/* ── Footer / Price ──────────────────────────────── */}
             <div
                 className="flex items-center justify-between border-t border-pf-border
-                           px-3.5 py-2.5 sm:px-4 sm:py-3"
+                           bg-pf-surface-hover px-4 py-3 sm:px-5 sm:py-3.5"
             >
                 <div className="flex items-baseline gap-1.5">
                     <span className="text-base font-extrabold text-pf-text sm:text-lg">

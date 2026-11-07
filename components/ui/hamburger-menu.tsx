@@ -88,7 +88,7 @@ export default function HamburgerMenu({
               link.href === "/"
                 ? currentPath === "/"
                 : currentPath.startsWith(link.href) &&
-                  link.href !== "#contact";
+                link.href !== "/contact";
             return (
               <Link
                 key={link.href}
@@ -97,11 +97,10 @@ export default function HamburgerMenu({
                 className={`flex items-center gap-3 rounded-xl px-4 py-3.5
                             text-base font-semibold
                             transition-all duration-300
-                            ${
-                              isActive
-                                ? "bg-[var(--pf-accent-soft)] text-pf-accent"
-                                : "text-pf-text-secondary hover:bg-pf-surface-hover hover:text-(--pf-text)"
-                            }`}
+                            ${isActive
+                    ? "bg-[var(--pf-accent-soft)] text-pf-accent"
+                    : "text-pf-text-secondary hover:bg-pf-surface-hover hover:text-(--pf-text)"
+                  }`}
                 style={{
                   animationDelay: isOpen ? `${i * 60 + 100}ms` : "0ms",
                   opacity: isOpen ? 1 : 0,

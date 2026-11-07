@@ -213,3 +213,60 @@ export function ServicesListingSkeleton() {
     </div>
   );
 }
+
+/* ── Booking Form Skeleton — matches hero + sliding card layout ─────────────── */
+export function BookingSkeleton() {
+  return (
+    <div className="min-h-screen">
+      {/* Mobile: hero image skeleton */}
+      <div className="skeleton h-[52vw] min-h-[220px] max-h-[380px] w-full lg:hidden" style={{ borderRadius: 0 }} />
+
+      {/* Mobile: sliding card */}
+      <div className="relative z-10 -mt-10 rounded-t-[2rem] bg-[var(--pf-bg)] px-5 pt-6 pb-28 lg:hidden">
+        <Skeleton style={{ width: 80, height: 20, borderRadius: 9999, marginBottom: 10 }} />
+        <Skeleton style={{ width: "80%", height: 28, marginBottom: 8 }} />
+        <Skeleton style={{ width: "60%", height: 28, marginBottom: 12 }} />
+        <div className="flex gap-3 mb-4">
+          <Skeleton style={{ width: 90, height: 14 }} />
+          <Skeleton style={{ width: 70, height: 14 }} />
+        </div>
+        <div className="border-t border-[var(--pf-border)] my-4" />
+        <Skeleton style={{ width: 180, height: 22, marginBottom: 6 }} />
+        <Skeleton style={{ width: 240, height: 14, marginBottom: 24 }} />
+        <div className="grid gap-5 sm:grid-cols-2">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <Skeleton style={{ width: 80, height: 12 }} />
+              <Skeleton style={{ height: 48, borderRadius: 12 }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 pt-5 border-t border-[var(--pf-border)] flex flex-col items-center gap-4">
+          <Skeleton style={{ width: "100%", maxWidth: 384, height: 56, borderRadius: 12 }} />
+          <Skeleton style={{ width: 180, height: 12 }} />
+        </div>
+      </div>
+
+      {/* Desktop: two-column */}
+      <div className="hidden lg:flex min-h-screen">
+        <div className="skeleton w-[42%] shrink-0" style={{ borderRadius: 0 }} />
+        <div className="flex-1 px-10 py-12 xl:px-16">
+          <Skeleton style={{ width: 260, height: 32, marginBottom: 10 }} />
+          <Skeleton style={{ width: 320, height: 16, marginBottom: 32 }} />
+          <div className="grid gap-5 sm:grid-cols-2 max-w-lg">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="flex flex-col gap-1.5">
+                <Skeleton style={{ width: 80, height: 12 }} />
+                <Skeleton style={{ height: 48, borderRadius: 12 }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 pt-5 border-t border-[var(--pf-border)] flex flex-col gap-4 max-w-lg">
+            <Skeleton style={{ height: 56, borderRadius: 12 }} />
+            <Skeleton style={{ width: 180, height: 12, alignSelf: "center" }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

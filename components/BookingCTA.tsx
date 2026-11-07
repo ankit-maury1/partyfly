@@ -5,20 +5,13 @@ import Link from "next/link";
 
 interface BookingCTAProps {
   slug: string;
-  accentGradient: string;
 }
 
-export default function BookingCTA({ slug, accentGradient }: BookingCTAProps) {
+export default function BookingCTA({ slug }: BookingCTAProps) {
   return (
     <Link
       href={`/book/${slug}`}
-      className={`flex w-full items-center justify-center gap-2.5
-                  rounded-xl bg-linear-to-r ${accentGradient}
-                  px-6 py-4 text-sm font-bold text-white
-                  shadow-lg shadow-black/20
-                  transition-all duration-300
-                  hover:brightness-110 hover:shadow-xl
-                  active:scale-[0.98] cursor-pointer`}
+      className="pf-btn pf-btn-primary w-full rounded-xl px-6 py-4 text-sm cursor-pointer"
       style={{ textDecoration: "none" }}
     >
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

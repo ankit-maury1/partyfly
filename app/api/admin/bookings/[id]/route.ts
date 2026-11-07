@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Booking from "@/models/Booking";
 import { getSession } from "@/lib/auth";
-import { sendCustomerBookingConfirmedEmail } from "@/lib/email";
+import {
+  sendCustomerBookingConfirmedEmail,
+  sendCustomerBookingCancelledEmail,
+} from "@/lib/email";
 import { getServiceUrlSlug } from "@/lib/format";
 import { getSiteConfig } from "@/lib/data-fetchers";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
@@ -43,41 +48,70 @@ export async function PATCH(
     const existingBooking = await Booking.findById(id).lean();
     if (!existingBooking) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+    // Handle Restore from Recycle Bin
+    if (body.action === "restore" || body.restore === true) {
+      const restored = await Booking.findByIdAndUpdate(
+        id,
+        { $set: { isDeleted: false, deletedAt: null, deletedBy: null } },
+        { new: true }
+      );
+      return NextResponse.json({ booking: restored, message: "Booking restored successfully" }, { status: 200 });
+    }
+
     const updated = await Booking.findByIdAndUpdate(id, body, { new: true });
     if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    // If status transitioned to "Confirmed", notify the customer via email
+    let siteConfig: any = null;
+    try { siteConfig = await getSiteConfig(); } catch { }
+
+    const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in";
+    const serviceSlug = getServiceUrlSlug(
+      updated.serviceSnapshot || { slug: updated.serviceName, shortId: "" }
+    );
+    const resolvedServiceUrl = `${adminUrl}/services/${serviceSlug}`;
+
+    // ── 1. If status transitioned to "Confirmed", notify the customer via email ──
     if (body.status === "Confirmed" && existingBooking.status !== "Confirmed") {
-      (async () => {
-        try {
-          let siteConfig: any = null;
-          try { siteConfig = await getSiteConfig(); } catch { }
+      try {
+        await sendCustomerBookingConfirmedEmail({
+          email: updated.customerEmail,
+          customerName: updated.customerName,
+          customerPhone: updated.customerPhone,
+          customerAddress: updated.customerAddress,
+          serviceName: updated.serviceName,
+          serviceUrl: resolvedServiceUrl,
+          date: updated.bookingDate,
+          time: updated.bookingTime,
+          priceDiscounted: updated.serviceSnapshot?.priceDiscounted,
+          priceActual: updated.serviceSnapshot?.priceActual,
+          message: updated.message,
+          contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
+          contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+        });
+      } catch (emailErr) {
+        console.error("[admin-booking-update] Confirmation email error:", emailErr);
+      }
+    }
 
-          const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in";
-          const serviceSlug = getServiceUrlSlug(
-            updated.serviceSnapshot || { slug: updated.serviceName, shortId: "" }
-          );
-          const resolvedServiceUrl = `${adminUrl}/services/${serviceSlug}`;
-
-          await sendCustomerBookingConfirmedEmail({
-            email: updated.customerEmail,
-            customerName: updated.customerName,
-            customerPhone: updated.customerPhone,
-            customerAddress: updated.customerAddress,
-            serviceName: updated.serviceName,
-            serviceUrl: resolvedServiceUrl,
-            date: updated.bookingDate,
-            time: updated.bookingTime,
-            priceDiscounted: updated.serviceSnapshot?.priceDiscounted,
-            priceActual: updated.serviceSnapshot?.priceActual,
-            message: updated.message,
-            contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
-            contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
-          });
-        } catch (emailErr) {
-          console.error("[admin-booking-update] Confirmation email error:", emailErr);
-        }
-      })();
+    // ── 2. If status transitioned to "Cancelled", notify customer via email ──────
+    if (body.status === "Cancelled" && existingBooking.status !== "Cancelled") {
+      try {
+        await sendCustomerBookingCancelledEmail({
+          email: updated.customerEmail,
+          customerName: updated.customerName,
+          customerPhone: updated.customerPhone,
+          customerAddress: updated.customerAddress,
+          serviceName: updated.serviceName,
+          serviceUrl: resolvedServiceUrl,
+          date: updated.bookingDate,
+          time: updated.bookingTime,
+          reason: body.cancellationReason || body.reason || updated.cancellationReason,
+          contactPhone: siteConfig?.contact?.phone || "+91 83182 38708",
+          contactWhatsapp: siteConfig?.contact?.whatsapp?.number || "918318238708",
+        });
+      } catch (emailErr) {
+        console.error("[admin-booking-update] Cancellation email error:", emailErr);
+      }
     }
 
     return NextResponse.json({ booking: updated }, { status: 200 });
@@ -97,10 +131,56 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    const { searchParams } = new URL(req.url);
+    const permanent = searchParams.get("permanent") === "true";
+
     await dbConnect();
-    await Booking.findByIdAndDelete(id);
-    return NextResponse.json({ success: true }, { status: 200 });
+    const booking = await Booking.findById(id);
+    if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+
+    // ── ENFORCE LOCK: Confirmed bookings with date today or in future cannot be deleted ──
+    if (booking.status === "Confirmed" && !booking.isDeleted) {
+      const eventDate = new Date(booking.bookingDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (eventDate >= today) {
+        return NextResponse.json(
+          {
+            error:
+              "This booking is Confirmed and the event date has not passed yet. Confirmed upcoming bookings are locked and cannot be deleted. Please cancel the booking first if you need to remove it.",
+            locked: true,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    // If permanent deletion is explicitly requested or already in recycle bin, hard delete
+    if (permanent || booking.isDeleted) {
+      await Booking.findByIdAndDelete(id);
+      return NextResponse.json(
+        { success: true, permanent: true, message: "Booking permanently deleted from recycle bin" },
+        { status: 200 }
+      );
+    }
+
+    // Soft-delete: Move to Recycle Bin
+    booking.isDeleted = true;
+    booking.deletedAt = new Date();
+    booking.deletedBy = session.email || session.name || "Admin";
+    await booking.save();
+
+    return NextResponse.json(
+      {
+        success: true,
+        softDeleted: true,
+        message: "Booking moved to Recycle Bin. It will auto-purge in 30 days.",
+      },
+      { status: 200 }
+    );
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

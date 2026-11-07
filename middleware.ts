@@ -12,6 +12,7 @@ const PUBLIC_ADMIN_PATHS = [
   "/api/admin/auth/login",
   "/api/admin/auth/google",
   "/api/admin/auth/google/callback",
+  // "/api/admin/bulk-import",
 ];
 
 export async function middleware(request: NextRequest) {

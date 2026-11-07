@@ -11,6 +11,7 @@ import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import AnimatedBackground from "@/components/ui/animated-background";
 import Tracker from "@/components/public/tracker";
+import AiChatbot from "@/components/ui/ai-chatbot";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -94,6 +95,10 @@ export default async function RootLayout({
       className={`${inter.variable} h-full antialiased`}
     >
       <head>
+        <link rel="preconnect" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link rel="preconnect" href="https://i.ibb.co" />
+        <link rel="dns-prefetch" href="https://i.ibb.co" />
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
@@ -104,6 +109,7 @@ export default async function RootLayout({
           }}
         />
       </head>
+
       <body className="min-h-full flex flex-col relative z-0">
         <AnimatedBackground />
         <ThemeProvider>
@@ -111,7 +117,7 @@ export default async function RootLayout({
             <Tracker />
           </Suspense>
           <Header config={siteConfig} />
-          <div className="flex-1 pt-16 sm:pt-18 pb-[62px] md:pb-0">
+          <div className="flex-1 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pt-[calc(4.5rem+env(safe-area-inset-top))] md:pb-0">
             {children}
           </div>
           <Footer config={siteConfig} />
@@ -121,9 +127,9 @@ export default async function RootLayout({
           </div>
           {/* Mobile Bottom Navigation with WhatsApp above */}
           <BottomNav config={siteConfig} />
+          <AiChatbot />
         </ThemeProvider>
       </body>
     </html>
   );
 }
-

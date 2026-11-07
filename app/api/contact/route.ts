@@ -8,6 +8,7 @@ import { buildContactWhatsAppUrl } from "@/lib/whatsapp";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import dbConnect from "@/lib/mongodb";
 import Notification from "@/models/Notification";
+import AdminUser from "@/models/AdminUser";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,8 +24,9 @@ function sanitize(val: unknown, maxLen = 500): string {
 
 // ── POST /api/contact ────────────────────────────────────
 export async function POST(req: NextRequest) {
-  // 1. Rate limit: 5 submissions per 15 min per IP
-  const ip =
+  try {
+    // 1. Rate limit: 5 submissions per 15 min per IP
+    const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
     "unknown";
@@ -92,11 +94,25 @@ export async function POST(req: NextRequest) {
     message,
   });
 
-  // 6. Save notification to DB + send emails (non-blocking)
+  // 6. Save notification to DB + send emails
   try {
     await dbConnect();
 
-    // Fire all async tasks in parallel — don't let any single failure block response
+    // Fetch active admin emails with fallback
+    let adminEmails: string[] = [];
+    try {
+      const admins = await AdminUser.find({ isActive: true }).select("email").lean();
+      adminEmails = admins.map((a: any) => a.email).filter(Boolean);
+    } catch (e) {
+      console.error("[contact] Error fetching admin emails:", e);
+    }
+
+    const fallbackEmail = process.env.EMAIL_SERVER_USER || process.env.ADMIN_EMAIL;
+    if (fallbackEmail && !adminEmails.includes(fallbackEmail)) {
+      adminEmails.push(fallbackEmail);
+    }
+
+    // Fire all async tasks in parallel — await settlement before returning
     await Promise.allSettled([
       // Save notification for admin app
       Notification.create({
@@ -116,8 +132,9 @@ export async function POST(req: NextRequest) {
       }),
       // Thank-you email to customer
       sendContactThankYouEmail(email, name, category, eventDate, message),
-      // Admin notification email
+      // Admin notification email to all active admins
       sendContactAdminNotification({
+        adminEmails,
         customerName: name,
         customerEmail: email,
         customerPhone: phone,
@@ -131,6 +148,13 @@ export async function POST(req: NextRequest) {
     console.error("[contact] Async task error:", err);
   }
 
-  // 7. Return success + WhatsApp URL (client will redirect)
-  return NextResponse.json({ success: true, message: "Message received!", whatsappUrl });
+    // 7. Return success + WhatsApp URL (client will redirect)
+    return NextResponse.json({ success: true, message: "Message received!", whatsappUrl });
+  } catch (error) {
+    console.error("[contact] Global error:", error);
+    return NextResponse.json(
+      { success: false, message: "An unexpected error occurred." },
+      { status: 500 }
+    );
+  }
 }

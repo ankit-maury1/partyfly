@@ -135,7 +135,7 @@ export async function GET(req: NextRequest) {
           ],
         },
         // Projection — only fetch what we need
-        { title: 1, slug: 1, shortId: 1 }
+        { title: 1, slug: 1, shortId: 1, imageUrl: 1 }
       )
         .limit(MAX_RESULTS_SERVICES)
         .lean()
@@ -165,11 +165,12 @@ export async function GET(req: NextRequest) {
     ]);
 
     // 5. Shape results — minimal payload
-    const results: { type: string; title: string; slug: string }[] = [
+    const results: { type: string; title: string; slug: string; imageUrl?: string }[] = [
       ...(services as any[]).map((s) => ({
         type: "service",
         title: s.title,
         slug: s.shortId ? `${s.slug}-${s.shortId}` : s.slug,
+        imageUrl: s.imageUrl || undefined,
       })),
       ...(categories as any[]).map((c) => ({
         type: "category",
