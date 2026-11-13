@@ -25,25 +25,10 @@ import {
   updateAdminService,
   deleteAdminService,
   cleanupCategoriesAndThemes,
+  type CategoryOption,
+  type KidsThemeOption,
 } from "@/lib/admin-api";
 import { normalizeCategoryList, normalizeThemeList } from "@/lib/category-theme";
-
-interface CategoryItem {
-  _id: string;
-  name: string;
-  slug: string;
-  shortId?: string;
-  icon?: string;
-}
-
-interface KidsThemeItem {
-  _id: string;
-  name: string;
-  slug: string;
-  shortId?: string;
-  icon?: string;
-  imageUrl?: string;
-}
 
 const SORT_LABELS: Record<string, string> = {
   newest: "Recently Uploaded",
@@ -79,8 +64,8 @@ function formatDateOrTimeAgo(dateStrOrDate?: string | Date): string {
 
 export default function ServicesPage() {
   const [services, setServices] = useState<IService[]>([]);
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [kidsThemes, setKidsThemes] = useState<KidsThemeItem[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [kidsThemes, setKidsThemes] = useState<KidsThemeOption[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
