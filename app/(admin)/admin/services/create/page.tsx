@@ -7,6 +7,14 @@ import ImageUpload from "@/components/admin/image-upload";
 import MultiImageUpload, { ImageType } from "@/components/admin/multi-image-upload";
 import Modal from "@/components/admin/modal";
 import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
+import {
+  getAdminCategories,
+  getAdminKidsThemes,
+  createAdminCategory,
+  createAdminKidsTheme,
+  type CategoryOption,
+  type KidsThemeOption,
+} from "@/lib/admin-api";
 import { MdAdd } from "react-icons/md";
 
 const POPULAR_FEATURES: CreatableOption[] = [
@@ -46,8 +54,8 @@ export default function CreateServicePage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/admin/categories").then(r => r.json()),
-      fetch("/api/admin/kids-themes").then(r => r.json()),
+      getAdminCategories(),
+      getAdminKidsThemes(),
     ]).then(([catData, kidsThemesData]) => {
       setCategories(catData.categories || []);
       setKidsThemes(kidsThemesData.themes || []);
@@ -116,7 +124,7 @@ export default function CreateServicePage() {
   const categoryOptions = useMemo<CreatableOption[]>(() => {
     return categories.map(c => ({
       label: c.name,
-      value: c.shortId ? `${c.slug}-${c.shortId}` : c.slug,
+      value: c.name,
       icon: c.icon || "🎈",
       description: c.description || undefined,
     }));
@@ -126,7 +134,7 @@ export default function CreateServicePage() {
   const kidsThemeOptions = useMemo<CreatableOption[]>(() => {
     return kidsThemes.map(t => ({
       label: t.name,
-      value: t.shortId ? `${t.slug}-${t.shortId}` : t.slug,
+      value: t.name,
       icon: t.icon || "✨",
     }));
   }, [kidsThemes]);
@@ -142,29 +150,13 @@ export default function CreateServicePage() {
 
   async function handleCreateCategory(name: string): Promise<CreatableOption | null> {
     try {
-      const res = await fetch("/api/admin/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-          icon: "🎉",
-          description: `${name} decoration services`,
-          isActive: true,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to create category");
-      }
-      const data = await res.json();
+      const data = await createAdminCategory(name);
       const createdCat = data.category;
-      const catId = createdCat.shortId ? `${createdCat.slug}-${createdCat.shortId}` : createdCat.slug;
-      setCategories(prev => [...prev, createdCat]);
+      setCategories(prev => [...prev, createdCat as any]);
       showToast(`Category "${createdCat.name}" created!`, "success");
       return {
         label: createdCat.name,
-        value: catId,
+        value: createdCat.name,
         icon: createdCat.icon || "🎉",
       };
     } catch (err: any) {
@@ -175,29 +167,13 @@ export default function CreateServicePage() {
 
   async function handleCreateTheme(name: string): Promise<CreatableOption | null> {
     try {
-      const res = await fetch("/api/admin/kids-themes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-          icon: "🎈",
-          gender: "both",
-          isActive: true,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to create theme");
-      }
-      const data = await res.json();
+      const data = await createAdminKidsTheme(name);
       const createdTheme = data.theme;
-      const themeId = createdTheme.shortId ? `${createdTheme.slug}-${createdTheme.shortId}` : createdTheme.slug;
-      setKidsThemes(prev => [...prev, createdTheme]);
+      setKidsThemes(prev => [...prev, createdTheme as any]);
       showToast(`Theme "${createdTheme.name}" created!`, "success");
       return {
         label: createdTheme.name,
-        value: themeId,
+        value: createdTheme.name,
         icon: createdTheme.icon || "🎈",
       };
     } catch (err: any) {

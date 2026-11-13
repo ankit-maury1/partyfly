@@ -1,8 +1,12 @@
 import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
+import Category from "@/models/Category";
+import KidsTheme from "@/models/KidsTheme";
 import { getSession } from "@/lib/auth";
 import { deleteFromImgbb } from "@/lib/imgbb";
+import { normalizeCategoryList, normalizeThemeList } from "@/lib/category-theme";
 
 export async function GET(
   request: NextRequest,
@@ -14,9 +18,21 @@ export async function GET(
   try {
     await dbConnect();
     const { id } = await params;
-    const service = await Service.findById(id).lean();
+    const [service, canonicalCats, canonicalThemes] = await Promise.all([
+      Service.findById(id).lean(),
+      Category.find({}).select("name slug shortId").lean(),
+      KidsTheme.find({}).select("name slug shortId").lean(),
+    ]);
+
     if (!service) return Response.json({ error: "Service not found" }, { status: 404 });
-    return Response.json({ service });
+
+    const normalizedService = {
+      ...service,
+      category: normalizeCategoryList((service as any).category, canonicalCats),
+      theme: normalizeThemeList((service as any).theme, canonicalThemes),
+    };
+
+    return Response.json({ service: normalizedService });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });
   }
@@ -35,12 +51,35 @@ export async function PATCH(
     const body = await request.json();
     body.updatedBy = session.name || session.email;
 
+    if (body.category !== undefined || body.theme !== undefined) {
+      const [canonicalCats, canonicalThemes] = await Promise.all([
+        Category.find({}).select("name slug shortId").lean(),
+        KidsTheme.find({}).select("name slug shortId").lean(),
+      ]);
+
+      if (body.category !== undefined) {
+        body.category = normalizeCategoryList(body.category, canonicalCats);
+        if (!body.category.length) {
+          body.category = ["Birthday"];
+        }
+      }
+
+      if (body.theme !== undefined) {
+        body.theme = normalizeThemeList(body.theme, canonicalThemes);
+      }
+    }
+
     const service = await Service.findByIdAndUpdate(id, body, {
       new: true,
       runValidators: true,
     }).lean();
 
     if (!service) return Response.json({ error: "Service not found" }, { status: 404 });
+
+    revalidateTag("services", "max");
+    revalidateTag("categories", "max");
+    revalidateTag("kids-themes", "max");
+
     return Response.json({ service });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });
@@ -71,6 +110,10 @@ export async function DELETE(
       }
     }
     await service.deleteOne();
+
+    revalidateTag("services", "max");
+    revalidateTag("categories", "max");
+    revalidateTag("kids-themes", "max");
     
     return Response.json({ success: true });
   } catch (error: any) {

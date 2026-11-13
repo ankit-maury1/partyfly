@@ -1,16 +1,111 @@
 export interface AdminPipelineQuery {
   status: string;
   offset: number;
+  search?: string;
+}
+
+export interface CategoryOption {
+  _id?: string;
+  name: string;
+  slug: string;
+  shortId?: string;
+  icon?: string;
+  imageUrl?: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface KidsThemeOption {
+  _id?: string;
+  name: string;
+  slug: string;
+  shortId?: string;
+  icon?: string;
+  imageUrl?: string;
+  gender?: "boy" | "girl" | "both";
+  isActive?: boolean;
 }
 
 export async function adminApi<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
-  const data = await response.json() as T & { error?: string };
+  const data = (await response.json()) as T & { error?: string };
   if (!response.ok) {
     throw new Error(data.error || `Request failed (${response.status})`);
   }
   return data;
 }
+
+// ── Categories & Themes Service Calls ────────────────────────────────────────
+
+export function getAdminCategories() {
+  return adminApi<{ categories: CategoryOption[] }>("/api/admin/categories");
+}
+
+export function getAdminKidsThemes() {
+  return adminApi<{ themes: KidsThemeOption[] }>("/api/admin/kids-themes");
+}
+
+export function createAdminCategory(name: string) {
+  return adminApi<{ category: CategoryOption }>("/api/admin/categories", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, icon: "🎉", description: `${name} celebration services`, isActive: true }),
+  });
+}
+
+export function createAdminKidsTheme(name: string) {
+  return adminApi<{ theme: KidsThemeOption }>("/api/admin/kids-themes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, icon: "🎈", gender: "both", isActive: true }),
+  });
+}
+
+// ── Services Service Calls ───────────────────────────────────────────────────
+
+export function getAdminServices(params?: URLSearchParams | string) {
+  const queryStr = params ? `?${params.toString()}` : "";
+  return adminApi<{
+    services: any[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }>(`/api/admin/services${queryStr}`);
+}
+
+export function createAdminService(payload: Record<string, unknown>) {
+  return adminApi<{ service?: { _id: string } }>("/api/admin/services", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminService(id: string, payload: Record<string, unknown>) {
+  return adminApi<{ service?: any }>(`/api/admin/services/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminService(id: string) {
+  return adminApi<{ success: boolean }>(`/api/admin/services/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function cleanupCategoriesAndThemes() {
+  return adminApi<{
+    success: boolean;
+    cleanedCatsCount: number;
+    cleanedThemesCount: number;
+    updatedServicesCount: number;
+    message: string;
+  }>("/api/admin/services/cleanup-categories", {
+    method: "POST",
+  });
+}
+
+// ── Image Pipeline Service Calls ─────────────────────────────────────────────
 
 export function getImagePipeline(query: AdminPipelineQuery) {
   const params = new URLSearchParams({
@@ -18,6 +113,9 @@ export function getImagePipeline(query: AdminPipelineQuery) {
     offset: String(query.offset),
     limit: "15",
   });
+  if (query.search) {
+    params.set("search", query.search);
+  }
   return adminApi<{
     items: Array<Record<string, unknown>>;
     total: number;
@@ -30,33 +128,62 @@ export function getImagePipeline(query: AdminPipelineQuery) {
   }>(`/api/admin/image-pipeline?${params}`);
 }
 
-export function uploadAdminImage(formData: FormData) {
-  return adminApi<{ url: string; thumb?: string; deleteUrl?: string }>("/api/admin/upload?type=service", {
-    method: "POST",
-    body: formData,
-  });
-}
-
-export function createAdminService(payload: Record<string, unknown>) {
-  return adminApi<{ service?: { _id: string } }>("/api/admin/services", {
+export function createImagePipelineItem(payload: Record<string, unknown>) {
+  return adminApi<{ success: boolean; item?: Record<string, unknown> }>("/api/admin/image-pipeline", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 }
 
-export function createAdminCategory(name: string) {
-  return adminApi<{ category: { name: string; icon?: string } }>("/api/admin/categories", {
-    method: "POST",
+export function updateImagePipelineItem(payload: {
+  id?: string;
+  fileName?: string;
+  status?: string;
+  gemini?: { title?: string; description?: string; features?: string[] };
+  categories?: string[];
+  kidsThemes?: string[];
+  priceActual?: string | number;
+  priceDiscounted?: string | number;
+  location?: string;
+  duration?: string;
+  serviceId?: string;
+}) {
+  return adminApi<{ success: boolean; item?: Record<string, unknown> }>("/api/admin/image-pipeline", {
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, icon: "🎉", description: `${name} celebration services`, isActive: true }),
+    body: JSON.stringify(payload),
   });
 }
 
-export function createAdminKidsTheme(name: string) {
-  return adminApi<{ theme: { name: string; icon?: string } }>("/api/admin/kids-themes", {
+export function deleteImagePipelineItem(params: { id?: string; fileName?: string }) {
+  const query = new URLSearchParams();
+  if (params.id) query.set("id", params.id);
+  if (params.fileName) query.set("fileName", params.fileName);
+  return adminApi<{ success: boolean; deletedCount?: number }>(`/api/admin/image-pipeline?${query}`, {
+    method: "DELETE",
+  });
+}
+
+export function bulkDeleteImagePipelineItems(ids: string[]) {
+  return adminApi<{ success: boolean; deletedCount?: number }>(
+    `/api/admin/image-pipeline?ids=${encodeURIComponent(ids.join(","))}`,
+    {
+      method: "DELETE",
+    }
+  );
+}
+
+export function rejectImagePipelineItem(fileName: string) {
+  return updateImagePipelineItem({
+    fileName,
+    status: "REJECTED",
+  });
+}
+
+export function uploadAdminImage(formData: FormData) {
+  return adminApi<{ url: string; thumb?: string; deleteUrl?: string }>("/api/admin/upload?type=service", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, icon: "🎈", gender: "both", isActive: true }),
+    body: formData,
   });
 }

@@ -5,44 +5,47 @@ import Link from "next/link";
 import {
   MdAutoAwesome,
   MdCheckCircle,
+  MdClose,
   MdCloudUpload,
+  MdDelete,
+  MdEdit,
   MdFilterList,
   MdImage,
+  MdKeyboardArrowDown,
+  MdKeyboardArrowUp,
   MdOpenInNew,
   MdPlayArrow,
   MdRefresh,
+  MdSave,
   MdSearch,
   MdTune,
   MdUploadFile,
   MdWarning,
+  MdZoomIn,
+  MdAdd,
+  MdBlock,
+  MdDeleteForever,
 } from "react-icons/md";
 import { useToast } from "@/components/admin/toast";
 import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
-import { createAdminCategory, createAdminKidsTheme, createAdminService, getImagePipeline, uploadAdminImage } from "@/lib/admin-api";
+import {
+  bulkDeleteImagePipelineItems,
+  createAdminCategory,
+  createAdminKidsTheme,
+  createAdminService,
+  createImagePipelineItem,
+  deleteImagePipelineItem,
+  getImagePipeline,
+  updateImagePipelineItem,
+  uploadAdminImage,
+} from "@/lib/admin-api";
 
-type PipelineStatus = "PENDING" | "UPLOADED" | "GEMINI_DONE" | "COMPLETED";
+type PipelineStatus = "PENDING" | "UPLOADED" | "GEMINI_DONE" | "COMPLETED" | "REJECTED";
 type Filter = "ALL" | PipelineStatus;
 
 interface CategoryOption {
   name: string;
   icon?: string;
-}
-
-interface PipelineContext {
-  filter: Filter;
-  offset: number;
-  bulkCategories: string[];
-  bulkKidsThemes: string[];
-  isKidsService: boolean;
-}
-
-function getSavedContext(): Partial<PipelineContext> {
-  if (typeof window === "undefined") return {};
-  try {
-    return JSON.parse(window.localStorage.getItem("partyfly-image-pipeline-context") || "{}") as Partial<PipelineContext>;
-  } catch {
-    return {};
-  }
 }
 
 interface KidsThemeOption {
@@ -53,25 +56,31 @@ interface KidsThemeOption {
 
 interface PipelineItem {
   id: string;
+  _id?: string;
   fileName: string;
   status: PipelineStatus;
   imageUrl?: string;
   previewUrl?: string;
+  imageDeleteUrl?: string;
   categories: string[];
   kidsThemes: string[];
   priceActual: string;
   priceDiscounted: string;
+  location?: string;
+  duration?: string;
   gemini?: { title: string; description: string; features: string[] };
   serviceId?: string;
   updatedAt?: string;
+  createdAt?: string;
   error?: string;
 }
 
 const statusLabels: Record<PipelineStatus, string> = {
   PENDING: "Pending",
   UPLOADED: "Uploaded",
-  GEMINI_DONE: "Gemini done",
-  COMPLETED: "Completed",
+  GEMINI_DONE: "AI Ready",
+  COMPLETED: "Live Service",
+  REJECTED: "Rejected",
 };
 
 const statusColors: Record<PipelineStatus, string> = {
@@ -79,93 +88,591 @@ const statusColors: Record<PipelineStatus, string> = {
   UPLOADED: "var(--admin-info)",
   GEMINI_DONE: "var(--admin-accent)",
   COMPLETED: "var(--admin-success)",
+  REJECTED: "var(--admin-danger)",
 };
-
-function makeId(fileName: string) {
-  return `${fileName}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
 
 function formatPrice(value: string) {
   const amount = Number(value);
   return Number.isFinite(amount) ? `₹${amount.toLocaleString("en-IN")}` : "—";
 }
 
+/* ── Image Lightbox ──────────────────────────────────────────── */
+function ImageLightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  useEffect(() => {
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        background: "rgba(0,0,0,0.88)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+        cursor: "zoom-out",
+        backdropFilter: "blur(6px)",
+      }}
+    >
+      <button
+        onClick={onClose}
+        aria-label="Close image"
+        style={{
+          position: "absolute",
+          top: 16,
+          right: 16,
+          width: 44,
+          height: 44,
+          borderRadius: "50%",
+          border: "none",
+          background: "rgba(255,255,255,0.18)",
+          color: "#fff",
+          display: "grid",
+          placeItems: "center",
+          cursor: "pointer",
+          zIndex: 10000,
+        }}
+      >
+        <MdClose size={24} />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          maxWidth: "94vw",
+          maxHeight: "88vh",
+          borderRadius: 14,
+          objectFit: "contain",
+          cursor: "default",
+          boxShadow: "0 12px 48px rgba(0,0,0,0.7)",
+        }}
+      />
+    </div>
+  );
+}
+
+/* ── Inline In-Place Item Editor (Zero Side-Sliding!) ─────────── */
+function InlineItemEditor({
+  item,
+  categorySelectOptions,
+  kidsThemeSelectOptions,
+  isKidsService,
+  onSave,
+  onApprove,
+  onDelete,
+  onCollapse,
+  onCreateCategory,
+  onCreateKidsTheme,
+  onGenerateAi,
+  isPublishing,
+}: {
+  item: PipelineItem;
+  categorySelectOptions: CreatableOption[];
+  kidsThemeSelectOptions: CreatableOption[];
+  isKidsService: boolean;
+  onSave: (id: string, updates: Partial<PipelineItem>) => Promise<void>;
+  onApprove: (item: PipelineItem) => Promise<void>;
+  onDelete: (item: PipelineItem) => Promise<void>;
+  onCollapse: () => void;
+  onCreateCategory: (name: string) => Promise<CreatableOption | null>;
+  onCreateKidsTheme: (name: string) => Promise<CreatableOption | null>;
+  onGenerateAi: (input: {
+    item: PipelineItem;
+    categories: string[];
+    kidsThemes: string[];
+    current: PipelineItem["gemini"];
+  }) => Promise<NonNullable<PipelineItem["gemini"]>>;
+  isPublishing: boolean;
+}) {
+  const { showToast } = useToast();
+  const [title, setTitle] = useState(
+    item.gemini?.title || item.fileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ")
+  );
+  const [description, setDescription] = useState(item.gemini?.description || "");
+  const [features, setFeatures] = useState<string[]>(
+    item.gemini?.features && item.gemini.features.length > 0
+      ? item.gemini.features
+      : ["Professional setup & dismantling", "Theme balloon arch & backdrop", "Memorable celebration experience"]
+  );
+  const [newFeatureText, setNewFeatureText] = useState("");
+  const [categories, setCategories] = useState<string[]>(item.categories || ["Birthday"]);
+  const [kidsThemes, setKidsThemes] = useState<string[]>(item.kidsThemes || []);
+  const [priceActual, setPriceActual] = useState(item.priceActual || "7000");
+  const [priceDiscounted, setPriceDiscounted] = useState(item.priceDiscounted || "6000");
+  const [location, setLocation] = useState(item.location || "Kolkata");
+  const [duration, setDuration] = useState(item.duration || "3-4 hours");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  function handleFeatureChange(idx: number, val: string) {
+    const next = [...features];
+    next[idx] = val;
+    setFeatures(next);
+  }
+
+  function handleRemoveFeature(idx: number) {
+    setFeatures(features.filter((_, i) => i !== idx));
+  }
+
+  function handleAddFeature() {
+    const val = newFeatureText.trim();
+    if (!val) return;
+    setFeatures([...features, val]);
+    setNewFeatureText("");
+  }
+
+  async function handleSaveClick() {
+    setIsSaving(true);
+    try {
+      const cleanFeatures = features.map((f) => f.trim()).filter(Boolean);
+      await onSave(item.id, {
+        gemini: {
+          title: title.trim(),
+          description: description.trim(),
+          features: cleanFeatures,
+        },
+        categories,
+        kidsThemes,
+        priceActual,
+        priceDiscounted,
+        location,
+        duration,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleGenerateClick() {
+    setIsGenerating(true);
+    try {
+      const generated = await onGenerateAi({
+        item,
+        categories,
+        kidsThemes,
+        current: { title, description, features },
+      });
+      setTitle(generated.title);
+      setDescription(generated.description);
+      setFeatures(generated.features);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Failed to generate AI content", "error");
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
+  async function handleApproveClick() {
+    const cleanFeatures = features.map((f) => f.trim()).filter(Boolean);
+    const updated: PipelineItem = {
+      ...item,
+      gemini: {
+        title: title.trim(),
+        description: description.trim(),
+        features: cleanFeatures,
+      },
+      categories,
+      kidsThemes,
+      priceActual,
+      priceDiscounted,
+      location,
+      duration,
+    };
+    await onApprove(updated);
+  }
+
+  async function handleDeleteClick() {
+    if (confirm(`Permanently delete "${item.fileName}" from the database?`)) {
+      setIsDeleting(true);
+      try {
+        await onDelete(item);
+      } finally {
+        setIsDeleting(false);
+      }
+    }
+  }
+
+  return (
+    <div
+      style={{
+        marginTop: 14,
+        paddingTop: 16,
+        borderTop: "1px solid var(--admin-border)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
+        animation: "adminFadeIn 0.2s ease",
+      }}
+    >
+      {/* AI Content Section */}
+      <div
+        style={{
+          border: "1px solid var(--admin-border)",
+          borderRadius: 12,
+          padding: 14,
+          background: "var(--admin-surface)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <MdAutoAwesome size={16} color="var(--admin-accent)" />
+            <span style={{ fontSize: 12, fontWeight: 750, color: "var(--admin-text)" }}>
+              AI Generated Details (Gemini)
+            </span>
+          </div>
+          <span style={{ fontSize: 10, color: "var(--admin-accent)", fontWeight: 600 }}>Synced to DB</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleGenerateClick}
+          disabled={isGenerating || !item.imageUrl || (item.status !== "UPLOADED" && item.status !== "GEMINI_DONE")}
+          className="admin-btn admin-btn-secondary admin-btn-sm"
+          style={{ marginBottom: 12, minHeight: 34 }}
+        >
+          {isGenerating ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdAutoAwesome size={16} />}
+          {title || description ? "Rewrite with AI" : "Write with AI"}
+        </button>
+
+        {/* Title */}
+        <div style={{ marginBottom: 10 }}>
+          <label style={{ display: "block", fontSize: 11, fontWeight: 650, color: "var(--admin-text-muted)", marginBottom: 4 }}>
+            Service Title
+          </label>
+          <input
+            className="admin-input"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Service title..."
+            style={{ width: "100%", fontSize: 13, fontWeight: 600, padding: "8px 10px" }}
+          />
+        </div>
+
+        {/* Description */}
+        <div style={{ marginBottom: 10 }}>
+          <label style={{ display: "block", fontSize: 11, fontWeight: 650, color: "var(--admin-text-muted)", marginBottom: 4 }}>
+            Service Description
+          </label>
+          <textarea
+            className="admin-input"
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Engaging copy about this decoration..."
+            style={{ width: "100%", fontSize: 12, lineHeight: 1.5, padding: "8px 10px", resize: "vertical" }}
+          />
+        </div>
+
+        {/* Features list */}
+        <div>
+          <label style={{ display: "block", fontSize: 11, fontWeight: 650, color: "var(--admin-text-muted)", marginBottom: 6 }}>
+            Highlights & Inclusions ({features.length})
+          </label>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {features.map((feat, idx) => (
+              <div key={idx} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 11, color: "var(--admin-accent)", fontWeight: 700, width: 16 }}>
+                  {idx + 1}
+                </span>
+                <input
+                  className="admin-input"
+                  value={feat}
+                  onChange={(e) => handleFeatureChange(idx, e.target.value)}
+                  style={{ flex: 1, fontSize: 12, padding: "6px 8px" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveFeature(idx)}
+                  className="admin-btn admin-btn-ghost admin-btn-sm"
+                  style={{ padding: 4, minHeight: 28, color: "var(--admin-text-muted)" }}
+                  title="Remove inclusion"
+                >
+                  <MdClose size={15} />
+                </button>
+              </div>
+            ))}
+
+            <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+              <input
+                className="admin-input"
+                placeholder="Add another highlight..."
+                value={newFeatureText}
+                onChange={(e) => setNewFeatureText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddFeature();
+                  }
+                }}
+                style={{ flex: 1, fontSize: 12, padding: "6px 8px" }}
+              />
+              <button
+                type="button"
+                onClick={handleAddFeature}
+                className="admin-btn admin-btn-secondary admin-btn-sm"
+                style={{ fontSize: 12, minHeight: 32 }}
+              >
+                <MdAdd size={16} /> Add
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Categories & Themes */}
+      <div
+        style={{
+          border: "1px solid var(--admin-border)",
+          borderRadius: 12,
+          padding: 14,
+          background: "var(--admin-surface)",
+        }}
+      >
+        <div style={{ marginBottom: 10 }}>
+          <label style={{ display: "block", fontSize: 11, fontWeight: 650, color: "var(--admin-text-muted)", marginBottom: 4 }}>
+            Categories
+          </label>
+          <CreatableMultiSelect
+            options={categorySelectOptions}
+            value={categories}
+            onChange={setCategories}
+            placeholder="Select categories..."
+            emptyLabel="No categories found"
+            onCreate={onCreateCategory}
+          />
+        </div>
+
+        {isKidsService && (
+          <div>
+            <label style={{ display: "block", fontSize: 11, fontWeight: 650, color: "var(--admin-text-muted)", marginBottom: 4 }}>
+              Kids Themes
+            </label>
+            <CreatableMultiSelect
+              options={kidsThemeSelectOptions}
+              value={kidsThemes}
+              onChange={setKidsThemes}
+              placeholder="Select themes..."
+              emptyLabel="No themes found"
+              onCreate={onCreateKidsTheme}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Pricing & Logistics */}
+      <div
+        style={{
+          border: "1px solid var(--admin-border)",
+          borderRadius: 12,
+          padding: 14,
+          background: "var(--admin-surface)",
+        }}
+      >
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+          <label style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+            Actual Price (₹)
+            <input
+              className="admin-input"
+              type="number"
+              min="0"
+              value={priceActual}
+              onChange={(e) => setPriceActual(e.target.value)}
+              style={{ width: "100%", marginTop: 3, fontSize: 12, padding: "7px 8px" }}
+            />
+          </label>
+          <label style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+            Discounted Price (₹)
+            <input
+              className="admin-input"
+              type="number"
+              min="0"
+              value={priceDiscounted}
+              onChange={(e) => setPriceDiscounted(e.target.value)}
+              style={{ width: "100%", marginTop: 3, fontSize: 12, padding: "7px 8px" }}
+            />
+          </label>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <label style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+            Location
+            <input
+              className="admin-input"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              style={{ width: "100%", marginTop: 3, fontSize: 12, padding: "7px 8px" }}
+            />
+          </label>
+          <label style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+            Setup Duration
+            <input
+              className="admin-input"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              style={{ width: "100%", marginTop: 3, fontSize: 12, padding: "7px 8px" }}
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Action Buttons Row */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          onClick={handleSaveClick}
+          disabled={isSaving}
+          className="admin-btn admin-btn-secondary admin-btn-sm"
+          style={{ flex: "1 1 120px", minHeight: 38 }}
+        >
+          {isSaving ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdSave size={16} />}
+          Save to DB
+        </button>
+
+        {item.status === "COMPLETED" && item.serviceId ? (
+          <Link
+            href={`/admin/services/${item.serviceId}/edit`}
+            className="admin-btn admin-btn-primary admin-btn-sm"
+            style={{ flex: "1.2 1 140px", textDecoration: "none", minHeight: 38, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          >
+            <MdOpenInNew size={16} /> Open in Services
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleApproveClick}
+            disabled={isPublishing || item.status === "PENDING"}
+            className="admin-btn admin-btn-primary admin-btn-sm"
+            style={{ flex: "1.4 1 150px", minHeight: 38, fontWeight: 700 }}
+          >
+            {isPublishing ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdCheckCircle size={16} />}
+            Approve & Publish Live
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={handleDeleteClick}
+          disabled={isDeleting}
+          className="admin-btn admin-btn-ghost admin-btn-sm"
+          style={{ color: "var(--admin-danger)", minHeight: 38, padding: "6px 12px" }}
+          title="Delete from database permanently"
+        >
+          {isDeleting ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdDelete size={17} />}
+          Delete
+        </button>
+
+        <button
+          type="button"
+          onClick={onCollapse}
+          className="admin-btn admin-btn-ghost admin-btn-sm"
+          style={{ minHeight: 38, padding: "6px 10px", marginLeft: "auto" }}
+        >
+          <MdKeyboardArrowUp size={18} /> Collapse
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Main Page ───────────────────────────────────────────────── */
 export default function ImagePipelinePage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
   const [items, setItems] = useState<PipelineItem[]>([]);
   const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([]);
   const [kidsThemeOptions, setKidsThemeOptions] = useState<KidsThemeOption[]>([]);
-  const [bulkCategories, setBulkCategories] = useState<string[]>(() => getSavedContext().bulkCategories || ["Birthday"]);
-  const [bulkKidsThemes, setBulkKidsThemes] = useState<string[]>(() => getSavedContext().bulkKidsThemes || []);
-  const [isKidsService, setIsKidsService] = useState(() => getSavedContext().isKidsService || false);
+  const [bulkCategories, setBulkCategories] = useState<string[]>(["Birthday"]);
+  const [bulkKidsThemes, setBulkKidsThemes] = useState<string[]>([]);
+  const [isKidsService, setIsKidsService] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [filter, setFilter] = useState<Filter>(() => getSavedContext().filter || "ALL");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
-  const [offset, setOffset] = useState(() => getSavedContext().offset || 0);
+  const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [serverCounts, setServerCounts] = useState<Record<string, number>>({ ALL: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [uploadingCount, setUploadingCount] = useState(0);
-  const [creatingId, setCreatingId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [zoomedSrc, setZoomedSrc] = useState<string | null>(null);
 
-  const loadPipeline = useCallback(async (nextOffset = offset, nextFilter = filter) => {
-    setIsLoading(true);
-    try {
-      const data = await getImagePipeline({ status: nextFilter, offset: nextOffset });
-      setCategoryOptions(data.categories || []);
-      setKidsThemeOptions(data.kidsThemes || []);
-      setServerCounts(data.counts || {});
-      setTotal(data.total);
-      setHasMore(data.hasMore);
-      setItems(
-        (data.items || []).map((item) => ({
-          id: String(item.fileName),
-          fileName: String(item.fileName),
-          status: item.status as PipelineStatus,
-          imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : undefined,
-          previewUrl: typeof item.previewUrl === "string" ? item.previewUrl : undefined,
-          gemini: item.gemini as PipelineItem["gemini"],
-          serviceId: typeof item.serviceId === "string" ? item.serviceId : undefined,
-          categories: ["Birthday"],
-          kidsThemes: [],
-          priceActual: "7000",
-          priceDiscounted: "6000",
-        }))
-      );
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Failed to load pipeline", "error");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filter, offset, showToast]);
+  const loadPipeline = useCallback(
+    async (nextOffset = offset, nextFilter = filter, nextSearch = search) => {
+      setIsLoading(true);
+      try {
+        const data = await getImagePipeline({
+          status: nextFilter,
+          offset: nextOffset,
+          search: nextSearch,
+        });
+        setCategoryOptions(data.categories || []);
+        setKidsThemeOptions(data.kidsThemes || []);
+        setServerCounts(data.counts || {});
+        setTotal(data.total);
+        setHasMore(data.hasMore);
+        setItems(
+          (data.items || []).map((item) => ({
+            id: String(item.id || item._id || item.fileName),
+            _id: String(item._id || item.id),
+            fileName: String(item.fileName),
+            status: item.status as PipelineStatus,
+            imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : undefined,
+            previewUrl: typeof item.previewUrl === "string" ? item.previewUrl : undefined,
+            gemini: item.gemini as PipelineItem["gemini"],
+            serviceId: typeof item.serviceId === "string" ? item.serviceId : undefined,
+            categories: Array.isArray(item.categories) && item.categories.length > 0 ? (item.categories as string[]) : ["Birthday"],
+            kidsThemes: Array.isArray(item.kidsThemes) ? (item.kidsThemes as string[]) : [],
+            priceActual: String(item.priceActual || "7000"),
+            priceDiscounted: String(item.priceDiscounted || "6000"),
+            location: typeof item.location === "string" ? item.location : "Kolkata",
+            duration: typeof item.duration === "string" ? item.duration : "3-4 hours",
+            updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : undefined,
+          }))
+        );
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Failed to load pipeline from DB", "error");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [filter, offset, search, showToast]
+  );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadPipeline();
-    }, 0);
-    return () => window.clearTimeout(timer);
+    void loadPipeline();
   }, [loadPipeline]);
 
-  useEffect(() => {
-    window.localStorage.setItem("partyfly-image-pipeline-context", JSON.stringify({
-      filter, offset, bulkCategories, bulkKidsThemes, isKidsService,
-    }));
-  }, [bulkCategories, bulkKidsThemes, filter, isKidsService, offset]);
-
   const counts = useMemo(() => {
-    return { ALL: serverCounts.ALL || total, PENDING: serverCounts.PENDING || 0, UPLOADED: serverCounts.UPLOADED || 0, GEMINI_DONE: serverCounts.GEMINI_DONE || 0, COMPLETED: serverCounts.COMPLETED || 0 };
+    return {
+      ALL: serverCounts.ALL || total,
+      PENDING: serverCounts.PENDING || 0,
+      UPLOADED: serverCounts.UPLOADED || 0,
+      GEMINI_DONE: serverCounts.GEMINI_DONE || 0,
+      COMPLETED: serverCounts.COMPLETED || 0,
+      REJECTED: serverCounts.REJECTED || 0,
+    };
   }, [serverCounts, total]);
 
-  const visibleItems = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-    return items.filter((item) => {
-      const matchesSearch = !normalizedSearch || item.fileName.toLowerCase().includes(normalizedSearch) || item.gemini?.title.toLowerCase().includes(normalizedSearch);
-      return matchesSearch;
-    });
-  }, [items, search]);
+  const filterOptions: Array<{ value: Filter; label: string; count: number }> = [
+    { value: "ALL", label: "All", count: counts.ALL },
+    { value: "GEMINI_DONE", label: "AI Ready", count: counts.GEMINI_DONE },
+    { value: "UPLOADED", label: "Uploaded", count: counts.UPLOADED },
+    { value: "PENDING", label: "Pending", count: counts.PENDING },
+    { value: "COMPLETED", label: "Live Service", count: counts.COMPLETED },
+    { value: "REJECTED", label: "Rejected", count: counts.REJECTED },
+  ];
 
   function changeFilter(nextFilter: Filter) {
     setFilter(nextFilter);
@@ -181,14 +688,22 @@ export default function ImagePipelinePage() {
     setOffset(Math.max(0, offset - 15));
   }
 
-  const categorySelectOptions: CreatableOption[] = categoryOptions.map((option) => ({ label: option.name, value: option.name, icon: option.icon }));
-  const kidsThemeSelectOptions: CreatableOption[] = kidsThemeOptions.map((option) => ({ label: option.name, value: option.name, icon: option.icon || "🎈" }));
+  const categorySelectOptions: CreatableOption[] = categoryOptions.map((option) => ({
+    label: option.name,
+    value: option.name,
+    icon: option.icon,
+  }));
+  const kidsThemeSelectOptions: CreatableOption[] = kidsThemeOptions.map((option) => ({
+    label: option.name,
+    value: option.name,
+    icon: option.icon || "🎈",
+  }));
 
   async function createCategory(name: string) {
     try {
       const data = await createAdminCategory(name);
       setCategoryOptions((current) => [...current, { name: data.category.name, icon: data.category.icon }]);
-      showToast(`Category "${name}" created`, "success");
+      showToast(`Category "${name}" created in database`, "success");
       return { label: data.category.name, value: data.category.name, icon: data.category.icon };
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Could not create category", "error");
@@ -200,7 +715,7 @@ export default function ImagePipelinePage() {
     try {
       const data = await createAdminKidsTheme(name);
       setKidsThemeOptions((current) => [...current, { name: data.theme.name, icon: data.theme.icon || "🎈" }]);
-      showToast(`Kids theme "${name}" created`, "success");
+      showToast(`Kids theme "${name}" created in database`, "success");
       return { label: data.theme.name, value: data.theme.name, icon: data.theme.icon || "🎈" };
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Could not create kids theme", "error");
@@ -208,31 +723,15 @@ export default function ImagePipelinePage() {
     }
   }
 
-  function applyCategoriesToSelection() {
-    if (!selectedIds.length || !bulkCategories.length) {
-      showToast("Select images and at least one category first", "error");
-      return;
-    }
-    setItems((current) => current.map((item) => selectedIds.includes(item.id) ? { ...item, categories: bulkCategories, kidsThemes: isKidsService ? bulkKidsThemes : [] } : item));
-    showToast(`Applied ${bulkCategories.length} categor${bulkCategories.length === 1 ? "y" : "ies"} to ${selectedIds.length} image${selectedIds.length === 1 ? "" : "s"}`, "success");
-  }
-
   function toggleSelection(id: string) {
-    setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+    setSelectedIds((current) => (current.includes(id) ? current.filter((val) => val !== id) : [...current, id]));
   }
 
-  function updateItemCategories(id: string, categories: string[]) {
-    setItems((current) => current.map((item) => item.id === id ? { ...item, categories } : item));
+  function toggleExpand(id: string) {
+    setExpandedId((prev) => (prev === id ? null : id));
   }
 
-  function updateItemThemes(id: string, kidsThemes: string[]) {
-    setItems((current) => current.map((item) => item.id === id ? { ...item, kidsThemes } : item));
-  }
-
-  function updatePrice(id: string, field: "priceActual" | "priceDiscounted", value: string) {
-    setItems((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item));
-  }
-
+  // Upload photos directly to DB collection
   async function uploadFiles(files: FileList | File[]) {
     const selectedFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
     if (!selectedFiles.length) {
@@ -246,17 +745,39 @@ export default function ImagePipelinePage() {
         const formData = new FormData();
         formData.append("image", file);
         const data = await uploadAdminImage(formData);
-        setItems((current) => [{
-          id: makeId(file.name),
+
+        // Save directly to MongoDB ImagePipeline
+        const res = await createImagePipelineItem({
           fileName: file.name,
           status: "UPLOADED",
           imageUrl: data.url,
           previewUrl: data.thumb || data.url,
+          imageDeleteUrl: data.deleteUrl || "",
           categories: bulkCategories,
           kidsThemes: isKidsService ? bulkKidsThemes : [],
-          priceActual: "7000",
-          priceDiscounted: "6000",
-        }, ...current]);
+          priceActual: 7000,
+          priceDiscounted: 6000,
+          location: "Kolkata",
+          duration: "3-4 hours",
+        });
+
+        if (res.item) {
+          const newItem: PipelineItem = {
+            id: String(res.item.id || res.item._id || file.name),
+            _id: String(res.item._id || res.item.id),
+            fileName: file.name,
+            status: "UPLOADED",
+            imageUrl: data.url,
+            previewUrl: data.thumb || data.url,
+            categories: bulkCategories,
+            kidsThemes: isKidsService ? bulkKidsThemes : [],
+            priceActual: "7000",
+            priceDiscounted: "6000",
+            location: "Kolkata",
+            duration: "3-4 hours",
+          };
+          setItems((current) => [newItem, ...current]);
+        }
         uploaded += 1;
       } catch (error) {
         showToast(error instanceof Error ? error.message : `Could not upload ${file.name}`, "error");
@@ -264,7 +785,10 @@ export default function ImagePipelinePage() {
         setUploadingCount((current) => Math.max(0, current - 1));
       }
     }
-    if (uploaded) showToast(`${uploaded} image${uploaded === 1 ? "" : "s"} uploaded and ready for processing`, "success");
+    if (uploaded) {
+      showToast(`${uploaded} image${uploaded === 1 ? "" : "s"} synced to database`, "success");
+      void loadPipeline();
+    }
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -278,154 +802,744 @@ export default function ImagePipelinePage() {
     if (event.dataTransfer.files) uploadFiles(event.dataTransfer.files);
   }
 
-  async function createService(item: PipelineItem) {
+  // Save manual modifications directly to DB
+  async function handleSaveItem(id: string, updates: Partial<PipelineItem>) {
+    const target = items.find((i) => i.id === id);
+    if (!target) return;
+
+    try {
+      await updateImagePipelineItem({
+        id: target._id || target.id,
+        fileName: target.fileName,
+        gemini: updates.gemini,
+        categories: updates.categories,
+        kidsThemes: updates.kidsThemes,
+        priceActual: updates.priceActual,
+        priceDiscounted: updates.priceDiscounted,
+        location: updates.location,
+        duration: updates.duration,
+      });
+
+      setItems((current) => current.map((i) => (i.id === id ? { ...i, ...updates } : i)));
+      showToast("Changes synced to database successfully", "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Failed to update database", "error");
+    }
+
+  }
+
+  async function handleGenerateAi({
+    item,
+    categories,
+    kidsThemes,
+    current,
+  }: {
+    item: PipelineItem;
+    categories: string[];
+    kidsThemes: string[];
+    current: PipelineItem["gemini"];
+  }) {
+    const response = await fetch("/api/admin/ai-content", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        imageUrl: item.imageUrl,
+        categories,
+        kidsThemes,
+        current,
+        rewrite: Boolean(current?.title || current?.description),
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.gemini) {
+      throw new Error(data.error || "Failed to generate AI content");
+    }
+
+    await updateImagePipelineItem({
+      id: item._id || item.id,
+      fileName: item.fileName,
+      gemini: data.gemini,
+      categories,
+      kidsThemes,
+      status: "GEMINI_DONE",
+    });
+    setItems((items) =>
+      items.map((value) =>
+        value.id === item.id ? { ...value, gemini: data.gemini, categories, kidsThemes, status: "GEMINI_DONE" } : value
+      )
+    );
+    showToast("AI content generated and saved", "success");
+    return data.gemini as NonNullable<PipelineItem["gemini"]>;
+  }
+
+  // Publish / Approve service directly in DB
+  async function handleApproveService(item: PipelineItem) {
     if (!item.imageUrl || !item.categories.length) {
-      showToast("Add an image and at least one category before creating a service", "error");
+      showToast("Photo and category are required to publish", "error");
       return;
     }
-    setCreatingId(item.id);
+    setPublishingId(item.id);
     try {
-      const data = await createAdminService({
-          title: item.gemini?.title || item.fileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
-          description: item.gemini?.description || "A beautiful PartyFly decoration setup for your celebration.",
-          features: item.gemini?.features || ["Professional setup", "Beautiful event backdrop", "Memorable celebration experience"],
-          category: item.categories,
-          theme: item.kidsThemes,
-          priceActual: Number(item.priceActual),
-          priceDiscounted: Number(item.priceDiscounted),
-          imageUrl: item.imageUrl,
-          images: [{ url: item.imageUrl, deleteUrl: "" }],
-          location: "Kolkata",
-          duration: "3-4 hours",
-          isActive: true,
+      const payload = {
+        title: item.gemini?.title || item.fileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
+        description: item.gemini?.description || "A beautiful PartyFly decoration setup for your celebration.",
+        features:
+          item.gemini?.features && item.gemini.features.length > 0
+            ? item.gemini.features
+            : ["Professional setup", "Beautiful event backdrop", "Memorable celebration experience"],
+        category: item.categories,
+        theme: item.kidsThemes,
+        priceActual: Number(item.priceActual),
+        priceDiscounted: Number(item.priceDiscounted),
+        imageUrl: item.imageUrl,
+        images: [{ url: item.imageUrl, deleteUrl: "" }],
+        location: item.location || "Kolkata",
+        duration: item.duration || "3-4 hours",
+        isActive: true,
+      };
+
+      const res = await createAdminService(payload);
+      const newServiceId = res.service?._id;
+
+      // Update status & serviceId in ImagePipeline MongoDB collection
+      await updateImagePipelineItem({
+        id: item._id || item.id,
+        fileName: item.fileName,
+        status: "COMPLETED",
+        serviceId: newServiceId,
+        gemini: item.gemini,
       });
-      setItems((current) => current.map((value) => value.id === item.id ? { ...value, status: "COMPLETED", serviceId: data.service?._id } : value));
-      showToast("Service created successfully", "success");
+
+      setItems((current) =>
+        current.map((val) => (val.id === item.id ? { ...val, status: "COMPLETED", serviceId: newServiceId } : val))
+      );
+      showToast("Service published live & saved to database!", "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Could not create service", "error");
+      showToast(error instanceof Error ? error.message : "Failed to publish service", "error");
     } finally {
-      setCreatingId(null);
+      setPublishingId(null);
     }
   }
 
-  const filterOptions: Array<{ value: Filter; label: string }> = [
-    { value: "ALL", label: "All images" },
-    { value: "PENDING", label: "Pending" },
-    { value: "UPLOADED", label: "Uploaded" },
-    { value: "GEMINI_DONE", label: "Gemini done" },
-    { value: "COMPLETED", label: "Completed" },
-  ];
+  // Delete directly from database
+  async function handleDeleteItem(item: PipelineItem) {
+    try {
+      await deleteImagePipelineItem({
+        id: item._id || item.id,
+        fileName: item.fileName,
+      });
+      setItems((current) => current.filter((i) => i.id !== item.id));
+      setSelectedIds((current) => current.filter((id) => id !== item.id));
+      if (expandedId === item.id) setExpandedId(null);
+      setTotal((prev) => Math.max(0, prev - 1));
+      showToast(`"${item.fileName}" deleted from database`, "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Failed to delete item from database", "error");
+    }
+  }
+
+  // Bulk delete selected items from database
+  async function handleBulkDelete() {
+    if (!selectedIds.length) return;
+    const count = selectedIds.length;
+    if (confirm(`Permanently delete ${count} selected photos and records from the database?`)) {
+      try {
+        const itemIds = items
+          .filter((i) => selectedIds.includes(i.id))
+          .map((i) => i._id || i.id);
+
+        await bulkDeleteImagePipelineItems(itemIds);
+        setItems((current) => current.filter((i) => !selectedIds.includes(i.id)));
+        setTotal((prev) => Math.max(0, prev - count));
+        setSelectedIds([]);
+        showToast(`${count} records deleted from database`, "success");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Failed to bulk delete from database", "error");
+      }
+    }
+  }
+
+  // Bulk apply categories to selected items
+  async function applyCategoriesToSelection() {
+    if (!selectedIds.length || !bulkCategories.length) {
+      showToast("Select photos and categories first", "error");
+      return;
+    }
+    try {
+      for (const id of selectedIds) {
+        const target = items.find((i) => i.id === id);
+        if (target) {
+          void updateImagePipelineItem({
+            id: target._id || target.id,
+            fileName: target.fileName,
+            categories: bulkCategories,
+            kidsThemes: isKidsService ? bulkKidsThemes : [],
+          });
+        }
+      }
+      setItems((current) =>
+        current.map((item) =>
+          selectedIds.includes(item.id)
+            ? { ...item, categories: bulkCategories, kidsThemes: isKidsService ? bulkKidsThemes : [] }
+            : item
+        )
+      );
+      showToast(`Updated ${selectedIds.length} items in database`, "success");
+    } catch {
+      showToast("Could not bulk update categories", "error");
+    }
+  }
 
   return (
-    <div className="admin-animate-in" style={{ maxWidth: 1500, margin: "0 auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, marginBottom: 24, flexWrap: "wrap" }}>
+    <div className="admin-animate-in" style={{ maxWidth: 1400, margin: "0 auto", paddingBottom: 60 }}>
+      {/* ── Zoom Lightbox ──────────────────────────────────── */}
+      {zoomedSrc && <ImageLightbox src={zoomedSrc} alt="Zoom" onClose={() => setZoomedSrc(null)} />}
+
+      {/* ── Header ─────────────────────────────────────────── */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, marginBottom: 18, flexWrap: "wrap" }}>
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <span style={{ display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, background: "var(--admin-accent-soft)", color: "var(--admin-accent)" }}><MdAutoAwesome size={21} /></span>
-            <h2 style={{ fontSize: 22, fontWeight: 800 }}>Image pipeline</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <span
+              style={{
+                display: "grid",
+                placeItems: "center",
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                background: "var(--admin-accent-soft)",
+                color: "var(--admin-accent)",
+              }}
+            >
+              <MdAutoAwesome size={20} />
+            </span>
+            <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>AI Image Pipeline</h2>
           </div>
-          <p style={{ fontSize: 13, color: "var(--admin-text-muted)", maxWidth: 620 }}>Upload decoration photos, let Gemini prepare the service copy, then review pricing and publish everything from one queue.</p>
+          <p style={{ fontSize: 12, color: "var(--admin-text-muted)", margin: 0 }}>
+            All photos and AI generation are directly synced with MongoDB. View, edit in-place, or delete permanently.
+          </p>
         </div>
-        <button className="admin-btn admin-btn-secondary" onClick={() => void loadPipeline()} disabled={isLoading}><MdRefresh size={17} /> Refresh queue</button>
+
+        <button
+          className="admin-btn admin-btn-secondary admin-btn-sm"
+          onClick={() => void loadPipeline()}
+          disabled={isLoading}
+          style={{ minHeight: 38 }}
+        >
+          <MdRefresh size={17} /> Refresh
+        </button>
       </div>
 
-      <div className="admin-card" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, marginBottom: 22, flexWrap: "wrap" }}>
-        <MdFilterList size={19} color="var(--admin-accent)" />
-        <label style={{ fontSize: 12, color: "var(--admin-text-muted)" }} htmlFor="pipeline-status">Show status</label>
-        <select id="pipeline-status" className="admin-select" value={filter} onChange={(event) => changeFilter(event.target.value as Filter)} style={{ width: 190 }}>
-          {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({counts[option.value]})</option>)}
-        </select>
-        <span style={{ fontSize: 12, color: "var(--admin-text-muted)", marginLeft: "auto" }}>Batch {Math.floor(offset / 15) + 1} · {total} matching images</span>
+      {/* ── Mobile-Optimized Status Filters (Clean Wrap, No Sliding!) ── */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 6,
+          marginBottom: 16,
+        }}
+      >
+        {filterOptions.map((opt) => {
+          const isActive = filter === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => changeFilter(opt.value)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 12px",
+                borderRadius: 20,
+                border: isActive ? "1px solid var(--admin-accent)" : "1px solid var(--admin-border)",
+                background: isActive ? "var(--admin-accent)" : "var(--admin-surface)",
+                color: isActive ? "#ffffff" : "var(--admin-text)",
+                fontSize: 12,
+                fontWeight: isActive ? 750 : 500,
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+                minHeight: 34,
+              }}
+            >
+              <span>{opt.label}</span>
+              <span
+                style={{
+                  fontSize: 10,
+                  padding: "1px 6px",
+                  borderRadius: 10,
+                  background: isActive ? "rgba(255,255,255,0.25)" : "var(--admin-surface-active)",
+                  color: isActive ? "#ffffff" : "var(--admin-text-muted)",
+                  fontWeight: 700,
+                }}
+              >
+                {opt.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="admin-card" style={{ padding: 18, marginBottom: 22 }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 15 }}>
-          <div>
-            <h3 style={{ fontSize: 15, fontWeight: 750, marginBottom: 3 }}>1. Choose categories and upload</h3>
-            <p style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>These categories are applied to new uploads. You can adjust any row later.</p>
-          </div>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(270px, 350px)", gap: 18, alignItems: "stretch" }}>
-          <div onClick={() => inputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)} onDrop={handleDrop} className={`admin-upload-zone ${isDragging ? "dragover" : ""}`} style={{ minHeight: 190, display: "grid", placeItems: "center", padding: 24 }}>
+      {/* ── Upload & Defaults Box ───────────────────────────── */}
+      <div className="admin-card" style={{ padding: 16, marginBottom: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+          {/* Dropzone */}
+          <div
+            onClick={() => inputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`admin-upload-zone ${isDragging ? "dragover" : ""}`}
+            style={{ minHeight: 140, display: "grid", placeItems: "center", padding: 16, cursor: "pointer", borderRadius: 12 }}
+          >
             <div style={{ textAlign: "center" }}>
-              <div style={{ width: 44, height: 44, display: "grid", placeItems: "center", margin: "0 auto 10px", borderRadius: 12, background: "var(--admin-accent-soft)", color: "var(--admin-accent)" }}><MdCloudUpload size={24} /></div>
-              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>{uploadingCount ? `Uploading ${uploadingCount} image${uploadingCount === 1 ? "" : "s"}...` : "Drop images here or browse files"}</div>
-              <div style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>Up to 10MB each · JPG, PNG, WEBP</div>
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  display: "grid",
+                  placeItems: "center",
+                  margin: "0 auto 8px",
+                  borderRadius: 10,
+                  background: "var(--admin-accent-soft)",
+                  color: "var(--admin-accent)",
+                }}
+              >
+                <MdCloudUpload size={20} />
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 2 }}>
+                {uploadingCount ? `Syncing ${uploadingCount} photo${uploadingCount === 1 ? "" : "s"} to DB...` : "Tap to upload photos"}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>Directly stored in database · JPG, PNG, WEBP</div>
             </div>
             <input ref={inputRef} type="file" accept="image/*" multiple onChange={handleFileChange} style={{ display: "none" }} />
           </div>
-          <div style={{ border: "1px solid var(--admin-border)", borderRadius: 12, padding: 14, background: "var(--admin-surface)" }}>
-            <div style={{ fontSize: 12, fontWeight: 750, marginBottom: 10 }}>Upload defaults</div>
-            <div style={{ fontSize: 11, color: "var(--admin-text-muted)", marginBottom: 7 }}>Service categories</div>
-            <div style={{ marginBottom: 13 }}>
-              <CreatableMultiSelect options={categorySelectOptions} value={bulkCategories} onChange={setBulkCategories} placeholder="Search and select categories..." emptyLabel="No categories found" onCreate={createCategory} />
+
+          {/* Upload Defaults */}
+          <div style={{ border: "1px solid var(--admin-border)", borderRadius: 12, padding: 12, background: "var(--admin-surface)" }}>
+            <div style={{ fontSize: 11, fontWeight: 750, color: "var(--admin-text-muted)", marginBottom: 6 }}>
+              Default Categories For Uploads
             </div>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 650, marginBottom: 10, cursor: "pointer" }}>
-              <input type="checkbox" checked={isKidsService} onChange={(event) => setIsKidsService(event.target.checked)} />
-              Kids service?
+            <div style={{ marginBottom: 10 }}>
+              <CreatableMultiSelect
+                options={categorySelectOptions}
+                value={bulkCategories}
+                onChange={setBulkCategories}
+                placeholder="Select categories..."
+                emptyLabel="No categories found"
+                onCreate={createCategory}
+              />
+            </div>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+              <input type="checkbox" checked={isKidsService} onChange={(e) => setIsKidsService(e.target.checked)} />
+              Kids theme configuration?
             </label>
-            {isKidsService && <div style={{ marginTop: 10 }}>
-              <div style={{ fontSize: 11, color: "var(--admin-text-muted)", marginBottom: 7 }}>Kids themes</div>
-              <CreatableMultiSelect options={kidsThemeSelectOptions} value={bulkKidsThemes} onChange={setBulkKidsThemes} placeholder="Search and select kids themes..." emptyLabel="No kids themes found" onCreate={createKidsTheme} />
-            </div>}
+            {isKidsService && (
+              <div style={{ marginTop: 8 }}>
+                <CreatableMultiSelect
+                  options={kidsThemeSelectOptions}
+                  value={bulkKidsThemes}
+                  onChange={setBulkKidsThemes}
+                  placeholder="Select kids themes..."
+                  emptyLabel="No themes found"
+                  onCreate={createKidsTheme}
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>
 
+      {/* ── Search Bar & Bulk Database Actions ──────────────── */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <div style={{ position: "relative", flex: "1 1 240px" }}>
-          <MdSearch size={18} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--admin-text-muted)" }} />
-          <input className="admin-input" placeholder="Search image names or generated titles..." value={search} onChange={(event) => setSearch(event.target.value)} style={{ paddingLeft: 38 }} />
+          <MdSearch
+            size={18}
+            style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--admin-text-muted)" }}
+          />
+          <input
+            className="admin-input"
+            placeholder="Search database photos, titles or copy..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void loadPipeline(0, filter, search);
+            }}
+            style={{ paddingLeft: 38, width: "100%", height: 40, fontSize: 13 }}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                void loadPipeline(0, filter, "");
+              }}
+              style={{
+                position: "absolute",
+                right: 10,
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                color: "var(--admin-text-muted)",
+                cursor: "pointer",
+                padding: 4,
+              }}
+            >
+              <MdClose size={16} />
+            </button>
+          )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--admin-text-muted)", fontSize: 12 }}><MdFilterList size={17} /> {selectedIds.length} selected</div>
-        <button className="admin-btn admin-btn-secondary admin-btn-sm" onClick={applyCategoriesToSelection} disabled={!selectedIds.length}><MdTune size={15} /> Apply selected categories</button>
+
+        {selectedIds.length > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "var(--admin-accent)" }}>
+              {selectedIds.length} selected
+            </span>
+            <button
+              className="admin-btn admin-btn-secondary admin-btn-sm"
+              onClick={applyCategoriesToSelection}
+              style={{ minHeight: 36, fontSize: 12 }}
+            >
+              <MdTune size={14} /> Apply Defaults
+            </button>
+            <button
+              className="admin-btn admin-btn-ghost admin-btn-sm"
+              onClick={handleBulkDelete}
+              style={{ color: "var(--admin-danger)", minHeight: 36, fontSize: 12 }}
+              title="Delete selected from database"
+            >
+              <MdDeleteForever size={16} /> Delete from DB
+            </button>
+          </div>
+        )}
       </div>
 
+      {/* ── Processing Feed (Zero Side-Sliding!) ────────────── */}
       <div className="admin-card" style={{ overflow: "hidden" }}>
-        <div style={{ padding: "16px 18px", borderBottom: "1px solid var(--admin-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <div><h3 style={{ fontSize: 15, fontWeight: 750 }}>Processing queue</h3><p style={{ fontSize: 12, color: "var(--admin-text-muted)", marginTop: 3 }}>Review each image before it becomes a live service.</p></div>
-          <button className="admin-btn admin-btn-ghost admin-btn-sm" onClick={() => setSelectedIds(visibleItems.map((item) => item.id))}>Select visible</button>
+        <div
+          style={{
+            padding: "12px 16px",
+            borderBottom: "1px solid var(--admin-border)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <div>
+            <h3 style={{ fontSize: 14, fontWeight: 750, margin: 0 }}>Database Photo Queue</h3>
+            <span style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+              {total} items in database · Tap any card to view and edit in-place
+            </span>
+          </div>
+          <button
+            className="admin-btn admin-btn-ghost admin-btn-sm"
+            onClick={() =>
+              setSelectedIds(items.length === selectedIds.length ? [] : items.map((item) => item.id))
+            }
+            style={{ fontSize: 11, minHeight: 30 }}
+          >
+            {items.length > 0 && items.every((i) => selectedIds.includes(i.id)) ? "Deselect all" : "Select all"}
+          </button>
         </div>
-        {isLoading ? <div style={{ padding: 28, textAlign: "center", color: "var(--admin-text-muted)" }}>Loading pipeline state...</div> : visibleItems.length === 0 ? (
-          <div className="admin-empty" style={{ border: 0 }}><div className="admin-empty-icon"><MdImage /></div><p>No images match this view.</p><button className="admin-btn admin-btn-primary admin-btn-sm" onClick={() => inputRef.current?.click()} style={{ marginTop: 14 }}><MdUploadFile /> Upload images</button></div>
+
+        {isLoading ? (
+          <div style={{ padding: 40, textAlign: "center", color: "var(--admin-text-muted)" }}>
+            <span className="admin-spinner" style={{ width: 22, height: 22, margin: "0 auto 8px" }} />
+            <div style={{ fontSize: 13 }}>Syncing with MongoDB...</div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="admin-empty" style={{ border: 0, padding: "40px 16px" }}>
+            <div className="admin-empty-icon">
+              <MdImage />
+            </div>
+            <p style={{ fontWeight: 650, margin: "0 0 3px 0" }}>No photos found in database</p>
+            <p style={{ fontSize: 12, color: "var(--admin-text-muted)", margin: 0 }}>
+              Upload decoration photos to add them to the queue.
+            </p>
+            <button
+              className="admin-btn admin-btn-primary admin-btn-sm"
+              onClick={() => inputRef.current?.click()}
+              style={{ marginTop: 12 }}
+            >
+              <MdUploadFile /> Upload photos
+            </button>
+          </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table className="admin-table" style={{ minWidth: 1120 }}>
-              <thead><tr><th style={{ width: 40 }}><input type="checkbox" checked={visibleItems.length > 0 && visibleItems.every((item) => selectedIds.includes(item.id))} onChange={(event) => setSelectedIds(event.target.checked ? visibleItems.map((item) => item.id) : [])} aria-label="Select visible images" /></th><th>Image</th><th>Status</th><th>Categories & themes</th><th>Pricing (editable)</th><th>Action</th></tr></thead>
-              <tbody>{visibleItems.map((item) => (
-                <tr key={item.id}>
-                  <td><input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSelection(item.id)} aria-label={`Select ${item.fileName}`} /></td>
-                  <td><div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 250 }}><div style={{ width: 58, height: 58, borderRadius: 9, overflow: "hidden", background: "var(--admin-surface-active)", display: "grid", placeItems: "center", flexShrink: 0 }}>{(item.previewUrl || item.imageUrl) ? <img src={item.previewUrl || item.imageUrl} alt={item.fileName} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <MdImage size={23} color="var(--admin-text-muted)" />}</div><div style={{ minWidth: 0 }}><div style={{ fontWeight: 650, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 270 }}>{item.gemini?.title || item.fileName}</div><div style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 270 }}>{item.fileName}</div></div></div></td>
-                  <td><span className="admin-badge" style={{ color: statusColors[item.status], background: `${statusColors[item.status]}18`, borderColor: `${statusColors[item.status]}40`, whiteSpace: "nowrap" }}>{item.status === "COMPLETED" ? <MdCheckCircle size={14} /> : item.status === "PENDING" ? <MdWarning size={14} /> : <MdAutoAwesome size={14} />}{statusLabels[item.status]}</span></td>
-                  <td style={{ minWidth: 280 }}>
-                    <CreatableMultiSelect
-                      options={categorySelectOptions}
-                      value={item.categories}
-                      onChange={(categories) => updateItemCategories(item.id, categories)}
-                      placeholder="Search categories..."
-                      emptyLabel="No categories found"
-                      onCreate={createCategory}
-                    />
-                    {isKidsService && <div style={{ marginTop: 7 }}>
-                      <CreatableMultiSelect
-                        options={kidsThemeSelectOptions}
-                        value={item.kidsThemes}
-                        onChange={(kidsThemes) => updateItemThemes(item.id, kidsThemes)}
-                        placeholder="Search kids themes..."
-                        emptyLabel="No kids themes found"
-                        onCreate={createKidsTheme}
+          <div>
+            {items.map((item) => {
+              const isExpanded = expandedId === item.id;
+              const isSelected = selectedIds.includes(item.id);
+
+              return (
+                <div
+                  key={item.id}
+                  style={{
+                    padding: 14,
+                    borderBottom: "1px solid var(--admin-border)",
+                    background: isExpanded ? "var(--admin-surface-hover)" : "transparent",
+                    transition: "background 0.15s ease",
+                  }}
+                >
+                  {/* Card Header Row: Checkbox + Thumbnail + Info + Actions */}
+                  <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                    {/* Checkbox */}
+                    <div style={{ display: "flex", alignItems: "center", paddingTop: 4 }}>
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelection(item.id)}
+                        aria-label={`Select ${item.fileName}`}
+                        style={{ width: 17, height: 17, cursor: "pointer" }}
                       />
-                    </div>}
-                  </td>
-                  <td><div style={{ display: "flex", alignItems: "center", gap: 6 }}><label style={{ fontSize: 10, color: "var(--admin-text-muted)" }}>Actual<input className="admin-input" type="number" min="0" value={item.priceActual} onChange={(event) => updatePrice(item.id, "priceActual", event.target.value)} style={{ width: 92, padding: "7px 8px", marginTop: 3, fontSize: 12 }} /></label><label style={{ fontSize: 10, color: "var(--admin-text-muted)" }}>Discounted<input className="admin-input" type="number" min="0" value={item.priceDiscounted} onChange={(event) => updatePrice(item.id, "priceDiscounted", event.target.value)} style={{ width: 100, padding: "7px 8px", marginTop: 3, fontSize: 12 }} /></label></div><div style={{ fontSize: 10, color: "var(--admin-text-muted)", marginTop: 4 }}>{formatPrice(item.priceActual)} → {formatPrice(item.priceDiscounted)}</div></td>
-                  <td>{item.status === "COMPLETED" && item.serviceId ? <Link href={`/admin/services/${item.serviceId}/edit`} className="admin-btn admin-btn-ghost admin-btn-sm" style={{ textDecoration: "none" }}><MdOpenInNew size={15} /> Open</Link> : <button className="admin-btn admin-btn-primary admin-btn-sm" onClick={() => createService(item)} disabled={creatingId === item.id || item.status === "PENDING"}>{creatingId === item.id ? <span className="admin-spinner" /> : <MdPlayArrow size={16} />}{item.status === "PENDING" ? "Waiting" : item.status === "GEMINI_DONE" ? "Publish service" : "Create service"}</button>}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 14, borderTop: "1px solid var(--admin-border)", gap: 10 }}>
-              <button className="admin-btn admin-btn-secondary admin-btn-sm" onClick={loadPreviousBatch} disabled={offset === 0 || isLoading}>Previous batch</button>
-              <span style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>{items.length ? `${offset + 1}-${offset + items.length} of ${total}` : "No results"}</span>
-              <button className="admin-btn admin-btn-secondary admin-btn-sm" onClick={loadNextBatch} disabled={!hasMore || isLoading}>Next batch</button>
+                    </div>
+
+                    {/* Thumbnail with zoom */}
+                    <div
+                      onClick={() => {
+                        if (item.previewUrl || item.imageUrl) {
+                          setZoomedSrc(item.imageUrl || item.previewUrl || "");
+                        }
+                      }}
+                      style={{
+                        width: 72,
+                        height: 72,
+                        borderRadius: 10,
+                        overflow: "hidden",
+                        background: "var(--admin-surface-active)",
+                        display: "grid",
+                        placeItems: "center",
+                        cursor: (item.previewUrl || item.imageUrl) ? "zoom-in" : "default",
+                        flexShrink: 0,
+                        position: "relative",
+                      }}
+                    >
+                      {(item.previewUrl || item.imageUrl) ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.previewUrl || item.imageUrl}
+                            alt={item.fileName}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                          <div
+                            style={{
+                              position: "absolute",
+                              bottom: 3,
+                              right: 3,
+                              background: "rgba(0,0,0,0.6)",
+                              borderRadius: "50%",
+                              padding: 3,
+                              display: "grid",
+                              placeItems: "center",
+                            }}
+                          >
+                            <MdZoomIn size={14} color="#fff" />
+                          </div>
+                        </>
+                      ) : (
+                        <MdImage size={28} color="var(--admin-text-muted)" />
+                      )}
+                    </div>
+
+                    {/* Main Information */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        onClick={() => toggleExpand(item.id)}
+                        style={{
+                          fontWeight: 750,
+                          fontSize: 14,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          color: "var(--admin-text)",
+                          marginBottom: 3,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {item.gemini?.title || item.fileName}
+                      </div>
+
+                      <div
+                        style={{
+                          fontSize: 11,
+                          color: "var(--admin-text-muted)",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          marginBottom: 6,
+                        }}
+                      >
+                        {item.fileName}
+                      </div>
+
+                      {/* Badges Row */}
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <span
+                          className="admin-badge"
+                          style={{
+                            color: statusColors[item.status],
+                            background: `${statusColors[item.status]}18`,
+                            borderColor: `${statusColors[item.status]}40`,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                          }}
+                        >
+                          {statusLabels[item.status]}
+                        </span>
+
+                        <span style={{ fontSize: 12, fontWeight: 750, color: "var(--admin-text)" }}>
+                          {formatPrice(item.priceDiscounted)}
+                        </span>
+
+                        {item.gemini?.features && item.gemini.features.length > 0 && (
+                          <span style={{ fontSize: 10, color: "var(--admin-accent)", fontWeight: 600 }}>
+                            {item.gemini.features.length} inclusions
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Action Strip (Mobile Friendly, No Sliding Needed!) */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 6,
+                      marginTop: 10,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    {/* Category preview chips */}
+                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap", flex: 1, minWidth: 100 }}>
+                      {item.categories.slice(0, 2).map((c) => (
+                        <span
+                          key={c}
+                          style={{
+                            fontSize: 10,
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                            background: "var(--admin-accent-soft)",
+                            color: "var(--admin-accent)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {c}
+                        </span>
+                      ))}
+                      {item.categories.length > 2 && (
+                        <span style={{ fontSize: 10, color: "var(--admin-text-muted)" }}>
+                          +{item.categories.length - 2}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Quick Button Group */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(item.id)}
+                        className="admin-btn admin-btn-secondary admin-btn-sm"
+                        style={{ fontSize: 11, minHeight: 34, padding: "5px 9px" }}
+                      >
+                        {isExpanded ? <MdKeyboardArrowUp size={16} /> : <MdEdit size={13} />}
+                        {isExpanded ? "Close" : "View & Edit"}
+                      </button>
+
+                      {item.status === "COMPLETED" && item.serviceId ? (
+                        <Link
+                          href={`/admin/services/${item.serviceId}/edit`}
+                          className="admin-btn admin-btn-ghost admin-btn-sm"
+                          style={{ textDecoration: "none", fontSize: 11, minHeight: 34 }}
+                        >
+                          <MdOpenInNew size={14} /> Open
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-primary admin-btn-sm"
+                          onClick={() => handleApproveService(item)}
+                          disabled={publishingId === item.id || item.status === "PENDING"}
+                          style={{ fontSize: 11, minHeight: 34, fontWeight: 700, padding: "5px 10px" }}
+                        >
+                          {publishingId === item.id ? (
+                            <span className="admin-spinner" style={{ width: 13, height: 13 }} />
+                          ) : (
+                            <MdCheckCircle size={14} />
+                          )}
+                          Approve
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteItem(item)}
+                        className="admin-btn admin-btn-ghost admin-btn-sm"
+                        style={{ color: "var(--admin-danger)", minHeight: 34, padding: "5px 8px" }}
+                        title="Delete from database"
+                      >
+                        <MdDelete size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Inline Expanded Editor (Zero Sliding!) */}
+                  {isExpanded && (
+                    <InlineItemEditor
+                      item={item}
+                      categorySelectOptions={categorySelectOptions}
+                      kidsThemeSelectOptions={kidsThemeSelectOptions}
+                      isKidsService={isKidsService}
+                      onSave={handleSaveItem}
+                      onApprove={handleApproveService}
+                      onDelete={handleDeleteItem}
+                      onCollapse={() => setExpandedId(null)}
+                      onCreateCategory={createCategory}
+                      onCreateKidsTheme={createKidsTheme}
+                      onGenerateAi={handleGenerateAi}
+                      isPublishing={publishingId === item.id}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {/* ── Pagination ───────────────────────────────── */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "12px 16px",
+                borderTop: "1px solid var(--admin-border)",
+                gap: 10,
+              }}
+            >
+              <button
+                className="admin-btn admin-btn-secondary admin-btn-sm"
+                onClick={loadPreviousBatch}
+                disabled={offset === 0 || isLoading}
+                style={{ minHeight: 34 }}
+              >
+                Previous
+              </button>
+              <span style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+                {items.length ? `${offset + 1}-${offset + items.length} of ${total}` : "No results"}
+              </span>
+              <button
+                className="admin-btn admin-btn-secondary admin-btn-sm"
+                onClick={loadNextBatch}
+                disabled={!hasMore || isLoading}
+                style={{ minHeight: 34 }}
+              >
+                Next
+              </button>
             </div>
           </div>
         )}

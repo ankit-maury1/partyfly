@@ -736,14 +736,14 @@
   },
   "WhatsApp Image 2026-11-07 at 20.47.48.jpeg": {
     "fileName": "WhatsApp Image 2026-11-07 at 20.47.48.jpeg",
-    "status": "GEMINI_DONE",
+    "status": "COMPLETED",
     "imgbb": {
       "url": "https://i.ibb.co/mCB5Hk5f/9d068d1efc4d.jpg",
       "deleteUrl": "https://ibb.co/2763jx3G/faa0ad2c6913386cab114a2ab300cb57"
     },
-    "updatedAt": "2026-11-07T15:54:00.931Z",
+    "updatedAt": "2026-11-12T22:05:11.066Z",
     "gemini": {
-      "title": "Outer Space Adventure Party Decoration Package",
+      "title": "Outer Space Adventure Party Decoration Package outdoor",
       "description": "Transform your party into an interstellar journey with this stunning outer space themed balloon garland, featuring an astronaut backdrop, rocket ship accents, and a celestial color palette.",
       "features": [
         "Custom astronaut and rocket backdrop",
@@ -752,7 +752,8 @@
         "Stunning photo-op setup for guests"
       ]
     },
-    "error": "Save failed (401): {\"error\":\"Unauthorized. Authentication required.\"}"
+    "error": "Save failed (401): {\"error\":\"Unauthorized. Authentication required.\"}",
+    "serviceId": "6af638169ef3a4ee65c13e7e"
   },
   "WhatsApp Image 2026-11-07 at 20.48.40.jpeg": {
     "fileName": "WhatsApp Image 2026-11-07 at 20.48.40.jpeg",

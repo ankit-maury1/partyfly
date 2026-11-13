@@ -22,6 +22,10 @@ interface CreatableMultiSelectProps {
   maxItems?: number;
   className?: string;
   id?: string;
+  /** When set, collapse tags after this many into a "+N more" chip */
+  compactAfter?: number;
+  /** When true, dropdown opens upward (useful inside tables near bottom) */
+  dropUp?: boolean;
 }
 
 export default function CreatableMultiSelect({
@@ -36,6 +40,8 @@ export default function CreatableMultiSelect({
   maxItems,
   className = "",
   id,
+  compactAfter,
+  dropUp = false,
 }: CreatableMultiSelectProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -205,62 +211,89 @@ export default function CreatableMultiSelect({
         aria-haspopup="listbox"
       >
         {value.length > 0 ? (
-          value.map((item) => {
-            const display = getDisplayOption(item);
+          (() => {
+            const showCount = compactAfter ?? value.length;
+            const visibleValues = value.slice(0, showCount);
+            const hiddenCount = value.length - visibleValues.length;
             return (
-              <span
-                key={item}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                  borderRadius: 6,
-                  padding: "4px 8px",
-                  background: "var(--admin-accent-soft)",
-                  color: "var(--admin-accent)",
-                  border: "1px solid rgba(217, 70, 239, 0.25)",
-                  fontSize: 12,
-                  fontWeight: 500,
-                  lineHeight: 1.2,
-                  maxWidth: "100%",
-                }}
-              >
-                {display.icon && <span>{display.icon}</span>}
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {display.label}
-                </span>
-                {!disabled && (
+              <>
+                {visibleValues.map((item) => {
+                  const display = getDisplayOption(item);
+                  return (
+                    <span
+                      key={item}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                        borderRadius: 6,
+                        padding: "4px 8px",
+                        background: "var(--admin-accent-soft)",
+                        color: "var(--admin-accent)",
+                        border: "1px solid rgba(217, 70, 239, 0.25)",
+                        fontSize: 12,
+                        fontWeight: 500,
+                        lineHeight: 1.2,
+                        maxWidth: "100%",
+                      }}
+                    >
+                      {display.icon && <span>{display.icon}</span>}
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {display.label}
+                      </span>
+                      {!disabled && (
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => remove(item, e)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              remove(item);
+                            }
+                          }}
+                          aria-label={`Remove ${display.label}`}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            cursor: "pointer",
+                            padding: 1,
+                            marginLeft: 2,
+                            borderRadius: 4,
+                            opacity: 0.7,
+                            transition: "opacity 0.15s",
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+                          onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
+                        >
+                          <MdClose size={13} />
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+                {hiddenCount > 0 && (
                   <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => remove(item, e)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        remove(item);
-                      }
-                    }}
-                    aria-label={`Remove ${display.label}`}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      padding: 1,
-                      marginLeft: 2,
-                      borderRadius: 4,
-                      opacity: 0.7,
-                      transition: "opacity 0.15s",
+                      borderRadius: 6,
+                      padding: "4px 8px",
+                      background: "var(--admin-surface-hover)",
+                      color: "var(--admin-text-muted)",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      lineHeight: 1.2,
+                      whiteSpace: "nowrap",
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
                   >
-                    <MdClose size={13} />
+                    +{hiddenCount} more
                   </span>
                 )}
-              </span>
+              </>
             );
-          })
+          })()
         ) : (
           <span style={{ color: "var(--admin-text-muted)", fontSize: 13 }}>
             {placeholder}
@@ -317,7 +350,9 @@ export default function CreatableMultiSelect({
           style={{
             position: "absolute",
             zIndex: 60,
-            top: "calc(100% + 6px)",
+            ...(dropUp
+              ? { bottom: "calc(100% + 6px)" }
+              : { top: "calc(100% + 6px)" }),
             left: 0,
             right: 0,
             padding: 8,

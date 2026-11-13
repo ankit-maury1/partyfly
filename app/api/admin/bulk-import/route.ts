@@ -3,6 +3,9 @@ import { revalidateTag } from "next/cache";
 import crypto from "crypto";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
+import Category from "@/models/Category";
+import KidsTheme from "@/models/KidsTheme";
+import { normalizeCategoryList, normalizeThemeList } from "@/lib/category-theme";
 
 /**
  * POST /api/admin/bulk-import
@@ -97,29 +100,39 @@ export async function POST(request: NextRequest) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-  const serviceData = {
-    title,
-    slug,
-    description: body.description.trim(),
-    features: body.features as string[],
-    category: body.category as string[],
-    theme: body.theme as string[],
-    priceActual: Number(body.priceActual),
-    priceDiscounted: Number(body.priceDiscounted),
-    imageUrl: body.imageUrl as string,
-    imageDeleteUrl: (body.imageDeleteUrl as string | undefined) ?? "",
-    location: (body.location as string | undefined) ?? "Kolkata",
-    duration: (body.duration as string | undefined) ?? "3-4 hours",
-    isActive: true,
-    isFeatured: false,
-    pageViews: 0,
-    shortId: crypto.randomBytes(3).toString("hex"),
-    createdBy: "bulk-import-script",
-    updatedBy: null,
-  };
-
   try {
     await dbConnect();
+
+    const [canonicalCats, canonicalThemes] = await Promise.all([
+      Category.find({}).select("name slug shortId").lean(),
+      KidsTheme.find({}).select("name slug shortId").lean(),
+    ]);
+
+    const serviceData = {
+      title,
+      slug,
+      description: body.description.trim(),
+      features: body.features as string[],
+      category: normalizeCategoryList(body.category, canonicalCats),
+      theme: normalizeThemeList(body.theme, canonicalThemes),
+      priceActual: Number(body.priceActual),
+      priceDiscounted: Number(body.priceDiscounted),
+      imageUrl: body.imageUrl as string,
+      imageDeleteUrl: (body.imageDeleteUrl as string | undefined) ?? "",
+      location: (body.location as string | undefined) ?? "Kolkata",
+      duration: (body.duration as string | undefined) ?? "3-4 hours",
+      isActive: true,
+      isFeatured: false,
+      pageViews: 0,
+      shortId: crypto.randomBytes(3).toString("hex"),
+      createdBy: "bulk-import-script",
+      updatedBy: null,
+    };
+
+    if (!serviceData.category.length) {
+      serviceData.category = ["Birthday"];
+    }
+
     const service = await Service.create(serviceData);
 
     revalidateTag("services", "max");

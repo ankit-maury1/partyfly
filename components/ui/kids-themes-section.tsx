@@ -153,7 +153,7 @@ export default function KidsThemesSection({ kidsThemes }: { kidsThemes: any[] })
             filteredThemes.map((theme: any) => (
               <div key={theme.slug || theme._id} className="h-full">
                 <Link
-                  href={`/services?theme=${theme.shortId ? `${theme.slug}-${theme.shortId}` : theme.slug}`}
+                  href={`/services?theme=${theme.slug || theme.name}`}
                   prefetch={false}
                   className="glass-card group flex flex-col items-center justify-start gap-1 rounded-xl p-2 text-center transition-all duration-200
                              active:scale-95 sm:rounded-[1.5rem] sm:gap-3 sm:p-4 h-full border border-pf-border bg-pf-surface shadow-[var(--pf-card-shadow)] hover:-translate-y-1 hover:border-pf-border-hover hover:bg-pf-surface-hover hover:shadow-[var(--pf-card-shadow-hover)]"
