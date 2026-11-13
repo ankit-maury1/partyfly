@@ -133,7 +133,18 @@ export async function POST(request: NextRequest) {
       serviceData.category = ["Birthday"];
     }
 
-    const service = await Service.create(serviceData);
+    let service;
+    try {
+      service = await Service.create(serviceData);
+    } catch (error: any) {
+      if (error.code !== 11000 || !error.keyPattern?.slug) {
+        throw error;
+      }
+
+      serviceData.slug = serviceData.slug + "-" + crypto.randomBytes(2).toString("hex");
+      serviceData.shortId = crypto.randomBytes(3).toString("hex");
+      service = await Service.create(serviceData);
+    }
 
     revalidateTag("services", "max");
     revalidateTag("categories", "max");
@@ -141,17 +152,6 @@ export async function POST(request: NextRequest) {
 
     return Response.json({ success: true, serviceId: service._id }, { status: 201 });
   } catch (error: any) {
-    if (error.code === 11000 && error.keyPattern?.slug) {
-      try {
-        serviceData.slug = serviceData.slug + "-" + crypto.randomBytes(2).toString("hex");
-        serviceData.shortId = crypto.randomBytes(3).toString("hex");
-        const service = await Service.create(serviceData);
-        revalidateTag("services", "max");
-        return Response.json({ success: true, serviceId: service._id }, { status: 201 });
-      } catch (retryError: any) {
-        return Response.json({ error: retryError.message }, { status: 500 });
-      }
-    }
     return Response.json({ error: error.message }, { status: 500 });
   }
 }
