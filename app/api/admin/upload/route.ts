@@ -124,10 +124,23 @@ export async function POST(request: NextRequest) {
       body: imgbbForm,
     });
 
-    const data = await res.json();
+    const responseText = await res.text();
+    let data: {
+      success?: boolean;
+      data?: { url?: string; thumb?: { url?: string }; delete_url?: string };
+      error?: string;
+    };
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      return Response.json(
+        { error: `Image host returned an invalid response (${res.status})` },
+        { status: 502 }
+      );
+    }
 
-    if (!data.success) {
-      return Response.json({ error: "Upload failed" }, { status: 500 });
+    if (!res.ok || !data.success || !data.data?.url) {
+      return Response.json({ error: data.error || "Image host rejected the upload" }, { status: 502 });
     }
 
     return Response.json({

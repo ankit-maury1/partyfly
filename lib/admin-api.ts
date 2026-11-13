@@ -28,9 +28,26 @@ export interface KidsThemeOption {
 
 export async function adminApi<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
-  const data = (await response.json()) as T & { error?: string };
+  const rawBody = await response.text();
+  let data: (T & { error?: string }) | null = null;
+
+  try {
+    data = rawBody ? (JSON.parse(rawBody) as T & { error?: string }) : null;
+  } catch {
+    if (!response.ok) {
+      throw new Error(
+        `Request failed (${response.status}). The server returned an invalid response.`
+      );
+    }
+    throw new Error("The server returned an invalid response.");
+  }
+
   if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`);
+    throw new Error(data?.error || `Request failed (${response.status})`);
+  }
+
+  if (!data) {
+    throw new Error("The server returned an empty response.");
   }
   return data;
 }
