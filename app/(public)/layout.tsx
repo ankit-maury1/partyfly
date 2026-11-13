@@ -9,6 +9,7 @@ import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
 import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { getPhoneDisplay } from "@/config/site-config";
 import AnimatedBackground from "@/components/ui/animated-background";
 import Tracker from "@/components/public/tracker";
 import AiChatbot from "@/components/ui/ai-chatbot";
@@ -75,7 +76,7 @@ export default async function RootLayout({
     description:
       "Kolkata's premier event decoration platform. Crafting unforgettable birthday, anniversary, and theme decorations across Kolkata.",
     priceRange: "₹₹",
-    telephone: siteConfig?.contact?.phone || "",
+    telephone: getPhoneDisplay(siteConfig),
     address: {
       "@type": "PostalAddress",
       addressLocality: "Kolkata",

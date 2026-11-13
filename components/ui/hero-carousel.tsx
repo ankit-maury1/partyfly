@@ -2,8 +2,6 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { getWhatsAppUrlSimple } from "@/config/site-config";
 import type { ISiteConfig } from "@/types";
 
 interface HeroData {
@@ -23,13 +21,23 @@ export interface HeroCarouselImage {
 export interface HeroCarouselProps {
   hero?: Partial<HeroData>;
   heroImages: HeroCarouselImage[];
-  config?: Partial<ISiteConfig> | any;
+  config?: Partial<ISiteConfig>;
 }
 
-export default function HeroCarousel({ hero, heroImages, config }: HeroCarouselProps) {
+type BalloonState = "floating" | "popping" | "gone";
+
+const BALLOONS = [
+  { left: "7%", top: "16%", color: "#E8527A", delay: "0s", size: "clamp(2.5rem, 6vw, 5rem)" },
+  { left: "18%", top: "52%", color: "#D4AF37", delay: "1.1s", size: "clamp(2rem, 4vw, 3.5rem)" },
+  { left: "82%", top: "18%", color: "#C83E6B", delay: "0.5s", size: "clamp(2.5rem, 6vw, 5rem)" },
+  { left: "91%", top: "53%", color: "#F0857A", delay: "1.8s", size: "clamp(2rem, 4vw, 3.5rem)" },
+];
+
+export default function HeroCarousel({ heroImages }: HeroCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(true);
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});
+  const [balloonStates, setBalloonStates] = useState<Record<number, BalloonState>>({});
 
   // Memoize extended images to avoid re-cloning on every render
   const extendedImages = useMemo(
@@ -69,8 +77,12 @@ export default function HeroCarousel({ hero, heroImages, config }: HeroCarouselP
     setCurrentIndex(i);
   };
 
-  // Determine the visually active index for the zoom effect
-  const activeImageIndex = heroImages.length > 0 ? currentIndex % heroImages.length : 0;
+  const popBalloon = (index: number) => {
+    setBalloonStates((current) => ({ ...current, [index]: "popping" }));
+    window.setTimeout(() => {
+      setBalloonStates((current) => ({ ...current, [index]: "gone" }));
+    }, 420);
+  };
 
   if (heroImages.length === 0) return null;
 
@@ -102,15 +114,70 @@ export default function HeroCarousel({ hero, heroImages, config }: HeroCarouselP
                   onError={() => setImageErrors(prev => ({ ...prev, [index]: true }))}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-(--pf-surface)">
-                  <div className="text-center text-(--pf-text-secondary)">
-                    <p className="text-sm font-medium">Image unavailable</p>
-                    <p className="text-xs mt-1">{img.title}</p>
+                <div className="flex h-full w-full flex-col items-center justify-center bg-linear-to-br from-[#1E1024] via-[#2A1533] to-[#120716] p-6 text-center">
+                  <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 shadow-xl">
+                    <Image
+                      src="/logo.png"
+                      alt="PartyFly"
+                      width={56}
+                      height={56}
+                      className="h-14 w-14 object-contain rounded-full"
+                    />
                   </div>
+                  <p className="text-xl font-black text-white">Party<span className="text-rose-400">Fly</span></p>
+                  <p className="mt-1 text-sm font-semibold text-pf-gold">{img.title || "Kolkata's Premier Event Decor"}</p>
                 </div>
               )}
             </div>
 
+          );
+        })}
+      </div>
+
+      {/* Interactive balloon accents keep the hero playful without covering the photography. */}
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-label="Decorative balloons">
+        {BALLOONS.map((balloon, index) => {
+          const state = balloonStates[index] || "floating";
+          if (state === "gone") return null;
+
+          return (
+            <div
+              key={index}
+              className="absolute opacity-100"
+              style={{
+                left: balloon.left,
+                top: balloon.top,
+                animation: state === "floating"
+                  ? `balloon-float 5s ease-in-out ${balloon.delay} infinite`
+                  : undefined,
+              }}
+            >
+              {state === "popping" && (
+                <span
+                  className="absolute inset-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80"
+                  style={{ animation: "balloon-pop 420ms ease-out forwards" }}
+                  aria-hidden="true"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => popBalloon(index)}
+                aria-label={`Pop decorative balloon ${index + 1}`}
+                className={`pointer-events-auto relative block rounded-[50%_50%_46%_46%] border border-white/45 shadow-[inset_-10px_-12px_18px_rgba(30,16,36,0.2),0_8px_18px_rgba(30,16,36,0.2)] transition-transform hover:scale-110 active:scale-90 ${state === "popping" ? "scale-0" : ""}`}
+                style={{
+                  width: balloon.size,
+                  height: `calc(${balloon.size} * 1.18)`,
+                  background: `radial-gradient(circle at 30% 22%, rgba(255,255,255,0.78), transparent 18%), ${balloon.color}`,
+                }}
+              >
+                <span
+                  className="absolute bottom-[-0.4rem] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45"
+                  style={{ backgroundColor: balloon.color }}
+                  aria-hidden="true"
+                />
+                <span className="absolute left-1/2 top-full h-12 w-px -translate-x-1/2 bg-white/70" aria-hidden="true" />
+              </button>
+            </div>
           );
         })}
       </div>

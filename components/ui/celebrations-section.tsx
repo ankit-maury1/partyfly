@@ -1,4 +1,4 @@
-import Image from "next/image";
+import SafeImage from "./safe-image";
 import Link from "next/link";
 import { CELEBRATION_CATEGORIES, CelebrationCategory } from "@/config/celebration-categories";
 
@@ -131,7 +131,9 @@ export default function CelebrationsSection({
                   {/* Maximized Image Area */}
                   <div                   className="relative h-28 w-full shrink-0 overflow-hidden rounded-[1rem] bg-(--pf-bg-alt) shadow-sm transition-transform duration-500 group-hover:scale-[1.03]">
                     {cat.imageUrl ? (
-                      <Image
+                      <SafeImage
+                        fallbackTitle={cat.title}
+                        useBrandCardFallback={true}
                         src={cat.imageUrl}
                         alt={cat.imageAlt || cat.title}
                         fill
@@ -175,7 +177,9 @@ export default function CelebrationsSection({
                 {/* Maximized Image Area covering the card width */}
                 <div                 className="relative aspect-[1.12] w-full shrink-0 overflow-hidden rounded-[1.15rem] bg-(--pf-bg-alt) shadow-sm transition-transform duration-500 group-hover:scale-[1.03] md:aspect-[1.15]">
                   {cat.imageUrl ? (
-                    <Image
+                    <SafeImage
+                      fallbackTitle={cat.title}
+                      useBrandCardFallback={true}
                       src={cat.imageUrl}
                       alt={cat.imageAlt || cat.title}
                       fill

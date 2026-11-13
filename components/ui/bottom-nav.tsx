@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { getWhatsAppUrl } from "@/config/site-config";
@@ -41,6 +41,7 @@ function ThemesIcon({ active }: { active: boolean }) {
 // ── Bottom Navigation Bar ────────────────────────────────
 export default function BottomNav({ config }: { config: any }) {
   const pathname = usePathname();
+  const [themesPopupOpen, setThemesPopupOpen] = useState(false);
 
   const navItems = [
     { id: "home",     label: "Home",     href: "/",         icon: HomeIcon },
@@ -61,6 +62,25 @@ export default function BottomNav({ config }: { config: any }) {
     if (!whatsappUrl || whatsappUrl === "#") {
       e.preventDefault();
       setShowWhatsAppUnavailable((prev) => !prev);
+    }
+  };
+
+  // Close popup on route change
+  useEffect(() => {
+    setThemesPopupOpen(false);
+  }, [pathname]);
+
+  const handleGenderSelect = (gender: "girl" | "boy") => {
+    setThemesPopupOpen(false);
+    if (pathname === "/themes") {
+      window.dispatchEvent(
+        new CustomEvent("partyfly:set-kids-theme-gender", { detail: gender })
+      );
+      window.history.replaceState(null, "", `/themes?gender=${gender}#kids-themes`);
+      const el = document.getElementById("kids-themes");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+      }
     }
   };
 
@@ -134,6 +154,80 @@ export default function BottomNav({ config }: { config: any }) {
         </a>
       </div>
 
+      {/* Backdrop for Themes popup */}
+      {themesPopupOpen && (
+        <div
+          className="fixed inset-0 z-[63] bg-black/30 backdrop-blur-xs md:hidden"
+          onClick={() => setThemesPopupOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Themes Popover Card */}
+      {themesPopupOpen && (
+        <div
+          className="fixed bottom-[78px] left-1/2 -translate-x-1/2 z-[64] w-[90%] max-w-xs rounded-2xl border border-[var(--pf-border)] bg-[var(--pf-surface)] p-3 shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-2 md:hidden"
+          style={{
+            boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
+          }}
+        >
+          <div className="flex items-center justify-between pb-2 mb-1 border-b border-[var(--pf-border)]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--pf-text-secondary)]">
+              Kids Themes
+            </span>
+            <Link
+              href="/themes"
+              onClick={() => setThemesPopupOpen(false)}
+              className="text-[11px] font-semibold text-pf-accent hover:underline"
+            >
+              All Themes →
+            </Link>
+          </div>
+
+          <div className="flex flex-col gap-1.5 pt-1">
+            <Link
+              href="/themes?gender=girl#kids-themes"
+              onClick={() => handleGenderSelect("girl")}
+              className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-pink-500/10 active:bg-pink-500/15"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-pink-500/15 text-pink-500">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M5 16L3 7l6 4 3-6 3 6 6-4-2 9H5z" />
+                </svg>
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="text-sm font-bold text-[var(--pf-text)]">
+                  Girl Themes
+                </span>
+                <span className="text-[10px] text-[var(--pf-text-secondary)]">
+                  Princess, Barbie &amp; fairy setups
+                </span>
+              </div>
+            </Link>
+
+            <Link
+              href="/themes?gender=boy#kids-themes"
+              onClick={() => handleGenderSelect("boy")}
+              className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-sky-500/10 active:bg-sky-500/15"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-500">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="text-sm font-bold text-[var(--pf-text)]">
+                  Boy Themes
+                </span>
+                <span className="text-[10px] text-[var(--pf-text-secondary)]">
+                  Superhero, Jungle &amp; space setups
+                </span>
+              </div>
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Bottom Navigation */}
       <nav
         id="bottom-nav"
@@ -151,6 +245,7 @@ export default function BottomNav({ config }: { config: any }) {
           {navItems.map((item) => {
             const active = isActive(item);
             const Icon = item.icon;
+            const isThemes = item.id === "themes";
 
             const content = (
               <span className="flex flex-col items-center justify-center gap-0.5 w-full h-full relative">
@@ -166,11 +261,37 @@ export default function BottomNav({ config }: { config: any }) {
                 >
                   <Icon active={active} />
                 </span>
-                <span
-                  className="text-[10px] font-semibold transition-all duration-300"
-                  style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
-                >
-                  {item.label}
+                <span className="inline-flex items-center gap-0.5">
+                  <span
+                    className="text-[10px] font-semibold transition-all duration-300"
+                    style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
+                  >
+                    {item.label}
+                  </span>
+                  {isThemes && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setThemesPopupOpen((prev) => !prev);
+                      }}
+                      aria-label="Toggle themes menu"
+                      className="p-0.5 -mr-1 rounded text-pf-text-secondary hover:text-(--pf-text) transition-transform"
+                    >
+                      <svg
+                        className={`h-2.5 w-2.5 transition-transform duration-200 ${themesPopupOpen ? "rotate-180" : ""
+                          }`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={3}
+                        style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  )}
                 </span>
               </span>
             );

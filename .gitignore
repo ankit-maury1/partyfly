@@ -47,3 +47,5 @@ CLAUDE.md
 PARTYFLY_REALTIME_NOTIFICATION_GUIDE.PARTYFLY_REALTIME_NOTIFICATION_GUIDEPARTYFLY_REALTIME_NOTIFICATION_GUIDE.html
 # Local images for batch processing
 images-to-process/
+# Resumable generated Kids Theme image state
+scripts/kids-theme-image-state.json

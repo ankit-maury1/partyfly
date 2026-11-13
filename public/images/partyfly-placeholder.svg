@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1024" />
+      <stop offset="50%" stop-color="#2D1435" />
+      <stop offset="100%" stop-color="#140A18" />
+    </linearGradient>
+    <radialGradient id="glow-gold" cx="70%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#D4AF37" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-rose" cx="30%" cy="70%" r="50%">
+      <stop offset="0%" stop-color="#C83E6B" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#C83E6B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="text-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#FCE7F3" />
+      <stop offset="100%" stop-color="#D4AF37" />
+    </linearGradient>
+    <linearGradient id="accent-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C83E6B" />
+      <stop offset="100%" stop-color="#E8527A" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="600" fill="url(#bg-grad)" />
+  <circle cx="560" cy="180" r="280" fill="url(#glow-gold)" />
+  <circle cx="240" cy="420" r="300" fill="url(#glow-rose)" />
+
+  <!-- Subtle grid/party sparkles -->
+  <g fill="#D4AF37" opacity="0.6">
+    <path d="M160 120 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" />
+    <path d="M660 140 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" opacity="0.8" />
+    <path d="M680 460 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z" opacity="0.5" />
+    <path d="M120 480 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" opacity="0.7" />
+    <circle cx="280" cy="160" r="3" opacity="0.4" />
+    <circle cx="520" cy="450" r="3" opacity="0.4" />
+  </g>
+
+  <!-- Central Emblem Container -->
+  <g transform="translate(400, 260)">
+    <!-- Outer Decorative Glow Ring -->
+    <circle cx="0" cy="0" r="76" fill="none" stroke="#D4AF37" stroke-width="1.5" stroke-opacity="0.3" stroke-dasharray="6 4" />
+    <circle cx="0" cy="0" r="68" fill="#1E1024" stroke="url(#accent-grad)" stroke-width="2.5" />
+
+    <!-- Balloon & Celebration Icon -->
+    <!-- Balloon 1 -->
+    <ellipse cx="-16" cy="-8" rx="22" ry="26" fill="#C83E6B" />
+    <path d="M-16 18 l-3 5 l6 0 z" fill="#C83E6B" />
+    <path d="M-16 23 q4 20 -8 38" fill="none" stroke="#D4AF37" stroke-width="1.5" opacity="0.7" />
+    <!-- Balloon 2 (Gold) -->
+    <ellipse cx="14" cy="-14" rx="20" ry="24" fill="#D4AF37" opacity="0.9" />
+    <path d="M14 10 l-3 5 l6 0 z" fill="#D4AF37" />
+    <path d="M14 15 q-4 22 6 42" fill="none" stroke="#D4AF37" stroke-width="1.5" opacity="0.7" />
+    <!-- Sparkle on balloon -->
+    <circle cx="-22" cy="-18" r="4" fill="#FFFFFF" opacity="0.6" />
+    <circle cx="8" cy="-22" r="3.5" fill="#FFFFFF" opacity="0.7" />
+  </g>
+
+  <!-- Typography -->
+  <text x="400" y="390" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="34" font-weight="900" letter-spacing="1">
+    <tspan fill="#FFFFFF">Party</tspan><tspan fill="#E8527A">Fly</tspan>
+  </text>
+
+  <text x="400" y="424" text-anchor="middle" fill="#D4AF37" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" letter-spacing="3" text-transform="uppercase">
+    Celebration Setup
+  </text>
+
+  <text x="400" y="450" text-anchor="middle" fill="#C4ADB5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="500" opacity="0.85">
+    Kolkata's Premier Event Decor
+  </text>
+</svg>
+

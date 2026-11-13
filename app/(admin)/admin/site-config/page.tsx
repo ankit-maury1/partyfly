@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useToast } from "@/components/admin/toast";
+import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
+import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
 
 export default function SiteConfigPage() {
   const [config, setConfig] = useState<any>(null);
@@ -113,6 +115,29 @@ export default function SiteConfigPage() {
     setConfig((prev: any) => ({ ...prev, [field]: value }));
   }
 
+  const keywordValues = useMemo<string[]>(() => {
+    const raw = config?.seo?.keywords;
+    if (!raw || typeof raw !== "string") return [];
+    return raw
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean);
+  }, [config?.seo?.keywords]);
+
+  const keywordOptions = useMemo<CreatableOption[]>(() => {
+    return keywordValues.map((k) => ({ label: k, value: k, icon: "🏷️" }));
+  }, [keywordValues]);
+
+  function handleKeywordsChange(newKeywords: string[]) {
+    updateConfig("seo", "keywords", newKeywords.join(", "));
+  }
+
+  async function handleCreateKeyword(label: string): Promise<CreatableOption | null> {
+    const trimmed = label.trim();
+    if (!trimmed) return null;
+    return { label: trimmed, value: trimmed, icon: "🏷️" };
+  }
+
   if (loading) {
     return (
       <div className="admin-animate-in">
@@ -129,6 +154,7 @@ export default function SiteConfigPage() {
     { id: "hero", label: "Hero Section" },
     { id: "sections", label: "Section Headings" },
     { id: "cta", label: "CTA Banner" },
+    { id: "policies", label: "Policies" },
   ];
 
   return (
@@ -187,8 +213,49 @@ export default function SiteConfigPage() {
               <div>
                 <h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, color: "var(--admin-text)" }}>Contact Details</h4>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                  <div><label className="admin-label">WhatsApp Number (e.g., 919876543210)</label><input className="admin-input" value={typeof config?.contact?.whatsapp === "object" ? (config?.contact?.whatsapp?.number || "") : (config?.contact?.whatsapp || "")} onChange={e => updateConfig("contact", "whatsapp", { ...(typeof config?.contact?.whatsapp === "object" ? config.contact.whatsapp : {}), number: e.target.value, displayNumber: `+${e.target.value}`, defaultMessage: config?.contact?.whatsapp?.defaultMessage || "Hi! I want to book a decoration." })} /></div>
-                  <div><label className="admin-label">Phone (displayed in menu/footer)</label><input className="admin-input" value={config?.contact?.phone || ""} onChange={e => updateConfig("contact", "phone", e.target.value)} /></div>
+                  <div>
+                    <label className="admin-label">WhatsApp Number (e.g., 918318238708)</label>
+                    <input
+                      className="admin-input"
+                      value={typeof config?.contact?.whatsapp === "object" ? (config?.contact?.whatsapp?.number || "") : (config?.contact?.whatsapp || "")}
+                      onChange={e => updateConfig("contact", "whatsapp", {
+                        ...(typeof config?.contact?.whatsapp === "object" ? config.contact.whatsapp : {}),
+                        number: e.target.value,
+                        displayNumber: formatPhoneDisplay(e.target.value),
+                        defaultMessage: config?.contact?.whatsapp?.defaultMessage || "Hi! I want to book a decoration.",
+                      })}
+                      onBlur={() => {
+                        const raw = typeof config?.contact?.whatsapp === "object" ? config?.contact?.whatsapp?.number : config?.contact?.whatsapp;
+                        if (raw) {
+                          updateConfig("contact", "whatsapp", {
+                            ...(typeof config?.contact?.whatsapp === "object" ? config.contact.whatsapp : {}),
+                            number: formatWhatsAppNumber(raw),
+                            displayNumber: formatPhoneDisplay(raw),
+                            defaultMessage: config?.contact?.whatsapp?.defaultMessage || "Hi! I want to book a decoration.",
+                          });
+                        }
+                      }}
+                    />
+                    <span style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 4, display: "block" }}>
+                      Display format: {formatPhoneDisplay(typeof config?.contact?.whatsapp === "object" ? config?.contact?.whatsapp?.number : config?.contact?.whatsapp)}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="admin-label">Phone (displayed in menu/footer)</label>
+                    <input
+                      className="admin-input"
+                      value={config?.contact?.phone || ""}
+                      onChange={e => updateConfig("contact", "phone", e.target.value)}
+                      onBlur={() => {
+                        if (config?.contact?.phone) {
+                          updateConfig("contact", "phone", formatPhoneDisplay(config.contact.phone));
+                        }
+                      }}
+                    />
+                    <span style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 4, display: "block" }}>
+                      Display format: {formatPhoneDisplay(config?.contact?.phone)}
+                    </span>
+                  </div>
                   <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Email</label><input className="admin-input" value={config?.contact?.email || ""} onChange={e => updateConfig("contact", "email", e.target.value)} /></div>
                 </div>
               </div>
@@ -209,7 +276,22 @@ export default function SiteConfigPage() {
             <div className="admin-animate-in" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div><label className="admin-label">Default SEO Title</label><input className="admin-input" value={config?.seo?.title || ""} onChange={e => updateConfig("seo", "title", e.target.value)} /></div>
               <div><label className="admin-label">Default SEO Description</label><textarea className="admin-textarea" value={config?.seo?.description || ""} onChange={e => updateConfig("seo", "description", e.target.value)} rows={3} /></div>
-              <div><label className="admin-label">SEO Keywords (comma separated)</label><textarea className="admin-textarea" value={config?.seo?.keywords || ""} onChange={e => updateConfig("seo", "keywords", e.target.value)} rows={2} /></div>
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <label className="admin-label" style={{ marginBottom: 0 }}>SEO Keywords</label>
+                  <span style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+                    {keywordValues.length} tags · Type and hit Enter to add
+                  </span>
+                </div>
+                <CreatableMultiSelect
+                  options={keywordOptions}
+                  value={keywordValues}
+                  onChange={handleKeywordsChange}
+                  placeholder="Type SEO keywords (e.g. Birthday decoration, Kolkata balloons) and press Enter..."
+                  emptyLabel="Type keyword and hit Enter to create tag"
+                  onCreate={handleCreateKeyword}
+                />
+              </div>
 
               <div style={{ marginTop: 16 }}>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 14 }}>
@@ -267,6 +349,27 @@ export default function SiteConfigPage() {
               <div><label className="admin-label">Heading</label><input className="admin-input" value={config?.ctaBanner?.heading || ""} onChange={e => updateConfig("ctaBanner", "heading", e.target.value)} /></div>
               <div><label className="admin-label">Description</label><textarea className="admin-textarea" value={config?.ctaBanner?.description || ""} onChange={e => updateConfig("ctaBanner", "description", e.target.value)} rows={3} /></div>
               <div><label className="admin-label">Button Label</label><input className="admin-input" value={config?.ctaBanner?.ctaLabel || ""} onChange={e => updateConfig("ctaBanner", "ctaLabel", e.target.value)} /></div>
+            </div>
+          )}
+
+          {/* ── POLICIES ─────────────────────────────────────── */}
+          {activeTab === "policies" && (
+            <div className="admin-animate-in" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <p style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>
+                Publish only policies approved for your business. These fields are displayed on the public policy pages and support plain text with paragraphs.
+              </p>
+              <div>
+                <label className="admin-label">Privacy Policy</label>
+                <textarea className="admin-textarea" value={config?.policies?.privacy || ""} onChange={e => updateConfig("policies", "privacy", e.target.value)} rows={10} placeholder="Add your approved privacy policy..." />
+              </div>
+              <div>
+                <label className="admin-label">Terms and Conditions</label>
+                <textarea className="admin-textarea" value={config?.policies?.terms || ""} onChange={e => updateConfig("policies", "terms", e.target.value)} rows={10} placeholder="Add your approved terms..." />
+              </div>
+              <div>
+                <label className="admin-label">Cancellation and Refund Policy</label>
+                <textarea className="admin-textarea" value={config?.policies?.cancellation || ""} onChange={e => updateConfig("policies", "cancellation", e.target.value)} rows={10} placeholder="Add your approved cancellation policy..." />
+              </div>
             </div>
           )}
 

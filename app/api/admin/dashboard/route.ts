@@ -5,6 +5,7 @@ import HeroImage from "@/models/HeroImage";
 import KidsTheme from "@/models/KidsTheme";
 import Testimonial from "@/models/Testimonial";
 import PageView from "@/models/PageView";
+import Booking from "@/models/Booking";
 import { getSession } from "@/lib/auth";
 
 export async function GET() {
@@ -23,6 +24,11 @@ export async function GET() {
       totalHeroImages,
       totalTestimonials,
       totalPageViews,
+      totalBookings,
+      pendingBookings,
+      confirmedBookings,
+      cancelledBookings,
+      recentBookings,
       recentServices,
       recentTestimonials,
     ] = await Promise.all([
@@ -34,6 +40,15 @@ export async function GET() {
       HeroImage.countDocuments(),
       Testimonial.countDocuments(),
       PageView.countDocuments(),
+      Booking.countDocuments({ isDeleted: false }),
+      Booking.countDocuments({ isDeleted: false, status: "Pending" }),
+      Booking.countDocuments({ isDeleted: false, status: "Confirmed" }),
+      Booking.countDocuments({ isDeleted: false, status: "Cancelled" }),
+      Booking.find({ isDeleted: false })
+        .select("bookingReference customerName serviceName bookingDate status createdAt")
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .lean(),
       Service.find().select("title category imageUrl isActive").sort({ createdAt: -1 }).limit(5).lean(),
       Testimonial.find().select("name rating role content").sort({ createdAt: -1 }).limit(5).lean(),
     ]);
@@ -49,7 +64,12 @@ export async function GET() {
         totalHeroImages,
         totalTestimonials,
         totalPageViews,
+        totalBookings,
+        pendingBookings,
+        confirmedBookings,
+        cancelledBookings,
       },
+      recentBookings,
       recentServices,
       recentTestimonials,
     });

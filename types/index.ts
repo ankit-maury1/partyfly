@@ -12,6 +12,10 @@ export interface ITheme {
   shortId?: string;
   imageUrl: string;
   imageDeleteUrl?: string;
+  altText?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageSize?: number;
   description?: string;
   gender?: "boy" | "girl" | "both";
   isActive: boolean;
@@ -131,7 +135,7 @@ export interface ISiteConfig {
   businessEmail?: string;
   businessAddress?: string;
   contact?: {
-    whatsapp?: string;
+    whatsapp?: string | { number?: string; displayNumber?: string; defaultMessage?: string };
     phone?: string;
     email?: string;
   };
@@ -190,8 +194,13 @@ export interface ISiteConfig {
     buttonLabel?: string;
     ctaLabel?: string;
   };
+  policies?: {
+    privacy?: string;
+    terms?: string;
+    cancellation?: string;
+  };
   socialLinks?: {
-    whatsapp?: string;
+    whatsapp?: string | { number?: string; displayNumber?: string; defaultMessage?: string };
     instagram?: string;
     facebook?: string;
     youtube?: string;

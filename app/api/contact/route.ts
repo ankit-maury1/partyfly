@@ -6,6 +6,7 @@ import {
 } from "@/lib/email";
 import { buildContactWhatsAppUrl } from "@/lib/whatsapp";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { formatPhoneDisplay } from "@/lib/phone";
 import dbConnect from "@/lib/mongodb";
 import Notification from "@/models/Notification";
 import AdminUser from "@/models/AdminUser";
@@ -79,6 +80,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const normalizedPhone = formatPhoneDisplay(phone);
+
   // 5. Build WhatsApp URL (before any async work)
   let siteConfig: any = null;
   try { siteConfig = await getSiteConfig(); } catch {}
@@ -86,7 +89,7 @@ export async function POST(req: NextRequest) {
   const whatsappUrl = buildContactWhatsAppUrl({
     config: siteConfig,
     customerName: name,
-    customerPhone: phone,
+    customerPhone: normalizedPhone,
     customerEmail: email,
     customerAddress: address,
     category,
@@ -121,7 +124,7 @@ export async function POST(req: NextRequest) {
         subtitle: `${category || "General Enquiry"} ${eventDate ? "· " + new Date(eventDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}`.trim(),
         data: {
           customerName: name,
-          customerPhone: phone,
+          customerPhone: normalizedPhone,
           customerEmail: email,
           customerAddress: address,
           category,
@@ -137,7 +140,7 @@ export async function POST(req: NextRequest) {
         adminEmails,
         customerName: name,
         customerEmail: email,
-        customerPhone: phone,
+        customerPhone: normalizedPhone,
         category,
         eventDate,
         address,

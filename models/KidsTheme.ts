@@ -6,6 +6,10 @@ export interface IKidsTheme extends Document {
   icon?: string;
   imageUrl?: string;
   imageDeleteUrl?: string;
+  altText?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageSize?: number;
   gradient?: string;
   isActive: boolean;
   gender: "boy" | "girl" | "both";
@@ -42,6 +46,23 @@ const KidsThemeSchema: Schema = new Schema<IKidsTheme>(
     imageDeleteUrl: {
       type: String,
       default: "",
+    },
+    altText: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    imageWidth: {
+      type: Number,
+      min: 1,
+    },
+    imageHeight: {
+      type: Number,
+      min: 1,
+    },
+    imageSize: {
+      type: Number,
+      min: 0,
     },
     gradient: {
       type: String,

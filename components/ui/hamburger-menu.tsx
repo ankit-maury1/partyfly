@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getWhatsAppUrl, getPhoneUrl } from "@/config/site-config";
+import { getWhatsAppUrl, getPhoneUrl, getPhoneDisplay } from "@/config/site-config";
 
 interface HamburgerMenuProps {
   config: any;
@@ -19,17 +19,34 @@ export default function HamburgerMenu({
   currentPath,
   config,
 }: HamburgerMenuProps) {
+  const [themesExpanded, setThemesExpanded] = useState(false);
+
   // Lock body scroll when menu is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
+      setThemesExpanded(false);
     }
     return () => {
       document.body.style.overflow = "";
     };
   }, [isOpen]);
+
+  const handleGenderSelect = (gender: "girl" | "boy") => {
+    onClose();
+    if (currentPath === "/themes") {
+      window.dispatchEvent(
+        new CustomEvent("partyfly:set-kids-theme-gender", { detail: gender })
+      );
+      window.history.replaceState(null, "", `/themes?gender=${gender}#kids-themes`);
+      const el = document.getElementById("kids-themes");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  };
 
   return (
     <>
@@ -89,6 +106,83 @@ export default function HamburgerMenu({
                 ? currentPath === "/"
                 : currentPath.startsWith(link.href) &&
                 link.href !== "/contact";
+
+            if (link.href === "/themes") {
+              return (
+                <div
+                  key={link.href}
+                  className="flex flex-col"
+                  style={{
+                    animationDelay: isOpen ? `${i * 60 + 100}ms` : "0ms",
+                    opacity: isOpen ? 1 : 0,
+                    transform: isOpen ? "translateX(0)" : "translateX(20px)",
+                    transition: `opacity 0.3s ease ${i * 60 + 100}ms, transform 0.3s ease ${i * 60 + 100}ms`,
+                  }}
+                >
+                  <div
+                    className={`flex items-center justify-between rounded-xl px-4 py-3.5
+                                text-base font-semibold transition-all duration-300
+                                ${isActive
+                        ? "bg-[var(--pf-accent-soft)] text-pf-accent"
+                        : "text-pf-text-secondary hover:bg-pf-surface-hover hover:text-(--pf-text)"
+                      }`}
+                  >
+                    <Link
+                      href={link.href}
+                      onClick={onClose}
+                      className="flex-1 flex items-center gap-3"
+                    >
+                      {isActive && (
+                        <span className="h-2 w-2 rounded-full bg-[var(--pf-accent)]" />
+                      )}
+                      {link.label}
+                    </Link>
+
+                    {/* Toggle Submenu Arrow */}
+                    <button
+                      type="button"
+                      onClick={() => setThemesExpanded((prev) => !prev)}
+                      aria-label="Toggle themes options"
+                      className="p-1 -mr-1 rounded-lg text-pf-text-secondary hover:text-(--pf-text) transition-colors"
+                    >
+                      <svg
+                        className={`h-4 w-4 transition-transform duration-200 ${themesExpanded ? "rotate-180" : ""
+                          }`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.5}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Expanded Submenu */}
+                  {themesExpanded && (
+                    <div className="ml-4 mt-1 flex flex-col gap-1 border-l-2 border-[var(--pf-border)] pl-3">
+                      <Link
+                        href="/themes?gender=girl#kids-themes"
+                        onClick={() => handleGenderSelect("girl")}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-pf-text-secondary hover:text-pink-500 hover:bg-pink-500/10 transition-colors"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-pink-500" />
+                        Girl Themes
+                      </Link>
+                      <Link
+                        href="/themes?gender=boy#kids-themes"
+                        onClick={() => handleGenderSelect("boy")}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-pf-text-secondary hover:text-sky-500 hover:bg-sky-500/10 transition-colors"
+                      >
+                        <span className="h-2 w-2 rounded-full bg-sky-500" />
+                        Boy Themes
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
             return (
               <Link
                 key={link.href}
@@ -144,7 +238,7 @@ export default function HamburgerMenu({
                 d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
               />
             </svg>
-            {config?.contact?.whatsapp?.displayNumber}
+            {getPhoneDisplay(config)}
           </a>
 
           <a
@@ -177,7 +271,7 @@ export default function HamburgerMenu({
             rel="noopener noreferrer"
             className="flex w-full items-center justify-center gap-2.5
                        rounded-xl bg-linear-to-r
-                       from-[var(--pf-gradient-start)] via-[var(--pf-gradient-mid)] to-[var(--pf-gradient-end)]
+                       from-[var(--pf-gradient-start)] via-(--pf-gradient-mid) to-(--pf-gradient-end)
                        px-6 py-4 text-sm font-bold text-white
                        shadow-lg shadow-[var(--pf-accent-glow)]
                        transition-all duration-300

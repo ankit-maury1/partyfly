@@ -47,12 +47,12 @@ export default function AdminHeader({
       </button>
 
       {/* Page title */}
-      <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--admin-text)", flex: 1 }}>
+      <h1 className="admin-header-title" style={{ fontSize: 18, fontWeight: 700, color: "var(--admin-text)", flex: 1 }}>
         {pageTitle}
       </h1>
 
       {/* Controls Area (Public Mode + Theme Toggle + Mobile User Menu) */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div className="admin-header-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>
         {/* View Public Mode */}
         <Link
           href="/"

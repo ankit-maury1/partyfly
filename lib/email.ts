@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { formatPhoneDisplay, formatWhatsAppNumber, formatPhoneTel } from "@/lib/phone";
 
 // Lazy-initialized transporter (avoids issues if env vars aren't loaded at module level)
 let _transporter: nodemailer.Transporter | null = null;
@@ -68,8 +69,8 @@ export const sendCustomerBookingReceivedEmail = async (
     priceDiscounted,
     priceActual,
     message,
-    contactPhone = dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber || "+91 83182 38708",
-    contactWhatsapp = dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone || "918318238708",
+    contactPhone = formatPhoneDisplay(dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber),
+    contactWhatsapp = formatWhatsAppNumber(dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone),
   } = params;
 
   const formattedDate = new Date(date).toLocaleDateString("en-IN", {
@@ -79,7 +80,7 @@ export const sendCustomerBookingReceivedEmail = async (
     day: "numeric",
   });
 
-  const waCleanPhone = contactWhatsapp.replace(/\D/g, "");
+  const waCleanPhone = formatWhatsAppNumber(contactWhatsapp);
   const discountPercent =
     priceActual && priceDiscounted && priceActual > priceDiscounted
       ? Math.round(((priceActual - priceDiscounted) / priceActual) * 100)
@@ -156,7 +157,7 @@ export const sendCustomerBookingReceivedEmail = async (
               ${customerPhone
         ? `<tr>
                 <td style="padding: 8px 0; color: #6b7280; font-size: 13px; border-top: 1px solid #f3f4f6;">Contact Phone</td>
-                <td style="padding: 8px 0; color: #111827; font-size: 14px; border-top: 1px solid #f3f4f6;">${customerPhone}</td>
+                <td style="padding: 8px 0; color: #111827; font-size: 14px; border-top: 1px solid #f3f4f6;">${formatPhoneDisplay(customerPhone)}</td>
               </tr>`
         : ""
       }
@@ -179,7 +180,7 @@ export const sendCustomerBookingReceivedEmail = async (
               <a href="https://wa.me/${waCleanPhone}?text=${encodeURIComponent(`Hi PartyFly! I submitted a booking request for ${serviceName}.`)}" target="_blank" style="display: inline-block; padding: 10px 20px; background: #25D366; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 13px; margin: 4px 6px;">
                 💬 Chat on WhatsApp
               </a>
-              <a href="tel:${contactPhone.replace(/\s+/g, "")}" style="display: inline-block; padding: 10px 20px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 13px; margin: 4px 6px;">
+              <a href="${formatPhoneTel(contactPhone)}" style="display: inline-block; padding: 10px 20px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 13px; margin: 4px 6px;">
                 📞 Call Us
               </a>
             </div>
@@ -199,7 +200,7 @@ export const sendCustomerBookingReceivedEmail = async (
             © ${new Date().getFullYear()} PartyFly · Kolkata, West Bengal
           </p>
           <p style="color: #9ca3af; font-size: 11px; margin: 0;">
-            Helpline: ${contactPhone} | WhatsApp: ${waCleanPhone}
+            Helpline: ${formatPhoneDisplay(contactPhone)} | WhatsApp: ${formatPhoneDisplay(waCleanPhone)}
           </p>
         </div>
       </div>
@@ -322,7 +323,7 @@ export const sendAdminNotificationEmail = async (
       ? Math.round(((priceActual - priceDiscounted) / priceActual) * 100)
       : 0;
 
-  const cleanPhone = customerPhone.replace(/\D/g, "");
+  const cleanPhone = formatWhatsAppNumber(customerPhone);
 
   const mailOptions = {
     from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
@@ -350,7 +351,7 @@ export const sendAdminNotificationEmail = async (
               <tr>
                 <td style="padding: 6px 0; color: #9ca0b0; font-size: 13px;">Phone</td>
                 <td style="padding: 6px 0; color: #e8e9ed; font-size: 14px;">
-                  <a href="tel:${customerPhone}" style="color: #38bdf8; text-decoration: none; font-weight: 600;">${customerPhone}</a>
+                  <a href="${formatPhoneTel(customerPhone)}" style="color: #38bdf8; text-decoration: none; font-weight: 600;">${formatPhoneDisplay(customerPhone)}</a>
                   <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hi ${customerName}, regarding your PartyFly booking for ${serviceName}...`)}" target="_blank" style="margin-left: 10px; color: #4ade80; text-decoration: none; font-size: 12px; font-weight: 600;">
                     WhatsApp
                   </a>
@@ -496,8 +497,8 @@ export const sendCustomerBookingConfirmedEmail = async (
     priceDiscounted,
     priceActual,
     message,
-    contactPhone = dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber || "+91 83182 38708",
-    contactWhatsapp = dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone || "918318238708",
+    contactPhone = formatPhoneDisplay(dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber),
+    contactWhatsapp = formatWhatsAppNumber(dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone),
   } = params;
 
   const formattedDate = new Date(date).toLocaleDateString("en-IN", {
@@ -507,7 +508,7 @@ export const sendCustomerBookingConfirmedEmail = async (
     day: "numeric",
   });
 
-  const waCleanPhone = contactWhatsapp.replace(/\D/g, "");
+  const waCleanPhone = formatWhatsAppNumber(contactWhatsapp);
   const discountPercent =
     priceActual && priceDiscounted && priceActual > priceDiscounted
       ? Math.round(((priceActual - priceDiscounted) / priceActual) * 100)
@@ -581,7 +582,7 @@ export const sendCustomerBookingConfirmedEmail = async (
               ${customerPhone
         ? `<tr>
                 <td style="padding: 8px 0; color: #6b7280; font-size: 13px; border-top: 1px solid #f3f4f6;">Customer Phone</td>
-                <td style="padding: 8px 0; color: #111827; font-size: 14px; border-top: 1px solid #f3f4f6;">${customerPhone}</td>
+                <td style="padding: 8px 0; color: #111827; font-size: 14px; border-top: 1px solid #f3f4f6;">${formatPhoneDisplay(customerPhone)}</td>
               </tr>`
         : ""
       }
@@ -607,7 +608,7 @@ export const sendCustomerBookingConfirmedEmail = async (
               <a href="https://wa.me/${waCleanPhone}?text=${encodeURIComponent(`Hi PartyFly! I am reaching out regarding my confirmed booking for ${serviceName}.`)}" target="_blank" style="display: inline-block; padding: 12px 24px; background: #25D366; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px; box-shadow: 0 2px 8px rgba(37, 211, 102, 0.3);">
                 💬 Chat on WhatsApp
               </a>
-              <a href="tel:${contactPhone.replace(/\s+/g, "")}" style="display: inline-block; padding: 12px 24px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
+              <a href="${formatPhoneTel(contactPhone)}" style="display: inline-block; padding: 12px 24px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
                 📞 Call Us (${contactPhone})
               </a>
             </div>
@@ -627,7 +628,7 @@ export const sendCustomerBookingConfirmedEmail = async (
             © ${new Date().getFullYear()} PartyFly · Kolkata, West Bengal
           </p>
           <p style="color: #9ca3af; font-size: 11px; margin: 0;">
-            Helpline: ${contactPhone} | WhatsApp: +${waCleanPhone}
+            Helpline: ${formatPhoneDisplay(contactPhone)} | WhatsApp: ${formatPhoneDisplay(waCleanPhone)}
           </p>
         </div>
       </div>
@@ -677,8 +678,8 @@ export const sendCustomerBookingCancelledEmail = async (
     date,
     time,
     reason,
-    contactPhone = dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber || "+91 83182 38708",
-    contactWhatsapp = dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone || "918318238708",
+    contactPhone = formatPhoneDisplay(dbConfig?.contact?.phone || dbConfig?.contact?.whatsapp?.displayNumber),
+    contactWhatsapp = formatWhatsAppNumber(dbConfig?.contact?.whatsapp?.number || dbConfig?.contact?.phone),
   } = params;
 
   const formattedDate = new Date(date).toLocaleDateString("en-IN", {
@@ -688,7 +689,7 @@ export const sendCustomerBookingCancelledEmail = async (
     day: "numeric",
   });
 
-  const waCleanPhone = contactWhatsapp.replace(/\D/g, "");
+  const waCleanPhone = formatWhatsAppNumber(contactWhatsapp);
 
   const mailOptions = {
     from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
@@ -757,7 +758,7 @@ export const sendCustomerBookingCancelledEmail = async (
               <a href="https://wa.me/${waCleanPhone}?text=${encodeURIComponent(`Hi PartyFly! My booking for ${serviceName} was cancelled. I would like to check alternative dates or services.`)}" target="_blank" style="display: inline-block; padding: 12px 24px; background: #25D366; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
                 💬 WhatsApp Support
               </a>
-              <a href="tel:${contactPhone.replace(/\s+/g, "")}" style="display: inline-block; padding: 12px 24px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
+              <a href="${formatPhoneTel(contactPhone)}" style="display: inline-block; padding: 12px 24px; background: #1a1a2e; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px 6px;">
                 📞 Call Us (${contactPhone})
               </a>
             </div>
@@ -777,7 +778,7 @@ export const sendCustomerBookingCancelledEmail = async (
             © ${new Date().getFullYear()} PartyFly · Kolkata, West Bengal
           </p>
           <p style="color: #9ca3af; font-size: 11px; margin: 0;">
-            Helpline: ${contactPhone} | WhatsApp: +${waCleanPhone}
+            Helpline: ${formatPhoneDisplay(contactPhone)} | WhatsApp: ${formatPhoneDisplay(waCleanPhone)}
           </p>
         </div>
       </div>
@@ -938,7 +939,8 @@ export const sendContactAdminNotification = async (params: {
               <tr>
                 <td style="padding:6px 0;color:#9ca0b0;font-size:13px;">Phone</td>
                 <td style="padding:6px 0;color:#e8e9ed;font-size:14px;">
-                  <a href="tel:${params.customerPhone}" style="color:#d946ef;text-decoration:none;">${params.customerPhone}</a>
+                  <a href="${formatPhoneTel(params.customerPhone)}" style="color:#d946ef;text-decoration:none;">${formatPhoneDisplay(params.customerPhone)}</a>
+                  <a href="https://wa.me/${formatWhatsAppNumber(params.customerPhone)}?text=${encodeURIComponent(`Hi ${params.customerName}, regarding your PartyFly enquiry...`)}" target="_blank" style="margin-left: 10px; color: #4ade80; text-decoration: none; font-size: 12px; font-weight: 600;">WhatsApp</a>
                 </td>
               </tr>
               <tr>

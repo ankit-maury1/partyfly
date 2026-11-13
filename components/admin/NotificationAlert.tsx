@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { IoLogoWhatsapp } from "react-icons/io5";
+import { formatPhoneDisplay, formatPhoneTel } from "@/lib/phone";
 import {
   MdClose,
   MdCalendarToday,
@@ -123,21 +124,21 @@ export default function NotificationAlert() {
   }, []);
 
   // Periodic polling
-  useEffect(() => {
-    const initTimer = setTimeout(fetchUnread, 2500);
-    const interval = setInterval(fetchUnread, POLL_INTERVAL);
-    return () => {
-      clearTimeout(initTimer);
-      clearInterval(interval);
-    };
-  }, [fetchUnread]);
+  // useEffect(() => {
+  //   const initTimer = setTimeout(fetchUnread, 2500);
+  //   const interval = setInterval(fetchUnread, POLL_INTERVAL);
+  //   return () => {
+  //     clearTimeout(initTimer);
+  //     clearInterval(interval);
+  //   };
+  // }, [fetchUnread]);
 
-  // Set current visible notification
-  useEffect(() => {
-    if (!current && queue.length > 0) {
-      setCurrent(queue[0]);
-    }
-  }, [queue, current]);
+  // // Set current visible notification
+  // useEffect(() => {
+  //   if (!current && queue.length > 0) {
+  //     setCurrent(queue[0]);
+  //   }
+  // }, [queue, current]);
 
   const markRead = useCallback(async (id: string) => {
     try {
@@ -299,11 +300,11 @@ export default function NotificationAlert() {
               )}
               {d.customerPhone && (
                 <a
-                  href={`tel:${d.customerPhone}`}
+                  href={formatPhoneTel(d.customerPhone)}
                   className="pf-meta-pill pf-meta-link"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <MdPhone size={12} /> {d.customerPhone}
+                  <MdPhone size={12} /> {formatPhoneDisplay(d.customerPhone)}
                 </a>
               )}
             </div>

@@ -75,6 +75,11 @@ export interface ISiteConfig extends Document {
     description: string;
     ctaLabel: string;
   };
+  policies: {
+    privacy: string;
+    terms: string;
+    cancellation: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -96,7 +101,7 @@ const SiteConfigSchema: Schema = new Schema<ISiteConfig>(
         defaultMessage: { type: String, default: "Hi! I want to book a decoration." },
       },
       email: { type: String, default: "hello@partyfly.in" },
-      phone: { type: String, default: "+918318238708" },
+      phone: { type: String, default: "+91 83182 38708" },
     },
     social: {
       instagram: { type: String, default: "https://instagram.com/partyfly" },
@@ -158,6 +163,11 @@ const SiteConfigSchema: Schema = new Schema<ISiteConfig>(
       heading: { type: String, default: "Ready to plan your dream event?" },
       description: { type: String, default: "Contact us today for a free consultation and let's bring your vision to life." },
       ctaLabel: { type: String, default: "Chat on WhatsApp" },
+    },
+    policies: {
+      privacy: { type: String, default: "" },
+      terms: { type: String, default: "" },
+      cancellation: { type: String, default: "" },
     },
   },
   {

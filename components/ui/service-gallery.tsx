@@ -18,10 +18,9 @@ function GalleryImage({ src, alt }: { src: string; alt: string }) {
 
   if (hasError) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
-        <div className="text-center text-gray-500 text-xs">
-          <p>Image unavailable</p>
-        </div>
+      <div className="w-full h-full flex flex-col items-center justify-center bg-linear-to-br from-[#1E1024] via-[#2A1533] to-[#120716] p-2 text-center">
+        <Image src="/logo.png" alt="PartyFly" width={40} height={40} className="h-10 w-10 object-contain mb-1" />
+        <p className="text-[10px] font-bold text-white/90">PartyFly Setup</p>
       </div>
     );
   }

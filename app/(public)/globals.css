@@ -526,6 +526,17 @@ button, a, input, select, textarea {
   animation: float 6s ease-in-out infinite;
 }
 
+/* ── Hero Balloon Accents ─────────────────────────────── */
+@keyframes balloon-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  50% { transform: translate3d(7px, -16px, 0) rotate(4deg); }
+}
+
+@keyframes balloon-pop {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
+
 /* ── Glow Pulse Animation ──────────────────────────────── */
 @keyframes glow-pulse {
   0% { box-shadow: 0 0 10px var(--pf-accent-soft); }

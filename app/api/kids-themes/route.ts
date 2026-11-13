@@ -8,7 +8,7 @@ export async function GET() {
   try {
     await dbConnect();
     const themes = await KidsTheme.find({ isActive: true })
-      .select("name slug imageUrl gender shortId order -_id")
+      .select("name slug imageUrl altText gender shortId order -_id")
       .sort({ order: 1 })
       .lean();
 
@@ -17,6 +17,7 @@ export async function GET() {
         name: theme.name,
         slug: theme.slug,
         imageUrl: theme.imageUrl || "",
+        altText: theme.altText || theme.name,
         gender: theme.gender || "both",
         shortId: theme.shortId || "",
         order: theme.order || 0,

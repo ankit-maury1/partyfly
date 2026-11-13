@@ -8,6 +8,7 @@ import SiteConfigModel from "@/models/SiteConfig";
 import Testimonial from "@/models/Testimonial";
 import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
+import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 import type { ICategory, ITheme, IService, ISiteConfig, ITestimonial, GooglePlaceData } from "@/types";
 
 export const getHeroImages = cache(
@@ -25,12 +26,7 @@ export const getHeroImages = cache(
           return heroImages.map((h: any) => ({ url: h.url, title: h.title }));
         }
 
-        // Fallback: fetch top 5 services if no custom hero images configured
-        const fallbackServices = await Service.find({ isActive: true })
-          .select("title imageUrl -_id")
-          .limit(5)
-          .lean();
-        return fallbackServices.map((s: any) => ({ url: s.imageUrl, title: s.title }));
+        return [];
       } catch (error) {
         console.error("Error fetching hero images:", error);
         return [];
@@ -41,6 +37,27 @@ export const getHeroImages = cache(
   )
 );
 
+export const getHomepageData = cache(async () => {
+  const [siteConfig, categories, kidsThemes, heroImages, services] = await Promise.all([
+    getSiteConfig(),
+    getCategories(),
+    getKidsThemes(),
+    getHeroImages(),
+    getServices(),
+  ]);
+
+  return {
+    siteConfig,
+    categories,
+    kidsThemes,
+    heroImages: heroImages.length > 0
+      ? heroImages
+      : services.slice(0, 5).map((service) => ({ url: service.imageUrl, title: service.title })),
+    services,
+    featuredServices: services.filter((service) => service.isFeatured),
+  };
+});
+
 export const getSiteConfig = cache(
   unstable_cache(
     async (): Promise<ISiteConfig | null> => {
@@ -49,9 +66,25 @@ export const getSiteConfig = cache(
         // Only fetch sections displayed on the public site, excluding unreferenced
         // howItWorks, stats, testimonialsSection, featuredSection, and internal mongo fields
         const config = await SiteConfigModel.findOne()
-          .select("brand contact social seo hero categoriesSection ctaBanner -_id")
+          .select("brand contact social seo hero categoriesSection ctaBanner policies -_id")
           .lean();
         if (!config) return null;
+        
+        if (config?.contact) {
+          const waRaw =
+            typeof (config.contact as any).whatsapp === "object"
+              ? (config.contact as any).whatsapp?.number || (config.contact as any).whatsapp?.displayNumber
+              : (config.contact as any).whatsapp;
+          (config.contact as any).whatsapp = {
+            number: formatWhatsAppNumber(waRaw),
+            displayNumber: formatPhoneDisplay(waRaw),
+            defaultMessage:
+              (typeof (config.contact as any).whatsapp === "object"
+                ? (config.contact as any).whatsapp?.defaultMessage
+                : "") || "Hi! I want to book a decoration.",
+          };
+          (config.contact as any).phone = formatPhoneDisplay(config.contact.phone || waRaw);
+        }
         
         return config as unknown as ISiteConfig;
       } catch (error) {
@@ -131,7 +164,7 @@ export const getKidsThemes = cache(
         await dbConnect();
         // Fetch only relevant fields for kids themes grid. No heavy service aggregation needed.
         const themes = await KidsTheme.find({ isActive: true })
-          .select("name slug imageUrl gender shortId order")
+          .select("name slug imageUrl altText gender shortId order")
           .sort({ order: 1 })
           .lean();
 
@@ -140,6 +173,7 @@ export const getKidsThemes = cache(
           name: t.name,
           slug: t.slug,
           imageUrl: t.imageUrl || "",
+          altText: t.altText || t.name,
           gender: t.gender || "both",
           shortId: t.shortId || "",
           order: t.order || 0,

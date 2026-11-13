@@ -1,9 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import StatsCard from "@/components/admin/stats-card";
-import { MdDesignServices, MdCategory, MdChildCare, MdImage, MdStar, MdVisibility, MdAdd, MdTrendingUp } from "react-icons/md";
+import { MdDesignServices, MdCategory, MdChildCare, MdImage, MdStar, MdVisibility, MdAdd, MdTrendingUp, MdEventNote } from "react-icons/md";
+
+interface RecentService {
+  _id: string;
+  title: string;
+  category?: string | string[];
+  imageUrl?: string;
+  isActive: boolean;
+}
+
+interface RecentTestimonial {
+  _id: string;
+  name: string;
+  rating?: number;
+  content?: string;
+  review?: string;
+}
 
 interface DashboardData {
   stats: {
@@ -16,9 +32,14 @@ interface DashboardData {
     totalHeroImages: number;
     totalTestimonials: number;
     totalPageViews: number;
+    totalBookings: number;
+    pendingBookings: number;
+    confirmedBookings: number;
+    cancelledBookings: number;
   };
-  recentServices: any[];
-  recentTestimonials: any[];
+  recentBookings: Array<{ _id: string; bookingReference?: string; customerName: string; serviceName: string; status: string; bookingDate: string }>;
+  recentServices: RecentService[];
+  recentTestimonials: RecentTestimonial[];
 }
 
 export default function DashboardPage() {
@@ -26,7 +47,9 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadDashboard = useCallback(() => {
+    setLoading(true);
+    setError(null);
     fetch("/api/admin/dashboard")
       .then(async (r) => {
         const json = await r.json();
@@ -37,9 +60,16 @@ export default function DashboardPage() {
         }
         setData(json);
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        setError(err.message);
+      })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(loadDashboard, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadDashboard]);
 
   if (loading) {
     return (
@@ -51,17 +81,26 @@ export default function DashboardPage() {
     );
   }
 
-  if (error) return <div className="admin-empty"><div className="admin-empty-icon">⚠️</div>Error: {error}</div>;
-  if (!data || !data.stats) return <div className="admin-empty"><div className="admin-empty-icon">⚠️</div>Failed to load dashboard data</div>;
+  if (error && !data) {
+    return (
+      <div className="admin-empty admin-error-state">
+        <div className="admin-empty-icon">!</div>
+        <p>Couldn&apos;t load your dashboard.</p>
+        <p className="admin-helper-text">{error}</p>
+        <button className="admin-btn admin-btn-primary" onClick={loadDashboard}>Try again</button>
+      </div>
+    );
+  }
+  if (!data || !data.stats) return <div className="admin-empty"><div className="admin-empty-icon">!</div>Failed to load dashboard data</div>;
 
-  const { stats, recentServices = [], recentTestimonials = [] } = data;
+  const { stats, recentServices = [], recentTestimonials = [], recentBookings = [] } = data;
 
   return (
     <div className="admin-animate-in">
       {/* Welcome */}
       <div style={{ marginBottom: 28 }}>
         <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>
-          Welcome back! 👋
+          Welcome back
         </h2>
         <p style={{ color: "var(--admin-text-muted)", fontSize: 14 }}>
           Here&apos;s what&apos;s happening with your PartyFly platform.
@@ -86,6 +125,9 @@ export default function DashboardPage() {
         <StatsCard icon={<MdStar />} label="Testimonials" value={stats.totalTestimonials} color="success" />
         <StatsCard icon={<MdVisibility />} label="Total Page Views" value={stats.totalPageViews} color="info" />
         <StatsCard icon={<MdDesignServices />} label="Featured Services" value={stats.featuredServices} color="warning" />
+        <StatsCard icon={<MdEventNote />} label="Total Booking Requests" value={stats.totalBookings} color="accent" />
+        <StatsCard icon={<MdEventNote />} label="Pending Requests" value={stats.pendingBookings} color="warning" />
+        <StatsCard icon={<MdEventNote />} label="Confirmed Requests" value={stats.confirmedBookings} color="success" />
       </div>
 
       {/* Quick Actions */}
@@ -116,6 +158,30 @@ export default function DashboardPage() {
 
       {/* Recent Items */}
       <div className="admin-recent-grid">
+        <div className="admin-card" style={{ padding: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700 }}>Recent Booking Requests</h3>
+            <Link href="/admin/bookings" style={{ fontSize: 12, color: "var(--admin-accent)", textDecoration: "none", fontWeight: 600 }}>
+              View All →
+            </Link>
+          </div>
+          {recentBookings.length === 0 ? (
+            <p style={{ fontSize: 13, color: "var(--admin-text-muted)" }}>No booking requests yet</p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {recentBookings.map((booking) => (
+                <Link key={booking._id} href={`/admin/bookings/${booking._id}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 10, background: "var(--admin-surface)", textDecoration: "none", color: "inherit" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{booking.customerName}</div>
+                    <div style={{ fontSize: 11, color: "var(--admin-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{booking.serviceName}</div>
+                  </div>
+                  <span className="admin-badge admin-badge-info">{booking.status}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Recent Services */}
         <div className="admin-card" style={{ padding: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
@@ -128,7 +194,7 @@ export default function DashboardPage() {
             <p style={{ fontSize: 13, color: "var(--admin-text-muted)" }}>No services yet</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {recentServices.map((s: any) => (
+              {recentServices.map((s) => (
                 <div
                   key={s._id}
                   style={{
@@ -172,7 +238,7 @@ export default function DashboardPage() {
             <p style={{ fontSize: 13, color: "var(--admin-text-muted)" }}>No testimonials yet</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {recentTestimonials.map((t: any) => (
+              {recentTestimonials.map((t) => (
                 <div
                   key={t._id}
                   style={{
@@ -183,7 +249,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                     <span style={{ fontSize: 13, fontWeight: 600 }}>{t.name}</span>
-                    <span style={{ fontSize: 12, color: "var(--admin-warning)" }}>{"★".repeat(t.rating)}</span>
+                    <span style={{ fontSize: 12, color: "var(--admin-warning)" }}>{"★".repeat(t.rating || 0)}</span>
                   </div>
                   <p style={{ fontSize: 12, color: "var(--admin-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {t.review}

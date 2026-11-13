@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect, useMemo } from "react";
 import Image from "next/image";
+
 import dynamic from "next/dynamic";
 
 const Lightbox = dynamic(() => import("./lightbox"), { ssr: false });
@@ -11,9 +12,10 @@ function CarouselImage({ src, alt, loading }: { src: string; alt: string; loadin
 
   if (hasError) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
+      <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-[#1E1024] via-[#2A1533] to-[#120716]">
         <div className="text-center text-gray-500">
-          <p className="text-sm font-medium">Image unavailable</p>
+          <Image src="/logo.png" alt="Partyfly" width={64} height={64} className="h-16 w-16 mx-auto mb-2 object-contain" />
+          <p className="text-sm font-bold text-white">PartyFly Setup</p>
         </div>
       </div>
     );

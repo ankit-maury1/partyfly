@@ -2,6 +2,28 @@
 // PARTYFLY — Site Configuration Helpers
 // ═══════════════════════════════════════════════════════
 
+import {
+  formatPhoneDisplay,
+  formatWhatsAppNumber,
+  formatPhoneTel,
+  getSitePhoneDisplay,
+  getSiteWhatsAppNumber,
+  DEFAULT_PHONE_RAW,
+  DEFAULT_PHONE_DISPLAY,
+  DEFAULT_PHONE_TEL,
+} from "@/lib/phone";
+
+export {
+  formatPhoneDisplay,
+  formatWhatsAppNumber,
+  formatPhoneTel,
+  getSitePhoneDisplay,
+  getSiteWhatsAppNumber,
+  DEFAULT_PHONE_RAW,
+  DEFAULT_PHONE_DISPLAY,
+  DEFAULT_PHONE_TEL,
+};
+
 // ── Navigation (Hardcoded since it maps to Next.js routes) ──
 export const navLinks = [
   { label: "Home", href: "/" },
@@ -10,47 +32,41 @@ export const navLinks = [
   { label: "Contact", href: "/contact" },
 ];
 
-// ── Helper: Safely extract WhatsApp number (handles old string OR new object shape) ──
+// ── Helper: Safely extract WhatsApp number (clean digits with country code) ──
 function extractWhatsAppNumber(config: any): string {
-  const wa = config?.contact?.whatsapp;
-  let raw = '';
-  if (typeof wa === 'string' && wa) {
-    raw = wa;
-  } else if (typeof wa === 'object' && wa?.number) {
-    raw = String(wa.number);
-  } else if (config?.contact?.phone) {
-    raw = String(config.contact.phone);
-  }
-
-  let clean = raw.replace(/\D/g, '');
-  if (!clean) return '';
-  // If 10 digits (e.g., standard Indian mobile without country code), prepend 91
-  if (clean.length === 10) {
-    clean = `91${clean}`;
-  }
-  return clean;
+  return getSiteWhatsAppNumber(config);
 }
 
 // ── Helper: Generate WhatsApp URL ──────────────────────
 export function getWhatsAppUrl(config: any, customMessage?: string): string {
   const number = extractWhatsAppNumber(config);
-  if (!number) return '';
+  if (!number) return "";
   const wa = config?.contact?.whatsapp;
-  const defaultMessage = (typeof wa === 'object' ? wa?.defaultMessage : '') ?? '';
+  const defaultMessage = (typeof wa === "object" ? wa?.defaultMessage : "") ?? "";
   const message = customMessage ?? defaultMessage;
-  const encoded = message ? `?text=${encodeURIComponent(message)}` : '';
+  const encoded = message ? `?text=${encodeURIComponent(message)}` : "";
   return `https://wa.me/${number}${encoded}`;
 }
 
 // ── Helper: Generate WhatsApp URL (no message) ─────────
 export function getWhatsAppUrlSimple(config: any): string {
   const number = extractWhatsAppNumber(config);
-  if (!number) return '';
+  if (!number) return "";
   return `https://wa.me/${number}`;
 }
 
-// ── Helper: Generate tel: link ─────────────────────────
+// ── Helper: Generate valid tel: link ───────────────────
 export function getPhoneUrl(config: any): string {
-  if (!config?.contact) return '';
-  return `tel:${config.contact.phone}`;
+  const raw =
+    config?.contact?.phone ||
+    config?.contact?.whatsapp?.number ||
+    config?.contact?.whatsapp?.displayNumber ||
+    (typeof config?.contact?.whatsapp === "string" ? config.contact.whatsapp : null);
+
+  return formatPhoneTel(raw);
+}
+
+// ── Helper: Format phone number for UI display ────────
+export function getPhoneDisplay(config: any): string {
+  return getSitePhoneDisplay(config);
 }
