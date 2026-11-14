@@ -1,68 +1,17 @@
 import { NextResponse } from "next/server";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { getSession } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
+import mongoose from "mongoose";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
-import ImagePipeline, { PipelineStatus } from "@/models/ImagePipeline";
+import ImagePipeline from "@/models/ImagePipeline";
 import { normalizeCategoryList, normalizeThemeList } from "@/lib/category-theme";
-
-async function ensureDbSynced() {
-  const count = await ImagePipeline.countDocuments();
-  if (count === 0) {
-    try {
-      const statePath = path.join(process.cwd(), "scripts", "progress-state.json");
-      const raw = await fs.readFile(statePath, "utf8");
-      const state = JSON.parse(raw) as Record<string, {
-        fileName: string;
-        status?: PipelineStatus;
-        imgbb?: { url?: string; thumb?: string; deleteUrl?: string };
-        imageUrl?: string;
-        previewUrl?: string;
-        gemini?: { title?: string; description?: string; features?: string[] };
-        serviceId?: string;
-        updatedAt?: string;
-        error?: string;
-      }>;
-
-      const docs = Object.values(state).map((item) => ({
-        fileName: item.fileName,
-        status: item.status || "UPLOADED",
-        imageUrl: item.imgbb?.url || item.imageUrl || "",
-        previewUrl: item.imgbb?.thumb || item.previewUrl || item.imgbb?.url || "",
-        imageDeleteUrl: item.imgbb?.deleteUrl || "",
-        gemini: {
-          title: item.gemini?.title || "",
-          description: item.gemini?.description || "",
-          features: item.gemini?.features || [],
-        },
-        categories: ["Birthday"],
-        kidsThemes: [],
-        priceActual: 7000,
-        priceDiscounted: 6000,
-        location: "Kolkata",
-        duration: "3-4 hours",
-        serviceId: item.serviceId || null,
-        error: item.error || "",
-        updatedAt: item.updatedAt ? new Date(item.updatedAt) : new Date(),
-      }));
-
-      if (docs.length > 0) {
-        await ImagePipeline.insertMany(docs, { ordered: false });
-      }
-    } catch (err) {
-      console.warn("Initial sync from progress-state.json skipped:", err);
-    }
-  }
-}
 
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await dbConnect();
-  await ensureDbSynced();
 
   const requestUrl = new URL(request.url);
   const requestedStatus = requestUrl.searchParams.get("status") || "ALL";
@@ -327,7 +276,10 @@ export async function DELETE(request: Request) {
     const idsParam = url.searchParams.get("ids");
 
     if (idsParam) {
-      const ids = idsParam.split(",").filter(Boolean);
+      const ids = idsParam.split(",").filter((id) => mongoose.isValidObjectId(id));
+      if (!ids.length) {
+        return NextResponse.json({ error: "No valid pipeline item IDs provided" }, { status: 400 });
+      }
       const res = await ImagePipeline.deleteMany({ _id: { $in: ids } });
       return NextResponse.json({ success: true, deletedCount: res.deletedCount });
     }
@@ -336,8 +288,16 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "id or fileName is required to delete" }, { status: 400 });
     }
 
+    if (id && !mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Invalid pipeline item ID" }, { status: 400 });
+    }
+
     const filter = id ? { _id: id } : { fileName };
     const res = await ImagePipeline.deleteOne(filter);
+
+    if (res.deletedCount !== 1) {
+      return NextResponse.json({ error: "Pipeline item was not found in the database" }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true, deletedCount: res.deletedCount });
   } catch (error) {

@@ -2,6 +2,7 @@
 
 import { useState, useRef, type ChangeEvent } from "react";
 import { useToast } from "./toast";
+import { prepareImageForUpload } from "@/lib/prepare-image-upload";
 
 interface ImageUploadProps {
   value: string;
@@ -62,7 +63,7 @@ export default function ImageUpload({
     onUploadingChange?.(true);
     try {
       const formData = new FormData();
-      formData.append("image", file);
+      formData.append("image", await prepareImageForUpload(file));
 
       const endpoint = uploadType ? `/api/admin/upload?type=${encodeURIComponent(uploadType)}` : "/api/admin/upload";
       const res = await fetch(endpoint, { method: "POST", body: formData });

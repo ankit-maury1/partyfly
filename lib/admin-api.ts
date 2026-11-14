@@ -26,8 +26,8 @@ export interface KidsThemeOption {
   isActive?: boolean;
 }
 
-export async function adminApi<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+export async function adminApi<T>(url: string, init?: RequestInit, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { ...init, signal });
   const rawBody = await response.text();
   let data: (T & { error?: string }) | null = null;
 
@@ -124,7 +124,7 @@ export function cleanupCategoriesAndThemes() {
 
 // ── Image Pipeline Service Calls ─────────────────────────────────────────────
 
-export function getImagePipeline(query: AdminPipelineQuery) {
+export function getImagePipeline(query: AdminPipelineQuery, signal?: AbortSignal) {
   const params = new URLSearchParams({
     status: query.status,
     offset: String(query.offset),
@@ -142,7 +142,7 @@ export function getImagePipeline(query: AdminPipelineQuery) {
     counts: Record<string, number>;
     categories: Array<{ name: string; icon?: string }>;
     kidsThemes: Array<{ name: string; icon?: string; imageUrl?: string }>;
-  }>(`/api/admin/image-pipeline?${params}`);
+  }>(`/api/admin/image-pipeline?${params}`, undefined, signal);
 }
 
 export function createImagePipelineItem(payload: Record<string, unknown>) {
@@ -177,13 +177,13 @@ export function deleteImagePipelineItem(params: { id?: string; fileName?: string
   const query = new URLSearchParams();
   if (params.id) query.set("id", params.id);
   if (params.fileName) query.set("fileName", params.fileName);
-  return adminApi<{ success: boolean; deletedCount?: number }>(`/api/admin/image-pipeline?${query}`, {
+  return adminApi<{ success: boolean; deletedCount: number }>(`/api/admin/image-pipeline?${query}`, {
     method: "DELETE",
   });
 }
 
 export function bulkDeleteImagePipelineItems(ids: string[]) {
-  return adminApi<{ success: boolean; deletedCount?: number }>(
+  return adminApi<{ success: boolean; deletedCount: number }>(
     `/api/admin/image-pipeline?ids=${encodeURIComponent(ids.join(","))}`,
     {
       method: "DELETE",

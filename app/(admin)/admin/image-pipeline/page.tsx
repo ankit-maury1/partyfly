@@ -39,6 +39,7 @@ import {
   updateImagePipelineItem,
   uploadAdminImage,
 } from "@/lib/admin-api";
+import { prepareImageForUpload } from "@/lib/prepare-image-upload";
 
 type PipelineStatus = "PENDING" | "UPLOADED" | "GEMINI_DONE" | "COMPLETED" | "REJECTED";
 type Filter = "ALL" | PipelineStatus;
@@ -94,51 +95,6 @@ const statusColors: Record<PipelineStatus, string> = {
 function formatPrice(value: string) {
   const amount = Number(value);
   return Number.isFinite(amount) ? `₹${amount.toLocaleString("en-IN")}` : "—";
-}
-
-const MAX_UPLOAD_REQUEST_SIZE = 3.5 * 1024 * 1024;
-const MAX_UPLOAD_DIMENSION = 2000;
-
-async function prepareImageForUpload(file: File): Promise<File> {
-  if (file.size <= MAX_UPLOAD_REQUEST_SIZE) return file;
-
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const element = new Image();
-      element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error("Could not read the selected image"));
-      element.src = objectUrl;
-    });
-
-    const scale = Math.min(1, MAX_UPLOAD_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not prepare the selected image");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    let quality = 0.82;
-    let blob: Blob | null = null;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", quality)
-      );
-      if (blob && blob.size <= MAX_UPLOAD_REQUEST_SIZE) break;
-      quality -= 0.12;
-    }
-
-    if (!blob || blob.size > MAX_UPLOAD_REQUEST_SIZE) {
-      throw new Error("The selected image is too large to upload. Choose a smaller image.");
-    }
-    return new File([blob], `${file.name.replace(/\.[^/.]+$/, "")}.webp`, {
-      type: "image/webp",
-      lastModified: file.lastModified,
-    });
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
 }
 
 /* ── Image Lightbox ──────────────────────────────────────────── */
@@ -650,18 +606,28 @@ export default function ImagePipelinePage() {
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [uploadingCount, setUploadingCount] = useState(0);
+  const [deletingRecords, setDeletingRecords] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [zoomedSrc, setZoomedSrc] = useState<string | null>(null);
+  const pipelineRequestRef = useRef<AbortController | null>(null);
 
   const loadPipeline = useCallback(
     async (nextOffset = offset, nextFilter = filter, nextSearch = search) => {
+      pipelineRequestRef.current?.abort();
+      const requestController = new AbortController();
+      pipelineRequestRef.current = requestController;
       setIsLoading(true);
+      let timedOut = false;
+      const timeout = window.setTimeout(() => {
+        timedOut = true;
+        requestController.abort();
+      }, 30_000);
       try {
         const data = await getImagePipeline({
           status: nextFilter,
           offset: nextOffset,
           search: nextSearch,
-        });
+        }, requestController.signal);
         setCategoryOptions(data.categories || []);
         setKidsThemeOptions(data.kidsThemes || []);
         setServerCounts(data.counts || {});
@@ -687,9 +653,17 @@ export default function ImagePipelinePage() {
           }))
         );
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Failed to load pipeline from DB", "error");
+        if (timedOut) {
+          showToast("Pipeline request timed out. Check your connection and try again.", "error");
+        } else if (!(error instanceof Error && error.name === "AbortError")) {
+          showToast(error instanceof Error ? error.message : "Failed to load pipeline from DB", "error");
+        }
       } finally {
-        setIsLoading(false);
+        window.clearTimeout(timeout);
+        if (pipelineRequestRef.current === requestController) {
+          pipelineRequestRef.current = null;
+          setIsLoading(false);
+        }
       }
     },
     [filter, offset, search, showToast]
@@ -697,6 +671,9 @@ export default function ImagePipelinePage() {
 
   useEffect(() => {
     void loadPipeline();
+    return () => {
+      pipelineRequestRef.current?.abort();
+    };
   }, [loadPipeline]);
 
   const counts = useMemo(() => {
@@ -970,15 +947,19 @@ export default function ImagePipelinePage() {
   // Delete directly from database
   async function handleDeleteItem(item: PipelineItem) {
     try {
-      await deleteImagePipelineItem({
+      const result = await deleteImagePipelineItem({
         id: item._id || item.id,
         fileName: item.fileName,
       });
+      if (result.deletedCount !== 1) {
+        throw new Error("The item was not deleted from the database. Please refresh and try again.");
+      }
       setItems((current) => current.filter((i) => i.id !== item.id));
       setSelectedIds((current) => current.filter((id) => id !== item.id));
       if (expandedId === item.id) setExpandedId(null);
       setTotal((prev) => Math.max(0, prev - 1));
       showToast(`"${item.fileName}" deleted from database`, "success");
+      void loadPipeline(offset, filter, search);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Failed to delete item from database", "error");
     }
@@ -986,21 +967,30 @@ export default function ImagePipelinePage() {
 
   // Bulk delete selected items from database
   async function handleBulkDelete() {
-    if (!selectedIds.length) return;
+    if (!selectedIds.length || deletingRecords) return;
     const count = selectedIds.length;
     if (confirm(`Permanently delete ${count} selected photos and records from the database?`)) {
+      setDeletingRecords(true);
       try {
         const itemIds = items
           .filter((i) => selectedIds.includes(i.id))
           .map((i) => i._id || i.id);
 
-        await bulkDeleteImagePipelineItems(itemIds);
+        const result = await bulkDeleteImagePipelineItems(itemIds);
+        if (!result.deletedCount || result.deletedCount !== itemIds.length) {
+          throw new Error(
+            `${result.deletedCount || 0} of ${itemIds.length} selected records were deleted. Refresh and review the list.`
+          );
+        }
         setItems((current) => current.filter((i) => !selectedIds.includes(i.id)));
         setTotal((prev) => Math.max(0, prev - count));
         setSelectedIds([]);
         showToast(`${count} records deleted from database`, "success");
+        void loadPipeline(offset, filter, search);
       } catch (error) {
         showToast(error instanceof Error ? error.message : "Failed to bulk delete from database", "error");
+      } finally {
+        setDeletingRecords(false);
       }
     }
   }
@@ -1254,10 +1244,12 @@ export default function ImagePipelinePage() {
             <button
               className="admin-btn admin-btn-ghost admin-btn-sm"
               onClick={handleBulkDelete}
+              disabled={deletingRecords}
               style={{ color: "var(--admin-danger)", minHeight: 36, fontSize: 12 }}
               title="Delete selected from database"
             >
-              <MdDeleteForever size={16} /> Delete from DB
+              {deletingRecords ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdDeleteForever size={16} />}
+              {deletingRecords ? "Deleting..." : "Delete from DB"}
             </button>
           </div>
         )}

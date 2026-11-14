@@ -2,11 +2,14 @@ import { NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import sharp from "sharp";
 
+export const runtime = "nodejs";
+
 // Image upload optimization configurations
 const SERVICE_WEBP_QUALITY = 82;
 const KIDS_THEME_WEBP_QUALITY = 65;
 const MAX_DIMENSION = 1600;
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
+const IMGBB_TIMEOUT_MS = 30_000;
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
@@ -14,9 +17,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const formData = await request.formData();
-    const image = formData.get("image") as File;
+    const image = formData.get("image");
 
-    if (!image) {
+    if (!(image instanceof File)) {
       return Response.json({ error: "No image provided" }, { status: 400 });
     }
 
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
       let metadata;
       try {
         metadata = await sharp(buffer).metadata();
-      } catch (err) {
+      } catch {
         return Response.json({ error: "Invalid or unsupported image file format" }, { status: 400 });
       }
 
@@ -88,7 +91,7 @@ export async function POST(request: NextRequest) {
       let metadata;
       try {
         metadata = await sharp(buffer).metadata();
-      } catch (err) {
+      } catch {
         return Response.json({ error: "Invalid or unsupported image file format" }, { status: 400 });
       }
 
@@ -112,17 +115,30 @@ export async function POST(request: NextRequest) {
 
     const apiKey = process.env.IMGBB_API_KEY;
     if (!apiKey) {
-      return Response.json({ error: "API key not configured for uploading images" }, { status: 500 });
+      console.error("Image upload unavailable: IMGBB_API_KEY is not configured");
+      return Response.json(
+        { error: "Image uploads are not configured on this deployment" },
+        { status: 503 }
+      );
     }
 
     const imgbbForm = new FormData();
     imgbbForm.append("key", apiKey);
     imgbbForm.append("image", base64);
 
-    const res = await fetch("https://api.imgbb.com/1/upload", {
-      method: "POST",
-      body: imgbbForm,
-    });
+    let res: Response;
+    try {
+      res = await fetch("https://api.imgbb.com/1/upload", {
+        method: "POST",
+        body: imgbbForm,
+        signal: AbortSignal.timeout(IMGBB_TIMEOUT_MS),
+      });
+    } catch (error) {
+      const message = error instanceof Error && error.name === "TimeoutError"
+        ? "Image host timed out. Please try again."
+        : "Could not connect to the image host. Please try again.";
+      return Response.json({ error: message }, { status: 502 });
+    }
 
     const responseText = await res.text();
     let data: {
@@ -148,7 +164,11 @@ export async function POST(request: NextRequest) {
       thumb: data.data.thumb?.url,
       deleteUrl: data.data.delete_url,
     });
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Image upload failed:", error);
+    return Response.json(
+      { error: error instanceof Error ? error.message : "Image upload failed unexpectedly" },
+      { status: 500 }
+    );
   }
 }
