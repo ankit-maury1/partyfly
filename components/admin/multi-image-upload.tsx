@@ -3,6 +3,7 @@
 import { useState, useRef, type ChangeEvent } from "react";
 import { useToast } from "./toast";
 import { MdDelete, MdArrowBack, MdArrowForward, MdAdd } from "react-icons/md";
+import { prepareImageForUpload } from "@/lib/prepare-image-upload";
 
 export interface ImageType {
   url: string;
@@ -40,7 +41,7 @@ export default function MultiImageUpload({ images, onChange, label = "Images (Ma
     setUploading(true);
     try {
       const formData = new FormData();
-      formData.append("image", file);
+      formData.append("image", await prepareImageForUpload(file));
 
       const res = await fetch("/api/admin/upload?type=service", { method: "POST", body: formData });
       const data = await res.json();
@@ -50,8 +51,8 @@ export default function MultiImageUpload({ images, onChange, label = "Images (Ma
       const newImage = { url: data.url, deleteUrl: data.deleteUrl || "" };
       onChange([...images, newImage]);
       showToast("Image uploaded successfully", "success");
-    } catch (err: any) {
-      showToast(err.message || "Upload failed", "error");
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Upload failed", "error");
     } finally {
       setUploading(false);
     }

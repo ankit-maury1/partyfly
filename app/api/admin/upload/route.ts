@@ -12,10 +12,10 @@ const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
 const IMGBB_TIMEOUT_MS = 30_000;
 
 export async function POST(request: NextRequest) {
-  const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
-
   try {
+    const session = await getSession();
+    if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
     const formData = await request.formData();
     const image = formData.get("image");
 
@@ -33,85 +33,36 @@ export async function POST(request: NextRequest) {
     }
 
     const type = request.nextUrl.searchParams.get("type");
-    const isServiceImage = type === "service";
     const isKidsThemeImage = type === "kids-theme" || type === "kids-themes" || type === "kid-theme";
 
-    let base64: string;
+    const buffer = Buffer.from(await image.arrayBuffer());
+    let processedBuffer: Buffer;
 
-    if (isServiceImage) {
-      const bytes = await image.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-
-      // Validate image format/validity using sharp metadata
-      let metadata;
-      try {
-        metadata = await sharp(buffer).metadata();
-      } catch {
-        return Response.json({ error: "Invalid or unsupported image file format" }, { status: 400 });
-      }
-
-      const isWebp = metadata.format === "webp" || image.type === "image/webp" || image.name.toLowerCase().endsWith(".webp");
-      let processedBuffer: Buffer;
-
-      if (isWebp) {
-        // If image is already WebP, check if dimensions exceed the limit
-        const needsResize = (metadata.width && metadata.width > MAX_DIMENSION) || (metadata.height && metadata.height > MAX_DIMENSION);
-        if (needsResize) {
-          processedBuffer = await sharp(buffer)
-            .resize({
-              width: MAX_DIMENSION,
-              height: MAX_DIMENSION,
-              fit: "inside",
-              withoutEnlargement: true,
-            })
-            .webp({ quality: SERVICE_WEBP_QUALITY })
-            .toBuffer();
-        } else {
-          processedBuffer = buffer;
-        }
-      } else {
-        // Convert to WebP and resize if necessary
-        processedBuffer = await sharp(buffer)
-          .resize({
-            width: MAX_DIMENSION,
-            height: MAX_DIMENSION,
-            fit: "inside",
-            withoutEnlargement: true,
-          })
-          .webp({ quality: SERVICE_WEBP_QUALITY })
-          .toBuffer();
-      }
-
-      base64 = processedBuffer.toString("base64");
-    } else if (isKidsThemeImage) {
-      const bytes = await image.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-
-      // Validate image format/validity using sharp metadata
-      let metadata;
-      try {
-        metadata = await sharp(buffer).metadata();
-      } catch {
-        return Response.json({ error: "Invalid or unsupported image file format" }, { status: 400 });
-      }
-
-      // Convert to WebP at 65% quality and resize if necessary
-      const processedBuffer = await sharp(buffer)
+    try {
+      // Decode every image before sending it to ImgBB. This catches files whose
+      // MIME type was spoofed and makes all upload callers use the same format.
+      await sharp(buffer).metadata();
+      processedBuffer = await sharp(buffer)
+        .rotate()
         .resize({
           width: MAX_DIMENSION,
           height: MAX_DIMENSION,
           fit: "inside",
           withoutEnlargement: true,
         })
-        .webp({ quality: KIDS_THEME_WEBP_QUALITY })
+        .webp({
+          quality: isKidsThemeImage ? KIDS_THEME_WEBP_QUALITY : SERVICE_WEBP_QUALITY,
+        })
         .toBuffer();
-
-      base64 = processedBuffer.toString("base64");
-    } else {
-      // Keep existing non-service upload path unchanged (themes, categories, etc.)
-      const bytes = await image.arrayBuffer();
-      base64 = Buffer.from(bytes).toString("base64");
+    } catch (error) {
+      console.error("Image processing failed:", error);
+      return Response.json(
+        { error: "The selected image could not be processed. Please choose a JPG, PNG, or WebP image." },
+        { status: 400 }
+      );
     }
+
+    const base64 = processedBuffer.toString("base64");
 
     const apiKey = process.env.IMGBB_API_KEY;
     if (!apiKey) {
@@ -156,7 +107,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (!res.ok || !data.success || !data.data?.url) {
-      return Response.json({ error: data.error || "Image host rejected the upload" }, { status: 502 });
+      const errorMessage =
+        typeof data.error === "string"
+          ? data.error
+          : "Image host rejected the upload";
+      return Response.json({ error: errorMessage }, { status: 502 });
     }
 
     return Response.json({
