@@ -170,6 +170,7 @@ function InlineItemEditor({
   isKidsService,
   onSave,
   onApprove,
+  onPublish,
   onDelete,
   onCollapse,
   onCreateCategory,
@@ -183,6 +184,7 @@ function InlineItemEditor({
   isKidsService: boolean;
   onSave: (id: string, updates: Partial<PipelineItem>) => Promise<void>;
   onApprove: (item: PipelineItem) => Promise<void>;
+  onPublish: (item: PipelineItem) => Promise<void>;
   onDelete: (item: PipelineItem) => Promise<void>;
   onCollapse: () => void;
   onCreateCategory: (name: string) => Promise<CreatableOption | null>;
@@ -479,7 +481,7 @@ function InlineItemEditor({
           background: "var(--admin-surface)",
         }}
       >
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" style={{ marginBottom: 10 }}>
           <label style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
             Actual Price (₹)
             <input
@@ -504,7 +506,7 @@ function InlineItemEditor({
           </label>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <label style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
             Location
             <input
@@ -548,16 +550,30 @@ function InlineItemEditor({
             <MdOpenInNew size={16} /> Open in Services
           </Link>
         ) : (
+          <>
+          {item.status === "GEMINI_DONE" && (
+            <button
+              type="button"
+              onClick={() => void onPublish({ ...item, gemini: { title: title.trim(), description: description.trim(), features: features.map((f) => f.trim()).filter(Boolean) }, categories, kidsThemes, priceActual, priceDiscounted, location, duration })}
+              disabled={isPublishing}
+              className="admin-btn admin-btn-primary admin-btn-sm"
+              style={{ flex: "1.4 1 150px", minHeight: 38, fontWeight: 700 }}
+            >
+              {isPublishing ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdCheckCircle size={16} />}
+              Publish Live
+            </button>
+          )}
           <button
             type="button"
             onClick={handleApproveClick}
             disabled={isPublishing || item.status === "PENDING"}
-            className="admin-btn admin-btn-primary admin-btn-sm"
+            className="admin-btn admin-btn-secondary admin-btn-sm"
             style={{ flex: "1.4 1 150px", minHeight: 38, fontWeight: 700 }}
           >
-            {isPublishing ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : <MdCheckCircle size={16} />}
-            Approve & Publish Live
+            <MdCheckCircle size={16} />
+            Approve AI Content
           </button>
+          </>
         )}
 
         <button
@@ -597,7 +613,7 @@ export default function ImagePipelinePage() {
   const [isKidsService, setIsKidsService] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("ALL");
+  const [filter, setFilter] = useState<Filter>("GEMINI_DONE");
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -628,9 +644,9 @@ export default function ImagePipelinePage() {
           offset: nextOffset,
           search: nextSearch,
         }, requestController.signal);
-        setCategoryOptions(data.categories || []);
-        setKidsThemeOptions(data.kidsThemes || []);
-        setServerCounts(data.counts || {});
+        if (data.categories) setCategoryOptions(data.categories);
+        if (data.kidsThemes) setKidsThemeOptions(data.kidsThemes);
+        if (data.counts) setServerCounts(data.counts);
         setTotal(data.total);
         setHasMore(data.hasMore);
         setItems(
@@ -836,6 +852,7 @@ export default function ImagePipelinePage() {
       await updateImagePipelineItem({
         id: target._id || target.id,
         fileName: target.fileName,
+        status: updates.status,
         gemini: updates.gemini,
         categories: updates.categories,
         kidsThemes: updates.kidsThemes,
@@ -851,6 +868,20 @@ export default function ImagePipelinePage() {
       showToast(error instanceof Error ? error.message : "Failed to update database", "error");
     }
 
+  }
+
+  async function handleApproveAiContent(item: PipelineItem) {
+    await handleSaveItem(item.id, {
+      status: "GEMINI_DONE",
+      gemini: item.gemini,
+      categories: item.categories,
+      kidsThemes: item.kidsThemes,
+      priceActual: item.priceActual,
+      priceDiscounted: item.priceDiscounted,
+      location: item.location,
+      duration: item.duration,
+    });
+    showToast("AI content approved and saved. Ready to publish.", "success");
   }
 
   async function handleGenerateAi({
@@ -897,8 +928,15 @@ export default function ImagePipelinePage() {
     return data.gemini as NonNullable<PipelineItem["gemini"]>;
   }
 
-  // Publish / Approve service directly in DB
-  async function handleApproveService(item: PipelineItem) {
+  // Publish a reviewed AI item as a live service.
+  async function handlePublishService(item: PipelineItem) {
+    window.alert("Publishing will create a live service visible on the website.");
+    if (!window.confirm(
+      `Publish "${item.gemini?.title || item.fileName}" as a live service? This will make it visible on the website.`
+    )) {
+      return;
+    }
+
     if (!item.imageUrl || !item.categories.length) {
       showToast("Photo and category are required to publish", "error");
       return;
@@ -1030,12 +1068,12 @@ export default function ImagePipelinePage() {
   }
 
   return (
-    <div className="admin-animate-in" style={{ maxWidth: 1400, margin: "0 auto", paddingBottom: 60 }}>
+    <div className="admin-animate-in w-full max-w-[1400px] mx-auto px-1 sm:px-2 pb-12 sm:pb-16">
       {/* ── Zoom Lightbox ──────────────────────────────────── */}
       {zoomedSrc && <ImageLightbox src={zoomedSrc} alt="Zoom" onClose={() => setZoomedSrc(null)} />}
 
       {/* ── Header ─────────────────────────────────────────── */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, marginBottom: 18, flexWrap: "wrap" }}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4 sm:mb-[18px]">
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <span
@@ -1062,21 +1100,14 @@ export default function ImagePipelinePage() {
           className="admin-btn admin-btn-secondary admin-btn-sm"
           onClick={() => void loadPipeline()}
           disabled={isLoading}
-          style={{ minHeight: 38 }}
+          style={{ minHeight: 38, alignSelf: "flex-start" }}
         >
           <MdRefresh size={17} /> Refresh
         </button>
       </div>
 
       {/* ── Mobile-Optimized Status Filters (Clean Wrap, No Sliding!) ── */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 6,
-          marginBottom: 16,
-        }}
-      >
+      <div className="flex gap-2 overflow-x-auto pb-1 mb-4 sm:flex-wrap sm:overflow-visible">
         {filterOptions.map((opt) => {
           const isActive = filter === opt.value;
           return (
@@ -1084,6 +1115,7 @@ export default function ImagePipelinePage() {
               key={opt.value}
               type="button"
               onClick={() => changeFilter(opt.value)}
+              className="shrink-0"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -1119,8 +1151,8 @@ export default function ImagePipelinePage() {
       </div>
 
       {/* ── Upload & Defaults Box ───────────────────────────── */}
-      <div className="admin-card" style={{ padding: 16, marginBottom: 18 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+      <div className="admin-card p-3 sm:p-4 mb-4 sm:mb-[18px]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {/* Dropzone */}
           <div
             onClick={() => inputRef.current?.click()}
@@ -1157,7 +1189,7 @@ export default function ImagePipelinePage() {
           </div>
 
           {/* Upload Defaults */}
-          <div style={{ border: "1px solid var(--admin-border)", borderRadius: 12, padding: 12, background: "var(--admin-surface)" }}>
+          <div className="min-w-0" style={{ border: "1px solid var(--admin-border)", borderRadius: 12, padding: 12, background: "var(--admin-surface)" }}>
             <div style={{ fontSize: 11, fontWeight: 750, color: "var(--admin-text-muted)", marginBottom: 6 }}>
               Default Categories For Uploads
             </div>
@@ -1192,8 +1224,8 @@ export default function ImagePipelinePage() {
       </div>
 
       {/* ── Search Bar & Bulk Database Actions ──────────────── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-        <div style={{ position: "relative", flex: "1 1 240px" }}>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-3.5">
+        <div className="relative w-full sm:flex-1 sm:min-w-[240px]">
           <MdSearch
             size={18}
             style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--admin-text-muted)" }}
@@ -1233,7 +1265,7 @@ export default function ImagePipelinePage() {
         </div>
 
         {selectedIds.length > 0 && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             <span style={{ fontSize: 12, fontWeight: 700, color: "var(--admin-accent)" }}>
               {selectedIds.length} selected
             </span>
@@ -1259,16 +1291,10 @@ export default function ImagePipelinePage() {
       </div>
 
       {/* ── Processing Feed (Zero Side-Sliding!) ────────────── */}
-      <div className="admin-card" style={{ overflow: "hidden" }}>
+      <div className="admin-card overflow-hidden">
         <div
-          style={{
-            padding: "12px 16px",
-            borderBottom: "1px solid var(--admin-border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 10,
-          }}
+          className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between p-3 sm:px-4"
+          style={{ borderBottom: "1px solid var(--admin-border)" }}
         >
           <div>
             <h3 style={{ fontSize: 14, fontWeight: 750, margin: 0 }}>Database Photo Queue</h3>
@@ -1318,15 +1344,15 @@ export default function ImagePipelinePage() {
               return (
                 <div
                   key={item.id}
+                  className="p-3.5 sm:p-4"
                   style={{
-                    padding: 14,
                     borderBottom: "1px solid var(--admin-border)",
                     background: isExpanded ? "var(--admin-surface-hover)" : "transparent",
                     transition: "background 0.15s ease",
                   }}
                 >
                   {/* Card Header Row: Checkbox + Thumbnail + Info + Actions */}
-                  <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                  <div className="flex gap-2.5 sm:gap-3 items-start min-w-0">
                     {/* Checkbox */}
                     <div style={{ display: "flex", alignItems: "center", paddingTop: 4 }}>
                       <input
@@ -1345,9 +1371,8 @@ export default function ImagePipelinePage() {
                           setZoomedSrc(item.imageUrl || item.previewUrl || "");
                         }
                       }}
+                      className="w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0"
                       style={{
-                        width: 72,
-                        height: 72,
                         borderRadius: 10,
                         overflow: "hidden",
                         background: "var(--admin-surface-active)",
@@ -1447,16 +1472,7 @@ export default function ImagePipelinePage() {
                   </div>
 
                   {/* Quick Action Strip (Mobile Friendly, No Sliding Needed!) */}
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 6,
-                      marginTop: 10,
-                      flexWrap: "wrap",
-                    }}
-                  >
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2.5">
                     {/* Category preview chips */}
                     <div style={{ display: "flex", gap: 4, flexWrap: "wrap", flex: 1, minWidth: 100 }}>
                       {item.categories.slice(0, 2).map((c) => (
@@ -1482,12 +1498,12 @@ export default function ImagePipelinePage() {
                     </div>
 
                     {/* Quick Button Group */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
                       <button
                         type="button"
                         onClick={() => toggleExpand(item.id)}
                         className="admin-btn admin-btn-secondary admin-btn-sm"
-                        style={{ fontSize: 11, minHeight: 34, padding: "5px 9px" }}
+                        style={{ fontSize: 11, minHeight: 38, padding: "5px 9px", flex: "1 1 auto" }}
                       >
                         {isExpanded ? <MdKeyboardArrowUp size={16} /> : <MdEdit size={13} />}
                         {isExpanded ? "Close" : "View & Edit"}
@@ -1497,7 +1513,7 @@ export default function ImagePipelinePage() {
                         <Link
                           href={`/admin/services/${item.serviceId}/edit`}
                           className="admin-btn admin-btn-ghost admin-btn-sm"
-                          style={{ textDecoration: "none", fontSize: 11, minHeight: 34 }}
+                          style={{ textDecoration: "none", fontSize: 11, minHeight: 38, flex: "1 1 auto" }}
                         >
                           <MdOpenInNew size={14} /> Open
                         </Link>
@@ -1505,16 +1521,22 @@ export default function ImagePipelinePage() {
                         <button
                           type="button"
                           className="admin-btn admin-btn-primary admin-btn-sm"
-                          onClick={() => handleApproveService(item)}
+                          onClick={() => {
+                            if (item.status === "GEMINI_DONE") {
+                              void handlePublishService(item);
+                            } else {
+                              toggleExpand(item.id);
+                            }
+                          }}
                           disabled={publishingId === item.id || item.status === "PENDING"}
-                          style={{ fontSize: 11, minHeight: 34, fontWeight: 700, padding: "5px 10px" }}
+                          style={{ fontSize: 11, minHeight: 38, fontWeight: 700, padding: "5px 10px", flex: "1 1 auto" }}
                         >
                           {publishingId === item.id ? (
                             <span className="admin-spinner" style={{ width: 13, height: 13 }} />
                           ) : (
-                            <MdCheckCircle size={14} />
+                            item.status === "GEMINI_DONE" ? <MdCheckCircle size={14} /> : <MdEdit size={14} />
                           )}
-                          Approve
+                          {item.status === "GEMINI_DONE" ? "Publish" : "Review AI"}
                         </button>
                       )}
 
@@ -1522,7 +1544,7 @@ export default function ImagePipelinePage() {
                         type="button"
                         onClick={() => handleDeleteItem(item)}
                         className="admin-btn admin-btn-ghost admin-btn-sm"
-                        style={{ color: "var(--admin-danger)", minHeight: 34, padding: "5px 8px" }}
+                        style={{ color: "var(--admin-danger)", minHeight: 38, padding: "5px 8px" }}
                         title="Delete from database"
                       >
                         <MdDelete size={16} />
@@ -1538,7 +1560,8 @@ export default function ImagePipelinePage() {
                       kidsThemeSelectOptions={kidsThemeSelectOptions}
                       isKidsService={isKidsService}
                       onSave={handleSaveItem}
-                      onApprove={handleApproveService}
+                      onApprove={handleApproveAiContent}
+                      onPublish={handlePublishService}
                       onDelete={handleDeleteItem}
                       onCollapse={() => setExpandedId(null)}
                       onCreateCategory={createCategory}

@@ -280,7 +280,7 @@ body {
 .admin-select {
   width: 100%;
   padding: 10px 14px;
-  background: var(--admin-surface);
+  background-color: var(--admin-bg-alt);
   border: 1px solid var(--admin-border);
   border-radius: 10px;
   color: var(--admin-text);
@@ -303,6 +303,27 @@ body {
 .admin-select option {
   background: var(--admin-bg-alt);
   color: var(--admin-text);
+}
+
+.admin-select optgroup {
+  background: var(--admin-bg-alt);
+  color: var(--admin-text-secondary);
+  font-weight: 600;
+}
+
+/* ── Creatable Multi-Select Dropdown ──────────────────── */
+.admin-creatable-dropdown {
+  background: var(--admin-bg-alt);
+  border: 1px solid var(--admin-border-hover);
+  color: var(--admin-text);
+}
+
+.admin-creatable-dropdown input {
+  color: var(--admin-text);
+}
+
+.admin-creatable-dropdown input::placeholder {
+  color: var(--admin-text-muted);
 }
 
 /* ── Admin Textarea ────────────────────────────────────── */
@@ -948,7 +969,8 @@ body,
 .admin-modal,
 .admin-badge,
 .admin-btn-secondary,
-.admin-toast {
+.admin-toast,
+.admin-creatable-dropdown {
   transition: background-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
               background 0.4s cubic-bezier(0.25, 1, 0.5, 1),
               border-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),

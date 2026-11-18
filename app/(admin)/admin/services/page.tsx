@@ -15,6 +15,8 @@ import {
   MdArrowUpward,
   MdArrowDownward,
   MdCleaningServices,
+  MdTune,
+  MdExpandMore,
 } from "react-icons/md";
 import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
 import type { IService } from "@/types";
@@ -72,10 +74,12 @@ export default function ServicesPage() {
   const [sortBy, setSortBy] = useState<string>("newest");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [cleaningCategories, setCleaningCategories] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -106,6 +110,14 @@ export default function ServicesPage() {
     }));
   }, [kidsThemes]);
 
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 1500);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
+
   const loadServices = useCallback(async () => {
     setLoading(true);
     try {
@@ -114,7 +126,7 @@ export default function ServicesPage() {
         limit: "15",
       });
 
-      if (search.trim()) params.set("search", search.trim());
+      if (debouncedSearch) params.set("search", debouncedSearch);
       if (selectedCategories.length > 0) {
         params.set("category", selectedCategories.join(","));
       }
@@ -135,7 +147,7 @@ export default function ServicesPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, selectedCategories, selectedThemes, statusFilter, sortBy, showToast]);
+  }, [page, debouncedSearch, selectedCategories, selectedThemes, statusFilter, sortBy, showToast]);
 
   useEffect(() => {
     loadServices();
@@ -183,6 +195,11 @@ export default function ServicesPage() {
       sortBy !== "newest"
   );
 
+  const advancedFilterCount =
+    selectedCategories.length +
+    selectedThemes.length +
+    (statusFilter !== "ALL" ? 1 : 0);
+
   function resetAllFilters() {
     setSearch("");
     setSelectedCategories([]);
@@ -220,7 +237,7 @@ export default function ServicesPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button
+          {/* <button
             type="button"
             className="admin-btn admin-btn-secondary admin-btn-sm"
             onClick={handleCleanCategories}
@@ -229,7 +246,7 @@ export default function ServicesPage() {
             style={{ minHeight: 40 }}
           >
             <MdCleaningServices size={18} /> {cleaningCategories ? "Normalizing..." : "Clean Categories"}
-          </button>
+          </button> */}
           <button
             type="button"
             className="admin-btn admin-btn-secondary admin-btn-sm"
@@ -249,32 +266,33 @@ export default function ServicesPage() {
         </div>
       </div>
 
-      {/* Clean Filters Card */}
+      {/* Compact Filter Bar */}
       <div
         className="admin-card"
         style={{
-          padding: 16,
+          padding: "10px 14px",
           marginBottom: 20,
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: 0,
         }}
       >
+        {/* Primary Row: Search + Sort + Filters Toggle */}
         <div
           style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 12,
+            display: "flex",
             alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
           }}
         >
-          {/* Search by title */}
-          <div style={{ position: "relative" }}>
+          {/* Search */}
+          <div style={{ position: "relative", flex: "1 1 220px", minWidth: 180 }}>
             <MdSearch
-              size={18}
+              size={16}
               style={{
                 position: "absolute",
-                left: 12,
+                left: 10,
                 top: "50%",
                 transform: "translateY(-50%)",
                 color: "var(--admin-text-muted)",
@@ -283,16 +301,17 @@ export default function ServicesPage() {
             />
             <input
               className="admin-input"
-              placeholder="Search by title..."
+              placeholder="Search services..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
               style={{
-                paddingLeft: 38,
-                paddingRight: search ? 34 : 12,
-                minHeight: 44,
+                paddingLeft: 32,
+                paddingRight: search ? 30 : 10,
+                minHeight: 36,
+                height: 36,
                 width: "100%",
                 fontSize: 13,
               }}
@@ -306,79 +325,31 @@ export default function ServicesPage() {
                 }}
                 style={{
                   position: "absolute",
-                  right: 8,
+                  right: 6,
                   top: "50%",
                   transform: "translateY(-50%)",
                   background: "none",
                   border: "none",
                   color: "var(--admin-text-muted)",
                   cursor: "pointer",
-                  padding: 4,
+                  padding: 2,
                   display: "grid",
                   placeItems: "center",
                 }}
                 title="Clear search"
               >
-                <MdClose size={15} />
+                <MdClose size={14} />
               </button>
             )}
           </div>
 
-          {/* Category Filter */}
-          <div>
-            <CreatableMultiSelect
-              options={categoryOptions}
-              value={selectedCategories}
-              onChange={(vals) => {
-                setSelectedCategories(vals);
-                setPage(1);
-              }}
-              placeholder="Filter by category..."
-              emptyLabel="No categories match"
-              compactAfter={2}
-            />
-          </div>
-
-          {/* Kids Theme Filter */}
-          <div>
-            <CreatableMultiSelect
-              options={kidsThemeOptions}
-              value={selectedThemes}
-              onChange={(vals) => {
-                setSelectedThemes(vals);
-                setPage(1);
-              }}
-              placeholder="Filter by kids theme..."
-              emptyLabel="No kids themes match"
-              compactAfter={2}
-            />
-          </div>
-
-          {/* Status Select */}
-          <div>
-            <select
-              className="admin-select"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              style={{ width: "100%", minHeight: 44, fontSize: 13 }}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">Active Only</option>
-              <option value="INACTIVE">Inactive Only</option>
-              <option value="FEATURED">Featured Only</option>
-            </select>
-          </div>
-
-          {/* Sort By Filter */}
-          <div style={{ position: "relative" }}>
+          {/* Sort Dropdown — always visible (most used) */}
+          <div style={{ position: "relative", flex: "0 0 auto", minWidth: 155 }}>
             <MdSort
-              size={18}
+              size={15}
               style={{
                 position: "absolute",
-                left: 12,
+                left: 10,
                 top: "50%",
                 transform: "translateY(-50%)",
                 color: "var(--admin-text-muted)",
@@ -394,11 +365,13 @@ export default function ServicesPage() {
                 setPage(1);
               }}
               style={{
-                width: "100%",
-                minHeight: 44,
-                fontSize: 13,
-                paddingLeft: 38,
+                minHeight: 36,
+                height: 36,
+                fontSize: 12,
+                paddingLeft: 30,
+                paddingRight: 24,
                 cursor: "pointer",
+                width: "100%",
               }}
               title="Sort services"
               aria-label="Sort services"
@@ -409,139 +382,70 @@ export default function ServicesPage() {
                 <option value="oldest">Oldest First</option>
               </optgroup>
               <optgroup label="Name">
-                <option value="name_asc">Name: A to Z</option>
-                <option value="name_desc">Name: Z to A</option>
+                <option value="name_asc">Name: A → Z</option>
+                <option value="name_desc">Name: Z → A</option>
               </optgroup>
               <optgroup label="Price">
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
+                <option value="price_asc">Price: Low → High</option>
+                <option value="price_desc">Price: High → Low</option>
               </optgroup>
               <optgroup label="Visibility">
                 <option value="featured">Featured First</option>
               </optgroup>
             </select>
           </div>
-        </div>
 
-        {/* Active Filter Chips Strip */}
-        {hasActiveFilters && (
-          <div
+          {/* Filters Toggle Button */}
+          <button
+            type="button"
+            className="admin-btn admin-btn-secondary admin-btn-sm"
+            onClick={() => setShowFilters((p) => !p)}
             style={{
-              display: "flex",
+              minHeight: 36,
+              height: 36,
+              padding: "0 12px",
+              fontSize: 12,
+              fontWeight: 600,
+              display: "inline-flex",
               alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-              paddingTop: 10,
-              borderTop: "1px solid var(--admin-border)",
-              flexWrap: "wrap",
+              gap: 5,
+              position: "relative",
+              whiteSpace: "nowrap",
             }}
+            title="Toggle advanced filters"
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 11, color: "var(--admin-text-muted)", fontWeight: 700 }}>Active:</span>
+            <MdTune size={16} />
+            Filters
+            {advancedFilterCount > 0 && (
+              <span
+                style={{
+                  background: "var(--admin-accent)",
+                  color: "#fff",
+                  fontSize: 10,
+                  fontWeight: 800,
+                  borderRadius: "50%",
+                  width: 18,
+                  height: 18,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginLeft: 2,
+                }}
+              >
+                {advancedFilterCount}
+              </span>
+            )}
+            <MdExpandMore
+              size={16}
+              style={{
+                transition: "transform 0.2s",
+                transform: showFilters ? "rotate(180deg)" : "rotate(0deg)",
+              }}
+            />
+          </button>
 
-              {selectedCategories.map((c) => {
-                const opt = categoryOptions.find((o) => o.value === c);
-                return (
-                  <span
-                    key={c}
-                    style={{
-                      fontSize: 11,
-                      padding: "2px 8px",
-                      borderRadius: 12,
-                      background: "var(--admin-accent-soft)",
-                      color: "var(--admin-accent)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      fontWeight: 600,
-                    }}
-                  >
-                    Category: {opt?.label || c}
-                    <MdClose
-                      size={13}
-                      style={{ cursor: "pointer" }}
-                      onClick={() => setSelectedCategories(selectedCategories.filter((v) => v !== c))}
-                    />
-                  </span>
-                );
-              })}
-
-              {selectedThemes.map((t) => {
-                const opt = kidsThemeOptions.find((o) => o.value === t);
-                return (
-                  <span
-                    key={t}
-                    style={{
-                      fontSize: 11,
-                      padding: "2px 8px",
-                      borderRadius: 12,
-                      background: "var(--admin-info-soft)",
-                      color: "var(--admin-info)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      fontWeight: 600,
-                    }}
-                  >
-                    Theme: {opt?.label || t}
-                    <MdClose
-                      size={13}
-                      style={{ cursor: "pointer" }}
-                      onClick={() => setSelectedThemes(selectedThemes.filter((v) => v !== t))}
-                    />
-                  </span>
-                );
-              })}
-
-              {statusFilter !== "ALL" && (
-                <span
-                  style={{
-                    fontSize: 11,
-                    padding: "2px 8px",
-                    borderRadius: 12,
-                    background: "var(--admin-surface-active)",
-                    color: "var(--admin-text)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    fontWeight: 600,
-                  }}
-                >
-                  Status: {statusFilter}
-                  <MdClose
-                    size={13}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setStatusFilter("ALL")}
-                  />
-                </span>
-              )}
-
-              {sortBy !== "newest" && (
-                <span
-                  style={{
-                    fontSize: 11,
-                    padding: "2px 8px",
-                    borderRadius: 12,
-                    background: "var(--admin-surface-active)",
-                    color: "var(--admin-text)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    fontWeight: 600,
-                  }}
-                >
-                  <MdSort size={12} />
-                  Sort: {SORT_LABELS[sortBy] || sortBy}
-                  <MdClose
-                    size={13}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setSortBy("newest")}
-                    title="Reset to default sort"
-                  />
-                </span>
-              )}
-            </div>
-
+          {/* Reset (only when filters active) */}
+          {hasActiveFilters && (
             <button
               type="button"
               onClick={resetAllFilters}
@@ -549,14 +453,198 @@ export default function ServicesPage() {
                 background: "none",
                 border: "none",
                 color: "var(--admin-accent)",
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 700,
                 cursor: "pointer",
-                padding: "2px 6px",
+                padding: "4px 6px",
+                whiteSpace: "nowrap",
+              }}
+              title="Reset all filters"
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+
+        {/* Expandable Advanced Filters */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateRows: showFilters ? "1fr" : "0fr",
+            transition: "grid-template-rows 0.25s ease, opacity 0.2s ease",
+            opacity: showFilters ? 1 : 0,
+          }}
+        >
+          <div
+            style={{
+              minHeight: 0,
+              overflow: showFilters ? "visible" : "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 8,
+                paddingTop: 10,
+                marginTop: 10,
+                borderTop: "1px solid var(--admin-border)",
               }}
             >
-              Reset all filters
-            </button>
+              {/* Category Filter */}
+              <CreatableMultiSelect
+                options={categoryOptions}
+                value={selectedCategories}
+                onChange={(vals) => {
+                  setSelectedCategories(vals);
+                  setPage(1);
+                }}
+                placeholder="Category..."
+                emptyLabel="No categories match"
+                compactAfter={2}
+              />
+
+              {/* Kids Theme Filter */}
+              <CreatableMultiSelect
+                options={kidsThemeOptions}
+                value={selectedThemes}
+                onChange={(vals) => {
+                  setSelectedThemes(vals);
+                  setPage(1);
+                }}
+                placeholder="Kids theme..."
+                emptyLabel="No kids themes match"
+                compactAfter={2}
+              />
+
+              {/* Status Select */}
+              <select
+                className="admin-select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                style={{ width: "100%", minHeight: 36, height: 36, fontSize: 12 }}
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active Only</option>
+                <option value="INACTIVE">Inactive Only</option>
+                <option value="FEATURED">Featured Only</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Active Filter Chips — inline, below bar */}
+        {hasActiveFilters && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              paddingTop: 8,
+              marginTop: 8,
+              borderTop: "1px solid var(--admin-border)",
+              flexWrap: "wrap",
+            }}
+          >
+            {selectedCategories.map((c) => {
+              const opt = categoryOptions.find((o) => o.value === c);
+              return (
+                <span
+                  key={c}
+                  style={{
+                    fontSize: 11,
+                    padding: "2px 7px",
+                    borderRadius: 10,
+                    background: "var(--admin-accent-soft)",
+                    color: "var(--admin-accent)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 3,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                  onClick={() => setSelectedCategories(selectedCategories.filter((v) => v !== c))}
+                  title="Click to remove"
+                >
+                  {opt?.icon || "🎈"} {opt?.label || c}
+                  <MdClose size={12} />
+                </span>
+              );
+            })}
+
+            {selectedThemes.map((t) => {
+              const opt = kidsThemeOptions.find((o) => o.value === t);
+              return (
+                <span
+                  key={t}
+                  style={{
+                    fontSize: 11,
+                    padding: "2px 7px",
+                    borderRadius: 10,
+                    background: "var(--admin-info-soft)",
+                    color: "var(--admin-info)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 3,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                  onClick={() => setSelectedThemes(selectedThemes.filter((v) => v !== t))}
+                  title="Click to remove"
+                >
+                  {opt?.icon || "✨"} {opt?.label || t}
+                  <MdClose size={12} />
+                </span>
+              );
+            })}
+
+            {statusFilter !== "ALL" && (
+              <span
+                style={{
+                  fontSize: 11,
+                  padding: "2px 7px",
+                  borderRadius: 10,
+                  background: "var(--admin-surface-active)",
+                  color: "var(--admin-text)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+                onClick={() => setStatusFilter("ALL")}
+                title="Click to remove"
+              >
+                {statusFilter}
+                <MdClose size={12} />
+              </span>
+            )}
+
+            {sortBy !== "newest" && (
+              <span
+                style={{
+                  fontSize: 11,
+                  padding: "2px 7px",
+                  borderRadius: 10,
+                  background: "var(--admin-surface-active)",
+                  color: "var(--admin-text)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+                onClick={() => setSortBy("newest")}
+                title="Click to remove"
+              >
+                <MdSort size={12} />
+                {SORT_LABELS[sortBy] || sortBy}
+                <MdClose size={12} />
+              </span>
+            )}
           </div>
         )}
       </div>

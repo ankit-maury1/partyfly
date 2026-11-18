@@ -183,7 +183,11 @@ export default function CreatableMultiSelect({
     <div
       ref={rootRef}
       className={`admin-creatable-select ${className}`}
-      style={{ position: "relative", width: "100%" }}
+      style={{
+        position: "relative",
+        width: "100%",
+        zIndex: open ? 10000 : "auto",
+      }}
     >
       <button
         id={selectId}
@@ -192,9 +196,9 @@ export default function CreatableMultiSelect({
         onClick={() => setOpen((current) => !current)}
         className="admin-input"
         style={{
-          minHeight: 44,
+          minHeight: 36,
           height: "auto",
-          display: "flex",
+          display: open ? "none" : "flex",
           alignItems: "center",
           gap: 6,
           flexWrap: "wrap",
@@ -227,7 +231,7 @@ export default function CreatableMultiSelect({
                         alignItems: "center",
                         gap: 5,
                         borderRadius: 6,
-                        padding: "4px 8px",
+                        padding: "3px 7px",
                         background: "var(--admin-accent-soft)",
                         color: "var(--admin-accent)",
                         border: "1px solid rgba(217, 70, 239, 0.25)",
@@ -279,7 +283,7 @@ export default function CreatableMultiSelect({
                       display: "inline-flex",
                       alignItems: "center",
                       borderRadius: 6,
-                      padding: "4px 8px",
+                      padding: "3px 7px",
                       background: "var(--admin-surface-hover)",
                       color: "var(--admin-text-muted)",
                       fontSize: 11,
@@ -344,54 +348,112 @@ export default function CreatableMultiSelect({
         </div>
       </button>
 
+      {/* Inline search input — replaces the trigger when open */}
+      {open && !disabled && (
+        <div
+          className="admin-input"
+          style={{
+            minHeight: 36,
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            position: "relative",
+            background: "var(--admin-surface)",
+            borderColor: "var(--admin-accent)",
+            boxShadow: "0 0 0 2px var(--admin-accent-soft)",
+            padding: 0,
+            overflow: "hidden",
+          }}
+        >
+          <MdSearch
+            size={16}
+            style={{
+              position: "absolute",
+              left: 10,
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: "var(--admin-text-muted)",
+              pointerEvents: "none",
+            }}
+          />
+          <input
+            ref={inputRef}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={onCreate ? "Search or type to create..." : "Search..."}
+            style={{
+              width: "100%",
+              height: "100%",
+              minHeight: 34,
+              padding: "6px 36px 6px 32px",
+              fontSize: 13,
+              background: "transparent",
+              border: "none",
+              outline: "none",
+              color: "var(--admin-text)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              right: 8,
+              top: "50%",
+              transform: "translateY(-50%)",
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            {search && (
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={() => setSearch("")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  cursor: "pointer",
+                  color: "var(--admin-text-muted)",
+                  padding: 1,
+                }}
+              >
+                <MdClose size={14} />
+              </span>
+            )}
+            <MdKeyboardArrowDown
+              size={20}
+              style={{
+                color: "var(--admin-text-muted)",
+                transform: "rotate(180deg)",
+                transition: "transform 0.2s ease",
+                cursor: "pointer",
+              }}
+              onClick={() => setOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
       {open && !disabled && (
         <div
           role="listbox"
+          className="admin-creatable-dropdown"
           style={{
             position: "absolute",
-            zIndex: 60,
+            zIndex: 9999,
             ...(dropUp
-              ? { bottom: "calc(100% + 6px)" }
-              : { top: "calc(100% + 6px)" }),
+              ? { bottom: "calc(100% + 4px)" }
+              : { top: "calc(100% + 4px)" }),
             left: 0,
             right: 0,
-            padding: 8,
+            padding: 6,
             border: "1px solid var(--admin-border-hover)",
-            borderRadius: 12,
+            borderRadius: 10,
             background: "var(--admin-bg-alt)",
             boxShadow: "var(--admin-shadow-lg)",
-            backdropFilter: "blur(12px)",
           }}
         >
-          {/* Search bar inside popup */}
-          <div style={{ position: "relative", marginBottom: 8 }}>
-            <MdSearch
-              size={18}
-              style={{
-                position: "absolute",
-                left: 10,
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: "var(--admin-text-muted)",
-                pointerEvents: "none",
-              }}
-            />
-            <input
-              ref={inputRef}
-              className="admin-input"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={onCreate ? "Search or type to create..." : "Search..."}
-              style={{
-                padding: "8px 10px 8px 34px",
-                fontSize: 13,
-                height: 38,
-                borderRadius: 8,
-              }}
-            />
-          </div>
-
           {/* Controls bar: counter & quick select/clear */}
           {!single && options.length > 2 && (
             <div
@@ -399,11 +461,11 @@ export default function CreatableMultiSelect({
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                padding: "4px 6px 8px",
+                padding: "4px 6px 6px",
                 fontSize: 11,
                 color: "var(--admin-text-muted)",
                 borderBottom: "1px solid var(--admin-border)",
-                marginBottom: 6,
+                marginBottom: 4,
               }}
             >
               <span>
@@ -451,8 +513,9 @@ export default function CreatableMultiSelect({
           {/* Options list */}
           <div
             style={{
-              maxHeight: 220,
+              maxHeight: 200,
               overflowY: "auto",
+              overscrollBehavior: "contain",
               display: "flex",
               flexDirection: "column",
               gap: 2,

@@ -207,7 +207,7 @@ export function MobileSearchOverlay({
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => search(query), 300);
+    const t = setTimeout(() => search(query), 1500);
     return () => clearTimeout(t);
   }, [query, search]);
 
@@ -345,7 +345,7 @@ export function DesktopSearch() {
 
   useEffect(() => {
     if (!expanded) return;
-    const t = setTimeout(() => search(query), 300);
+    const t = setTimeout(() => search(query), 1500);
     return () => clearTimeout(t);
   }, [query, search, expanded]);
 
