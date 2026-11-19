@@ -9,6 +9,7 @@ import {
   normalizeCategoryList,
   normalizeThemeList,
 } from "@/lib/category-theme";
+import { randomUUID } from "node:crypto";
 
 const PIPELINE_STATUSES = [
   "PENDING",
@@ -19,54 +20,146 @@ const PIPELINE_STATUSES = [
 ] as const;
 type PipelineStatus = (typeof PIPELINE_STATUSES)[number];
 
-export async function GET(request: Request) {
-  const session = await getSession();
-  if (!session)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+function errorResponse(
+  operation: "GET" | "POST" | "PATCH" | "DELETE",
+  error: unknown,
+  fallback: string,
+) {
+  const requestId = randomUUID();
+  const isError = error instanceof Error;
+  const message = isError ? error.message : fallback;
+  const name = isError ? error.name : "UnknownError";
 
-  await dbConnect();
+  let status = 500;
+  let code = "PIPELINE_INTERNAL_ERROR";
 
-  const requestUrl = new URL(request.url);
-  const requestedStatus = (requestUrl.searchParams.get("status") || "ALL")
-    .trim()
-    .toUpperCase();
-  const search = requestUrl.searchParams.get("search")?.trim() || "";
-  const offset = Math.max(
-    0,
-    Number(requestUrl.searchParams.get("offset") || 0),
-  );
-  const limit = Math.min(
-    50,
-    Math.max(10, Number(requestUrl.searchParams.get("limit") || 15)),
-  );
-
-  if (
-    requestedStatus !== "ALL" &&
-    !(PIPELINE_STATUSES as readonly string[]).includes(requestedStatus)
+  if (error instanceof SyntaxError) {
+    status = 400;
+    code = "INVALID_JSON";
+  } else if (
+    name === "ValidationError" ||
+    name === "CastError" ||
+    name === "BSONError"
   ) {
-    return NextResponse.json(
-      {
-        error: `Invalid pipeline status. Expected ALL or one of: ${PIPELINE_STATUSES.join(", ")}`,
-      },
-      { status: 400 },
-    );
+    status = 400;
+    code = name === "ValidationError" ? "VALIDATION_ERROR" : "INVALID_DATABASE_ID";
+  } else if (
+    name === "MongoServerSelectionError" ||
+    name === "MongoNetworkError" ||
+    name === "MongoParseError" ||
+    /ECONN|ENOTFOUND|timed out|server selection/i.test(message)
+  ) {
+    status = 503;
+    code = "DATABASE_UNAVAILABLE";
   }
 
-  const query: Record<string, unknown> = {};
-  if (requestedStatus !== "ALL") {
-    query.status = requestedStatus as PipelineStatus;
+  console.error(`[image-pipeline:${operation}] ${code} ${requestId}`, {
+    name,
+    message,
+  });
+
+  return NextResponse.json(
+    {
+      success: false,
+      error: message || fallback,
+      code,
+      operation,
+      requestId,
+    },
+    { status },
+  );
+}
+
+function unauthorizedResponse(operation: "GET" | "POST" | "PATCH" | "DELETE") {
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Unauthorized",
+      code: "UNAUTHORIZED",
+      operation,
+      requestId: randomUUID(),
+    },
+    { status: 401 },
+  );
+}
+
+function badRequest(operation: "GET" | "POST" | "PATCH" | "DELETE", code: string, error: string) {
+  return NextResponse.json(
+    {
+      success: false,
+      error,
+      code,
+      operation,
+      requestId: randomUUID(),
+    },
+    { status: 400 },
+  );
+}
+
+function notFoundResponse(operation: "GET" | "POST" | "PATCH" | "DELETE", error: string) {
+  return NextResponse.json(
+    {
+      success: false,
+      error,
+      code: "PIPELINE_ITEM_NOT_FOUND",
+      operation,
+      requestId: randomUUID(),
+    },
+    { status: 404 },
+  );
+}
+
+export async function GET(request: Request) {
+  let session;
+  try {
+    session = await getSession();
+  } catch (error) {
+    return errorResponse("GET", error, "Failed to verify authentication");
   }
-  if (search) {
-    const searchRegex = new RegExp(search, "i");
-    query.$or = [
-      { fileName: searchRegex },
-      { "gemini.title": searchRegex },
-      { "gemini.description": searchRegex },
-      { categories: searchRegex },
-    ];
-  }
+  if (!session) return unauthorizedResponse("GET");
 
   try {
+    await dbConnect();
+
+    const requestUrl = new URL(request.url);
+    const requestedStatus = (requestUrl.searchParams.get("status") || "ALL")
+      .trim()
+      .toUpperCase();
+    const search = requestUrl.searchParams.get("search")?.trim() || "";
+    const offset = Math.max(
+      0,
+      Number(requestUrl.searchParams.get("offset") || 0),
+    );
+    const limit = Math.min(
+      50,
+      Math.max(10, Number(requestUrl.searchParams.get("limit") || 15)),
+    );
+
+    if (
+      requestedStatus !== "ALL" &&
+      !(PIPELINE_STATUSES as readonly string[]).includes(requestedStatus)
+    ) {
+      return badRequest(
+        "GET",
+        "INVALID_STATUS",
+        `Invalid pipeline status. Expected ALL or one of: ${PIPELINE_STATUSES.join(", ")}`,
+      );
+    }
+
+    const query: Record<string, unknown> = {};
+    if (requestedStatus !== "ALL") {
+      query.status = requestedStatus as PipelineStatus;
+    }
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+      query.$or = [
+        { fileName: searchRegex },
+        { "gemini.title": searchRegex },
+        { "gemini.description": searchRegex },
+        { categories: searchRegex },
+      ];
+    }
+
     const [items, total] = await Promise.all([
       ImagePipeline.find(query)
         .sort({ updatedAt: -1, _id: -1 })
@@ -148,25 +241,21 @@ export async function GET(request: Request) {
 
     return NextResponse.json(response);
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to load pipeline from database",
-      },
-      { status: 500 },
-    );
+    return errorResponse("GET", error, "Failed to load pipeline from database");
   }
 }
 
 export async function POST(request: Request) {
-  const session = await getSession();
-  if (!session)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  await dbConnect();
+  let session;
   try {
+    session = await getSession();
+  } catch (error) {
+    return errorResponse("POST", error, "Failed to verify authentication");
+  }
+  if (!session) return unauthorizedResponse("POST");
+
+  try {
+    await dbConnect();
     const body = await request.json();
     const {
       fileName,
@@ -184,10 +273,20 @@ export async function POST(request: Request) {
     } = body;
 
     if (!fileName) {
-      return NextResponse.json(
-        { error: "fileName is required" },
-        { status: 400 },
+      return badRequest("POST", "FILE_NAME_REQUIRED", "fileName is required");
+    }
+    if (status !== undefined && !(PIPELINE_STATUSES as readonly string[]).includes(status)) {
+      return badRequest(
+        "POST",
+        "INVALID_STATUS",
+        `Invalid pipeline status. Expected one of: ${PIPELINE_STATUSES.join(", ")}`,
       );
+    }
+    if (
+      (priceActual !== undefined && !Number.isFinite(Number(priceActual))) ||
+      (priceDiscounted !== undefined && !Number.isFinite(Number(priceDiscounted)))
+    ) {
+      return badRequest("POST", "INVALID_PRICE", "Price values must be valid numbers");
     }
 
     const [canonicalCats, canonicalThemes] = await Promise.all([
@@ -242,25 +341,21 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to create pipeline item in database",
-      },
-      { status: 500 },
-    );
+    return errorResponse("POST", error, "Failed to create pipeline item in database");
   }
 }
 
 export async function PATCH(request: Request) {
-  const session = await getSession();
-  if (!session)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  await dbConnect();
+  let session;
   try {
+    session = await getSession();
+  } catch (error) {
+    return errorResponse("PATCH", error, "Failed to verify authentication");
+  }
+  if (!session) return unauthorizedResponse("PATCH");
+
+  try {
+    await dbConnect();
     const body = await request.json();
     const {
       id,
@@ -277,10 +372,23 @@ export async function PATCH(request: Request) {
     } = body;
 
     if (!id && !fileName) {
-      return NextResponse.json(
-        { error: "id or fileName is required" },
-        { status: 400 },
+      return badRequest("PATCH", "ITEM_IDENTIFIER_REQUIRED", "id or fileName is required");
+    }
+    if (id && !mongoose.isValidObjectId(id)) {
+      return badRequest("PATCH", "INVALID_DATABASE_ID", "Invalid pipeline item ID");
+    }
+    if (status !== undefined && !(PIPELINE_STATUSES as readonly string[]).includes(status)) {
+      return badRequest(
+        "PATCH",
+        "INVALID_STATUS",
+        `Invalid pipeline status. Expected one of: ${PIPELINE_STATUSES.join(", ")}`,
       );
+    }
+    if (
+      (priceActual !== undefined && !Number.isFinite(Number(priceActual))) ||
+      (priceDiscounted !== undefined && !Number.isFinite(Number(priceDiscounted)))
+    ) {
+      return badRequest("PATCH", "INVALID_PRICE", "Price values must be valid numbers");
     }
 
     const filter = id ? { _id: id } : { fileName };
@@ -325,10 +433,7 @@ export async function PATCH(request: Request) {
       { new: true },
     );
     if (!updated) {
-      return NextResponse.json(
-        { error: "Pipeline item not found in database" },
-        { status: 404 },
-      );
+      return notFoundResponse("PATCH", "Pipeline item not found in database");
     }
 
     return NextResponse.json({
@@ -351,25 +456,21 @@ export async function PATCH(request: Request) {
       },
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to update pipeline item in database",
-      },
-      { status: 500 },
-    );
+    return errorResponse("PATCH", error, "Failed to update pipeline item in database");
   }
 }
 
 export async function DELETE(request: Request) {
-  const session = await getSession();
-  if (!session)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  await dbConnect();
+  let session;
   try {
+    session = await getSession();
+  } catch (error) {
+    return errorResponse("DELETE", error, "Failed to verify authentication");
+  }
+  if (!session) return unauthorizedResponse("DELETE");
+
+  try {
+    await dbConnect();
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
     const fileName = url.searchParams.get("fileName");
@@ -380,9 +481,10 @@ export async function DELETE(request: Request) {
         .split(",")
         .filter((id) => mongoose.isValidObjectId(id));
       if (!ids.length) {
-        return NextResponse.json(
-          { error: "No valid pipeline item IDs provided" },
-          { status: 400 },
+        return badRequest(
+          "DELETE",
+          "NO_VALID_DATABASE_IDS",
+          "No valid pipeline item IDs provided",
         );
       }
       const res = await ImagePipeline.deleteMany({ _id: { $in: ids } });
@@ -393,39 +495,26 @@ export async function DELETE(request: Request) {
     }
 
     if (!id && !fileName) {
-      return NextResponse.json(
-        { error: "id or fileName is required to delete" },
-        { status: 400 },
+      return badRequest(
+        "DELETE",
+        "ITEM_IDENTIFIER_REQUIRED",
+        "id or fileName is required to delete",
       );
     }
 
     if (id && !mongoose.isValidObjectId(id)) {
-      return NextResponse.json(
-        { error: "Invalid pipeline item ID" },
-        { status: 400 },
-      );
+      return badRequest("DELETE", "INVALID_DATABASE_ID", "Invalid pipeline item ID");
     }
 
     const filter = id ? { _id: id } : { fileName };
     const res = await ImagePipeline.deleteOne(filter);
 
     if (res.deletedCount !== 1) {
-      return NextResponse.json(
-        { error: "Pipeline item was not found in the database" },
-        { status: 404 },
-      );
+      return notFoundResponse("DELETE", "Pipeline item was not found in the database");
     }
 
     return NextResponse.json({ success: true, deletedCount: res.deletedCount });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to delete pipeline item from database",
-      },
-      { status: 500 },
-    );
+    return errorResponse("DELETE", error, "Failed to delete pipeline item from database");
   }
 }

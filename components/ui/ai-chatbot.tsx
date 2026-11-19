@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 
 type ChatMessage = {
   role: "user" | "model";
@@ -18,35 +18,115 @@ type ServiceCard = {
   url: string;
 };
 
-function renderAssistantText(text: string) {
-  const linkPattern = /(\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^)\s]+)\)|https?:\/\/\S+)/g;
-  const content: React.ReactNode[] = [];
+function safeHref(href: string) {
+  if (href.startsWith("http://localhost:3000/")) return href.replace("http://localhost:3000", "");
+  return /^(https?:\/\/|\/(?!\/))/.test(href) ? href : null;
+}
+
+function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
+  const inlinePattern = /(\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^)\s]+)\)|https?:\/\/\S+|`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
+  const content: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = linkPattern.exec(text)) !== null) {
+  while ((match = inlinePattern.exec(text)) !== null) {
     if (match.index > lastIndex) content.push(text.slice(lastIndex, match.index));
-    const href = match[3] || match[0];
-    const safeHref = href.startsWith("http://localhost:3000/")
-      ? href.replace("http://localhost:3000", "")
-      : href;
-    const label = match[2] || match[0];
-    content.push(
-      <a
-        key={`${href}-${match.index}`}
-        href={safeHref}
-        target={safeHref.startsWith("http") ? "_blank" : undefined}
-        rel={safeHref.startsWith("http") ? "noopener noreferrer" : undefined}
-        className="break-all font-semibold underline underline-offset-2"
-      >
-        {label}
-      </a>
-    );
+    const token = match[0];
+    const href = match[3] || (token.startsWith("http") ? token : "");
+    const normalizedHref = href ? safeHref(href) : null;
+
+    if (normalizedHref) {
+      content.push(
+        <a
+          key={`${keyPrefix}-link-${match.index}`}
+          href={normalizedHref}
+          target={normalizedHref.startsWith("http") ? "_blank" : undefined}
+          rel={normalizedHref.startsWith("http") ? "noopener noreferrer" : undefined}
+          className="break-all font-semibold underline underline-offset-2"
+        >
+          {match[2] || token}
+        </a>
+      );
+    } else if (token.startsWith("**") || token.startsWith("__")) {
+      content.push(<strong key={`${keyPrefix}-strong-${match.index}`}>{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith("*") || token.startsWith("_")) {
+      content.push(<em key={`${keyPrefix}-em-${match.index}`}>{token.slice(1, -1)}</em>);
+    } else if (token.startsWith("`")) {
+      content.push(
+        <code key={`${keyPrefix}-code-${match.index}`} className="rounded bg-black/10 px-1 py-0.5 text-[0.9em]">
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
     lastIndex = match.index + match[0].length;
   }
 
   if (lastIndex < text.length) content.push(text.slice(lastIndex));
   return content;
+}
+
+function renderAssistantText(text: string) {
+  const lines = text.split(/\r?\n/);
+  const blocks: ReactNode[] = [];
+  let list: { marker: string; text: string }[] = [];
+  let codeLines: string[] = [];
+  let inCode = false;
+
+  const flushList = () => {
+    if (!list.length) return;
+    const ordered = /^\d+\./.test(list[0].marker);
+    const List = ordered ? "ol" : "ul";
+    blocks.push(
+      <List key={`list-${blocks.length}`} className={`${ordered ? "list-decimal" : "list-disc"} my-1 space-y-1 pl-5`}>
+        {list.map((item, index) => <li key={`${item.marker}-${index}`}>{renderInlineMarkdown(item.text, `list-${blocks.length}-${index}`)}</li>)}
+      </List>
+    );
+    list = [];
+  };
+
+  const flushCode = () => {
+    if (!codeLines.length) return;
+    blocks.push(
+      <pre key={`code-block-${blocks.length}`} className="my-2 overflow-x-auto rounded-xl bg-black/10 p-3 text-xs">
+        <code>{codeLines.join("\n")}</code>
+      </pre>
+    );
+    codeLines = [];
+  };
+
+  lines.forEach((line, index) => {
+    if (line.trim().startsWith("```")) {
+      if (inCode) flushCode();
+      inCode = !inCode;
+      return;
+    }
+    if (inCode) {
+      codeLines.push(line);
+      return;
+    }
+    const listMatch = line.match(/^\s*([-*+]|\d+\.)\s+(.+)$/);
+    if (listMatch) {
+      list.push({ marker: listMatch[1], text: listMatch[2] });
+      return;
+    }
+    flushList();
+    if (!line.trim()) return;
+    const heading = line.match(/^\s*(#{1,3})\s+(.+)$/);
+    if (heading) {
+      const Heading = heading[1].length === 1 ? "h3" : "h4";
+      blocks.push(<Heading key={`heading-${index}`} className="mb-1 mt-2 font-bold">{renderInlineMarkdown(heading[2], `heading-${index}`)}</Heading>);
+      return;
+    }
+    if (line.startsWith(">")) {
+      blocks.push(<blockquote key={`quote-${index}`} className="border-l-2 border-current/30 pl-3 italic opacity-90">{renderInlineMarkdown(line.replace(/^>\s?/, ""), `quote-${index}`)}</blockquote>);
+      return;
+    }
+    blocks.push(<p key={`paragraph-${index}`}>{renderInlineMarkdown(line, `paragraph-${index}`)}</p>);
+  });
+
+  if (inCode) flushCode();
+  flushList();
+  return <div className="space-y-1">{blocks}</div>;
 }
 
 const welcomeMessage: ChatMessage = {
@@ -65,6 +145,12 @@ export default function AiChatbot() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    const openFromBottomNav = () => setOpen(true);
+    window.addEventListener("partyfly:open-chatbot", openFromBottomNav);
+    return () => window.removeEventListener("partyfly:open-chatbot", openFromBottomNav);
+  }, []);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
@@ -96,12 +182,12 @@ export default function AiChatbot() {
   }
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 md:bottom-6 md:right-24">
+    <div className="fixed bottom-6 left-6 z-[70] hidden md:block">
       {open && (
         <section
           role="dialog"
           aria-label="Partyfly AI assistant"
-          className="mb-3 flex h-[min(680px,calc(100vh-7rem))] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+          className="fixed inset-x-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.5rem)] z-[70] flex h-[min(680px,calc(100vh-6rem))] flex-col overflow-hidden rounded-3xl border shadow-2xl sm:inset-x-auto sm:bottom-6 sm:left-6 sm:h-[min(680px,calc(100vh-3rem))] sm:w-[390px]"
           style={{ background: "var(--pf-bg)", borderColor: "var(--pf-border)", boxShadow: "0 24px 80px rgba(30,16,36,.24)" }}
         >
           <header className="flex items-center justify-between bg-linear-to-r from-(--pf-gradient-start) to-(--pf-gradient-mid) px-5 py-4 text-white">
@@ -125,7 +211,7 @@ export default function AiChatbot() {
                     border: message.role === "model" ? "1px solid var(--pf-border)" : "none",
                   }}
                 >
-                  <span className="block whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                  <span className="block break-words [overflow-wrap:anywhere]">
                     {message.role === "model" ? renderAssistantText(message.text) : message.text}
                   </span>
                 </div>
@@ -161,9 +247,18 @@ export default function AiChatbot() {
         </section>
       )}
 
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-label={open ? "Close Partyfly assistant" : "Open Partyfly assistant"} aria-expanded={open} className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-br from-(--pf-gradient-start) via-(--pf-gradient-mid) to-(--pf-gradient-end) text-white shadow-xl shadow-pf-accent/30 transition hover:scale-105 active:scale-95">
-        <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M7 17.5L4 20l.7-4.1A8.5 8.5 0 1 1 20.5 12" /><path d="M8 10h8M8 13h5" /></svg>
-      </button>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open Partyfly assistant"
+          aria-expanded={open}
+          className="flex h-14 w-14 items-center justify-center rounded-full border bg-linear-to-br from-(--pf-gradient-start) via-(--pf-gradient-mid) to-(--pf-gradient-end) text-white shadow-xl shadow-pf-accent/30 transition hover:scale-105 active:scale-95 sm:h-16 sm:w-16"
+          style={{ borderColor: "rgba(255,255,255,0.3)" }}
+        >
+          <svg className="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M7 17.5L4 20l.7-4.1A8.5 8.5 0 1 1 20.5 12" /><path d="M8 10h8M8 13h5" /></svg>
+        </button>
+      )}
     </div>
   );
 }

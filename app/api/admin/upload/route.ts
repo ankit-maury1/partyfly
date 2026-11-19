@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import sharp from "sharp";
+import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 
@@ -11,31 +12,108 @@ const MAX_DIMENSION = 1600;
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
 const IMGBB_TIMEOUT_MS = 30_000;
 
+function uploadError(
+  stage: string,
+  code: string,
+  status: number,
+  error: string,
+  details?: unknown,
+) {
+  const requestId = randomUUID();
+  console.error(`[image-upload:${stage}] ${code} ${requestId}`, details ?? error);
+  return Response.json(
+    {
+      success: false,
+      error,
+      code,
+      stage,
+      requestId,
+    },
+    { status },
+  );
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    let session;
+    try {
+      session = await getSession();
+    } catch (error) {
+      return uploadError(
+        "authentication",
+        "AUTH_CHECK_FAILED",
+        500,
+        "Could not verify authentication",
+        error,
+      );
+    }
+    if (!session) {
+      return uploadError(
+        "authentication",
+        "UNAUTHORIZED",
+        401,
+        "Unauthorized",
+      );
+    }
 
-    const formData = await request.formData();
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch (error) {
+      return uploadError(
+        "multipart-request",
+        "INVALID_MULTIPART_REQUEST",
+        400,
+        "The multipart upload request was malformed",
+        error,
+      );
+    }
     const image = formData.get("image");
 
     if (!(image instanceof File)) {
-      return Response.json({ error: "No image provided" }, { status: 400 });
+      return uploadError(
+        "request-validation",
+        "NO_IMAGE",
+        400,
+        "No image provided",
+      );
     }
 
     // 1. Validate that the uploaded file is actually an image and enforce a maximum upload size
     if (!image.type.startsWith("image/")) {
-      return Response.json({ error: "Uploaded file is not an image" }, { status: 400 });
+      return uploadError(
+        "request-validation",
+        "INVALID_IMAGE_TYPE",
+        400,
+        "Uploaded file is not an image",
+      );
     }
 
     if (image.size > MAX_UPLOAD_SIZE) {
-      return Response.json({ error: "Image size exceeds the 10MB limit" }, { status: 400 });
+      return uploadError(
+        "request-validation",
+        "IMAGE_TOO_LARGE",
+        400,
+        "Image size exceeds the 10MB limit",
+      );
     }
 
     const type = request.nextUrl.searchParams.get("type");
-    const isKidsThemeImage = type === "kids-theme" || type === "kids-themes" || type === "kid-theme";
+    const isKidsThemeImage =
+      type === "kids-theme" || type === "kids-themes" || type === "kid-theme";
 
-    const buffer = Buffer.from(await image.arrayBuffer());
+    let buffer: Buffer;
+    try {
+      buffer = Buffer.from(await image.arrayBuffer());
+    } catch (error) {
+      return uploadError(
+        "request-reading",
+        "IMAGE_READ_FAILED",
+        400,
+        "Could not read the selected image",
+        error,
+      );
+    }
     let processedBuffer: Buffer;
 
     try {
@@ -51,25 +129,34 @@ export async function POST(request: NextRequest) {
           withoutEnlargement: true,
         })
         .webp({
-          quality: isKidsThemeImage ? KIDS_THEME_WEBP_QUALITY : SERVICE_WEBP_QUALITY,
+          quality: isKidsThemeImage
+            ? KIDS_THEME_WEBP_QUALITY
+            : SERVICE_WEBP_QUALITY,
         })
         .toBuffer();
     } catch (error) {
-      console.error("Image processing failed:", error);
-      return Response.json(
-        { error: "The selected image could not be processed. Please choose a JPG, PNG, or WebP image." },
-        { status: 400 }
+      return uploadError(
+        "image-processing",
+        "IMAGE_PROCESSING_FAILED",
+        400,
+        "The selected image could not be processed. Please choose a JPG, PNG, or WebP image.",
+        error,
       );
     }
 
     const base64 = processedBuffer.toString("base64");
 
-    const apiKey = process.env.IMGBB_API_KEY;
-    if (!apiKey) {
-      console.error("Image upload unavailable: IMGBB_API_KEY is not configured");
-      return Response.json(
-        { error: "Image uploads are not configured on this deployment" },
-        { status: 503 }
+    const apiKey = process.env.IMGBB_API_KEY?.trim();
+    if (
+      !apiKey ||
+      apiKey === "YOUR_IMGBB_API_KEY_HERE" ||
+      apiKey.includes("YOUR_")
+    ) {
+      return uploadError(
+        "environment",
+        "IMGBB_API_KEY_MISSING",
+        503,
+        "Image uploads are not configured on this deployment",
       );
     }
 
@@ -85,10 +172,19 @@ export async function POST(request: NextRequest) {
         signal: AbortSignal.timeout(IMGBB_TIMEOUT_MS),
       });
     } catch (error) {
-      const message = error instanceof Error && error.name === "TimeoutError"
-        ? "Image host timed out. Please try again."
-        : "Could not connect to the image host. Please try again.";
-      return Response.json({ error: message }, { status: 502 });
+      const message =
+        error instanceof Error && error.name === "TimeoutError"
+          ? "Image host timed out. Please try again."
+          : "Could not connect to the image host. Please try again.";
+      return uploadError(
+        "imgbb-network",
+        error instanceof Error && error.name === "TimeoutError"
+          ? "IMGBB_TIMEOUT"
+          : "IMGBB_CONNECTION_FAILED",
+        502,
+        message,
+        error,
+      );
     }
 
     const responseText = await res.text();
@@ -100,9 +196,12 @@ export async function POST(request: NextRequest) {
     try {
       data = JSON.parse(responseText);
     } catch {
-      return Response.json(
-        { error: `Image host returned an invalid response (${res.status})` },
-        { status: 502 }
+      return uploadError(
+        "imgbb-response",
+        "IMGBB_INVALID_RESPONSE",
+        502,
+        `Image host returned an invalid response (${res.status})`,
+        { httpStatus: res.status },
       );
     }
 
@@ -110,8 +209,14 @@ export async function POST(request: NextRequest) {
       const errorMessage =
         typeof data.error === "string"
           ? data.error
-          : "Image host rejected the upload";
-      return Response.json({ error: errorMessage }, { status: 502 });
+          : `Image host rejected the upload (HTTP ${res.status})`;
+      return uploadError(
+        "imgbb-upload",
+        "IMGBB_REJECTED",
+        502,
+        errorMessage,
+        { httpStatus: res.status },
+      );
     }
 
     return Response.json({
@@ -120,10 +225,14 @@ export async function POST(request: NextRequest) {
       deleteUrl: data.data.delete_url,
     });
   } catch (error) {
-    console.error("Image upload failed:", error);
-    return Response.json(
-      { error: error instanceof Error ? error.message : "Image upload failed unexpectedly" },
-      { status: 500 }
+    return uploadError(
+      "unexpected",
+      "IMAGE_UPLOAD_INTERNAL_ERROR",
+      500,
+      error instanceof Error
+        ? error.message
+        : "Image upload failed unexpectedly",
+      error,
     );
   }
 }
