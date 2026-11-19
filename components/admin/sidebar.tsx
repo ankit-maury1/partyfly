@@ -8,7 +8,6 @@ import {
   MdCategory,
   MdChildCare,
   MdImage,
-  MdStar,
   MdSettings,
   MdAnalytics,
   MdEventNote,
@@ -19,6 +18,7 @@ import {
   MdPublic,
   MdOpenInNew,
   MdAutoAwesome,
+  MdChat,
 } from "react-icons/md";
 
 interface SidebarProps {
@@ -39,8 +39,8 @@ const navItems = [
   { label: "Categories", href: "/admin/categories", icon: MdCategory },
   { label: "Kids Themes", href: "/admin/kids-themes", icon: MdChildCare },
   { label: "Hero Images", href: "/admin/hero-images", icon: MdImage },
-  { label: "Testimonials", href: "/admin/testimonials", icon: MdStar },
   { label: "Analytics", href: "/admin/analytics", icon: MdAnalytics },
+  { label: "Chat History", href: "/admin/chat-history", icon: MdChat },
   { label: "Site Config", href: "/admin/site-config", icon: MdSettings },
 ];
 

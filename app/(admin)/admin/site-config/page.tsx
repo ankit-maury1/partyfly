@@ -329,14 +329,6 @@ export default function SiteConfigPage() {
                   <div><label className="admin-label">Subtitle</label><input className="admin-input" value={config?.categoriesSection?.subtitle || ""} onChange={e => updateConfig("categoriesSection", "subtitle", e.target.value)} /></div>
                 </div>
               </div>
-              <div style={{ height: 1, background: "var(--admin-border)" }} />
-              <div>
-                <h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, color: "var(--admin-text)" }}>Testimonials Section</h4>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div><label className="admin-label">Heading</label><input className="admin-input" value={config?.testimonialsSection?.heading || ""} onChange={e => updateConfig("testimonialsSection", "heading", e.target.value)} /></div>
-                  <div><label className="admin-label">Subtitle</label><input className="admin-input" value={config?.testimonialsSection?.subtitle || ""} onChange={e => updateConfig("testimonialsSection", "subtitle", e.target.value)} /></div>
-                </div>
-              </div>
             </div>
           )}
 
