@@ -29,6 +29,7 @@ const KidsThemeSchema: Schema = new Schema<IKidsTheme>(
       type: String,
       required: [true, "Slug is required"],
       trim: true,
+      unique: true,
     },
     shortId: {
       type: String,

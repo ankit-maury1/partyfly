@@ -38,19 +38,40 @@ function ThemesIcon({ active }: { active: boolean }) {
   );
 }
 
+function ChatIcon({ active }: { active: boolean }) {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 17.5L4 20l.7-4.1A8.5 8.5 0 1 1 20.5 12" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 13h5" />
+    </svg>
+  );
+}
+
 // ── Bottom Navigation Bar ────────────────────────────────
 export default function BottomNav({ config }: { config: any }) {
   const pathname = usePathname();
   const [themesPopupOpen, setThemesPopupOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+
+  useEffect(() => {
+    const handleChatbotState = (e: Event) => {
+      const customEvent = e as CustomEvent<{ open?: boolean }>;
+      setIsChatOpen(Boolean(customEvent.detail?.open));
+    };
+    window.addEventListener("partyfly:chatbot-state", handleChatbotState);
+    return () => window.removeEventListener("partyfly:chatbot-state", handleChatbotState);
+  }, []);
 
   const navItems = [
     { id: "home",     label: "Home",     href: "/",         icon: HomeIcon },
     { id: "services", label: "Services", href: "/services", icon: ServicesIcon },
     { id: "themes",   label: "Themes",   href: "/themes",   icon: ThemesIcon },
     { id: "contact",  label: "Contact",  href: "/contact",  icon: ContactIcon },
+    { id: "chat",     label: "Chat",     href: "",          icon: ChatIcon },
   ];
 
   const isActive = (item: typeof navItems[0]) => {
+    if (item.id === "chat") return isChatOpen;
     if (!item.href) return false;
     return item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
   };
@@ -65,9 +86,10 @@ export default function BottomNav({ config }: { config: any }) {
     }
   };
 
-  // Close popup on route change
+  // Close popups on route change
   useEffect(() => {
     setThemesPopupOpen(false);
+    window.dispatchEvent(new CustomEvent("partyfly:close-chatbot"));
   }, [pathname]);
 
   const handleGenderSelect = (gender: "girl" | "boy") => {
@@ -246,6 +268,7 @@ export default function BottomNav({ config }: { config: any }) {
             const active = isActive(item);
             const Icon = item.icon;
             const isThemes = item.id === "themes";
+            const isChat = item.id === "chat";
 
             const content = (
               <span className="flex flex-col items-center justify-center gap-0.5 w-full h-full relative">
@@ -295,6 +318,21 @@ export default function BottomNav({ config }: { config: any }) {
                 </span>
               </span>
             );
+
+            if (isChat) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={isChatOpen ? "Hide Partyfly assistant" : "Open Partyfly assistant"}
+                  aria-expanded={isChatOpen}
+                  onClick={() => window.dispatchEvent(new CustomEvent("partyfly:toggle-chatbot"))}
+                  className="flex flex-1 min-h-16 items-center justify-center active:scale-95 transition-transform duration-150"
+                >
+                  {content}
+                </button>
+              );
+            }
 
             return (
               <Link

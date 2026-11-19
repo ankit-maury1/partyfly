@@ -1,9 +1,11 @@
 import { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import Category from "@/models/Category";
 import Service from "@/models/Service";
 import { getSession } from "@/lib/auth";
 import { deleteFromImgbb } from "@/lib/imgbb";
+import { cleanSlug, escapeRegex } from "@/lib/category-theme";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -26,8 +28,46 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     await dbConnect();
     const { id } = await params;
     const body = await request.json();
+
+    if (body.name !== undefined) {
+      body.name = body.name.trim();
+      if (!body.name) {
+        return Response.json({ error: "Category name cannot be empty" }, { status: 400 });
+      }
+      if (!body.slug) {
+        body.slug = cleanSlug(body.name);
+      }
+    }
+
+    if (body.slug !== undefined) {
+      body.slug = cleanSlug(body.slug);
+    }
+
+    if (body.name || body.slug) {
+      const orConditions: any[] = [];
+      if (body.name) {
+        orConditions.push({ name: { $regex: `^${escapeRegex(body.name)}$`, $options: "i" } });
+      }
+      if (body.slug) {
+        orConditions.push({ slug: body.slug });
+      }
+
+      const duplicate = await Category.findOne({
+        _id: { $ne: id },
+        $or: orConditions,
+      }).lean();
+
+      if (duplicate) {
+        return Response.json(
+          { error: `Category "${duplicate.name}" already exists with this name or slug.` },
+          { status: 409 }
+        );
+      }
+    }
+
     const category = await Category.findByIdAndUpdate(id, body, { new: true, runValidators: true }).lean();
     if (!category) return Response.json({ error: "Not found" }, { status: 404 });
+    revalidateTag("categories", "max");
     return Response.json({ category });
   } catch (error: any) {
     return Response.json({ error: error.message }, { status: 500 });

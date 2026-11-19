@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import StatsCard from "@/components/admin/stats-card";
-import { MdDesignServices, MdCategory, MdChildCare, MdImage, MdStar, MdVisibility, MdAdd, MdTrendingUp, MdEventNote } from "react-icons/md";
+import { MdDesignServices, MdCategory, MdChildCare, MdImage, MdVisibility, MdAdd, MdTrendingUp, MdEventNote } from "react-icons/md";
 
 interface RecentService {
   _id: string;
@@ -11,14 +11,6 @@ interface RecentService {
   category?: string | string[];
   imageUrl?: string;
   isActive: boolean;
-}
-
-interface RecentTestimonial {
-  _id: string;
-  name: string;
-  rating?: number;
-  content?: string;
-  review?: string;
 }
 
 interface DashboardData {
@@ -30,7 +22,6 @@ interface DashboardData {
     totalCategories: number;
     totalKidsThemes: number;
     totalHeroImages: number;
-    totalTestimonials: number;
     totalPageViews: number;
     totalBookings: number;
     pendingBookings: number;
@@ -39,7 +30,6 @@ interface DashboardData {
   };
   recentBookings: Array<{ _id: string; bookingReference?: string; customerName: string; serviceName: string; status: string; bookingDate: string }>;
   recentServices: RecentService[];
-  recentTestimonials: RecentTestimonial[];
 }
 
 export default function DashboardPage() {
@@ -93,7 +83,7 @@ export default function DashboardPage() {
   }
   if (!data || !data.stats) return <div className="admin-empty"><div className="admin-empty-icon">!</div>Failed to load dashboard data</div>;
 
-  const { stats, recentServices = [], recentTestimonials = [], recentBookings = [] } = data;
+  const { stats, recentServices = [], recentBookings = [] } = data;
 
   return (
     <div className="admin-animate-in">
@@ -122,7 +112,6 @@ export default function DashboardPage() {
         <StatsCard icon={<MdCategory />} label="Categories" value={stats.totalCategories} color="info" />
         <StatsCard icon={<MdChildCare />} label="Kids Themes" value={stats.totalKidsThemes} color="warning" />
         <StatsCard icon={<MdImage />} label="Hero Images" value={stats.totalHeroImages} color="accent" />
-        <StatsCard icon={<MdStar />} label="Testimonials" value={stats.totalTestimonials} color="success" />
         <StatsCard icon={<MdVisibility />} label="Total Page Views" value={stats.totalPageViews} color="info" />
         <StatsCard icon={<MdDesignServices />} label="Featured Services" value={stats.featuredServices} color="warning" />
         <StatsCard icon={<MdEventNote />} label="Total Booking Requests" value={stats.totalBookings} color="accent" />
@@ -226,39 +215,6 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Recent Testimonials */}
-        <div className="admin-card" style={{ padding: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h3 style={{ fontSize: 15, fontWeight: 700 }}>Recent Testimonials</h3>
-            <Link href="/admin/testimonials" style={{ fontSize: 12, color: "var(--admin-accent)", textDecoration: "none", fontWeight: 600 }}>
-              View All →
-            </Link>
-          </div>
-          {recentTestimonials.length === 0 ? (
-            <p style={{ fontSize: 13, color: "var(--admin-text-muted)" }}>No testimonials yet</p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {recentTestimonials.map((t) => (
-                <div
-                  key={t._id}
-                  style={{
-                    padding: "8px 10px",
-                    borderRadius: 10,
-                    background: "var(--admin-surface)",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{t.name}</span>
-                    <span style={{ fontSize: 12, color: "var(--admin-warning)" }}>{"★".repeat(t.rating || 0)}</span>
-                  </div>
-                  <p style={{ fontSize: 12, color: "var(--admin-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {t.review}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

@@ -27,6 +27,7 @@ const CategorySchema: Schema = new Schema<ICategory>(
       type: String,
       required: [true, "Slug is required"],
       trim: true,
+      unique: true,
     },
     shortId: {
       type: String,

@@ -7,6 +7,13 @@ import ImageUpload from "@/components/admin/image-upload";
 import MultiImageUpload, { ImageType } from "@/components/admin/multi-image-upload";
 import Modal from "@/components/admin/modal";
 import CreatableMultiSelect, { type CreatableOption } from "@/components/admin/creatable-multi-select";
+import {
+  getAdminCategories,
+  getAdminKidsThemes,
+  createAdminCategory,
+  createAdminKidsTheme,
+} from "@/lib/admin-api";
+import { normalizeCategoryList, normalizeThemeList } from "@/lib/category-theme";
 import { MdAdd } from "react-icons/md";
 
 const POPULAR_FEATURES: CreatableOption[] = [
@@ -27,6 +34,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const router = useRouter();
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [categories, setCategories] = useState<any[]>([]);
   const [kidsThemes, setKidsThemes] = useState<any[]>([]);
@@ -51,29 +59,32 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   useEffect(() => {
     Promise.all([
       fetch(`/api/admin/services/${id}`).then(r => r.json()),
-      fetch("/api/admin/categories").then(r => r.json()),
-      fetch("/api/admin/kids-themes").then(r => r.json()),
+      getAdminCategories(),
+      getAdminKidsThemes(),
     ]).then(([serviceData, catData, kidsThemesData]) => {
+      const cats = catData.categories || [];
+      const themes = kidsThemesData.themes || [];
+      setCategories(cats);
+      setKidsThemes(themes);
+
       if (serviceData.service) {
         const s = serviceData.service;
         const initialImages = s.images?.length > 0 ? s.images : (s.imageUrl ? [{ url: s.imageUrl, deleteUrl: s.imageDeleteUrl || "" }] : []);
         originalImagesRef.current = initialImages;
         const initialFormValues = {
           title: s.title || "", slug: s.slug || "", description: s.description || "",
-          category: Array.isArray(s.category) ? s.category : (s.category ? [s.category] : []), 
+          category: normalizeCategoryList(s.category, cats), 
           priceActual: String(s.priceActual || ""),
           priceDiscounted: String(s.priceDiscounted || ""), location: s.location || "Kolkata",
           duration: s.duration || "Standard", imageUrl: s.imageUrl || "", imageDeleteUrl: s.imageDeleteUrl || "", 
           images: initialImages,
           features: s.features || [],
           isActive: s.isActive ?? true, isFeatured: s.isFeatured ?? false, 
-          theme: Array.isArray(s.theme) ? s.theme : (s.theme ? [s.theme] : []),
+          theme: normalizeThemeList(s.theme, themes),
         };
         initialFormRef.current = initialFormValues;
         setForm(initialFormValues);
       }
-      setCategories(catData.categories || []);
-      setKidsThemes(kidsThemesData.themes || []);
     }).finally(() => setFetching(false));
   }, [id]);
 
@@ -139,7 +150,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const categoryOptions = useMemo<CreatableOption[]>(() => {
     return categories.map(c => ({
       label: c.name,
-      value: c.shortId ? `${c.slug}-${c.shortId}` : c.slug,
+      value: c.name,
       icon: c.icon || "🎈",
       description: c.description || undefined,
     }));
@@ -149,7 +160,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
   const kidsThemeOptions = useMemo<CreatableOption[]>(() => {
     return kidsThemes.map(t => ({
       label: t.name,
-      value: t.shortId ? `${t.slug}-${t.shortId}` : t.slug,
+      value: t.name,
       icon: t.icon || "✨",
     }));
   }, [kidsThemes]);
@@ -165,29 +176,13 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
 
   async function handleCreateCategory(name: string): Promise<CreatableOption | null> {
     try {
-      const res = await fetch("/api/admin/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-          icon: "🎉",
-          description: `${name} decoration services`,
-          isActive: true,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to create category");
-      }
-      const data = await res.json();
+      const data = await createAdminCategory(name);
       const createdCat = data.category;
-      const catId = createdCat.shortId ? `${createdCat.slug}-${createdCat.shortId}` : createdCat.slug;
-      setCategories(prev => [...prev, createdCat]);
+      setCategories(prev => [...prev, createdCat as any]);
       showToast(`Category "${createdCat.name}" created!`, "success");
       return {
         label: createdCat.name,
-        value: catId,
+        value: createdCat.name,
         icon: createdCat.icon || "🎉",
       };
     } catch (err: any) {
@@ -198,29 +193,13 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
 
   async function handleCreateTheme(name: string): Promise<CreatableOption | null> {
     try {
-      const res = await fetch("/api/admin/kids-themes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-          icon: "🎈",
-          gender: "both",
-          isActive: true,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to create theme");
-      }
-      const data = await res.json();
+      const data = await createAdminKidsTheme(name);
       const createdTheme = data.theme;
-      const themeId = createdTheme.shortId ? `${createdTheme.slug}-${createdTheme.shortId}` : createdTheme.slug;
-      setKidsThemes(prev => [...prev, createdTheme]);
+      setKidsThemes(prev => [...prev, createdTheme as any]);
       showToast(`Theme "${createdTheme.name}" created!`, "success");
       return {
         label: createdTheme.name,
-        value: themeId,
+        value: createdTheme.name,
         icon: createdTheme.icon || "🎈",
       };
     } catch (err: any) {
@@ -233,6 +212,46 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
     const trimmed = label.trim();
     if (!trimmed) return null;
     return { label: trimmed, value: trimmed, icon: "⭐" };
+  }
+
+  async function handleGenerateAi() {
+    const imageUrl = form.images[0]?.url || form.imageUrl;
+    if (!imageUrl) {
+      showToast("Add a service image before using AI writing.", "error");
+      return;
+    }
+
+    setGeneratingAi(true);
+    try {
+      const response = await fetch("/api/admin/ai-content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageUrl,
+          categories: form.category,
+          kidsThemes: form.theme,
+          current: {
+            title: form.title,
+            description: form.description,
+            features: form.features,
+          },
+          rewrite: Boolean(form.title || form.description || form.features.length),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.gemini) {
+        throw new Error(data.error || "Failed to generate AI content");
+      }
+
+      updateField("title", data.gemini.title);
+      updateField("description", data.gemini.description);
+      updateField("features", data.gemini.features);
+      showToast("AI content generated. Review and save the service.", "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Failed to generate AI content", "error");
+    } finally {
+      setGeneratingAi(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -353,7 +372,19 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--admin-accent)" }}>Basic Info</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <div style={{ gridColumn: "1 / -1" }}>
-              <label className="admin-label">Title *</label>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <label className="admin-label" style={{ marginBottom: 0 }}>Title *</label>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-sm admin-btn-secondary"
+                  onClick={handleGenerateAi}
+                  disabled={generatingAi}
+                  style={{ padding: "5px 9px", fontSize: 12 }}
+                >
+                  {generatingAi ? <span className="admin-spinner" style={{ width: 14, height: 14 }} /> : "✨"}
+                  {form.title || form.description ? "Rewrite with AI" : "Write with AI"}
+                </button>
+              </div>
               <input className="admin-input" value={form.title} onChange={e => updateField("title", e.target.value)} required />
             </div>
 

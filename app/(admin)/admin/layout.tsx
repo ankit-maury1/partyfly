@@ -30,8 +30,8 @@ const pageTitles: Record<string, string> = {
   "/admin/categories": "Categories",
   "/admin/kids-themes": "Kids Themes",
   "/admin/hero-images": "Hero Images",
-  "/admin/testimonials": "Testimonials",
   "/admin/analytics": "Analytics",
+  "/admin/chat-history": "Chat Analytics",
   "/admin/site-config": "Site Configuration",
 };
 

@@ -175,12 +175,12 @@ export async function GET(req: NextRequest) {
       ...(categories as any[]).map((c) => ({
         type: "category",
         title: c.name,
-        slug: c.shortId ? `${c.slug}-${c.shortId}` : c.slug,
+        slug: c.slug,
       })),
       ...(themes as any[]).map((t) => ({
         type: "theme",
         title: t.name,
-        slug: t.shortId ? `${t.slug}-${t.shortId}` : t.slug,
+        slug: t.slug,
       })),
     ];
 

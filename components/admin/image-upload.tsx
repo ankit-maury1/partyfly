@@ -2,6 +2,7 @@
 
 import { useState, useRef, type ChangeEvent } from "react";
 import { useToast } from "./toast";
+import { prepareImageForUpload } from "@/lib/prepare-image-upload";
 
 interface ImageUploadProps {
   value: string;
@@ -62,13 +63,20 @@ export default function ImageUpload({
     onUploadingChange?.(true);
     try {
       const formData = new FormData();
-      formData.append("image", file);
+      formData.append("image", await prepareImageForUpload(file));
 
       const endpoint = uploadType ? `/api/admin/upload?type=${encodeURIComponent(uploadType)}` : "/api/admin/upload";
       const res = await fetch(endpoint, { method: "POST", body: formData });
-      const data = await res.json();
+      const responseText = await res.text();
+      let data: { url?: string; deleteUrl?: string; error?: string } = {};
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error(`Upload failed (${res.status}). The server returned an invalid response.`);
+      }
 
       if (!res.ok) throw new Error(data.error || "Upload failed");
+      if (!data.url) throw new Error(data.error || "Upload did not return an image URL");
 
       setLocalDeleteUrl(data.deleteUrl || "");
       onChange(data.url, data.deleteUrl);
