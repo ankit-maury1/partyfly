@@ -1,14 +1,10 @@
 import { NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
-import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-// Image upload optimization configurations
-const SERVICE_WEBP_QUALITY = 82;
-const KIDS_THEME_WEBP_QUALITY = 65;
-const MAX_DIMENSION = 1600;
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
 const IMGBB_TIMEOUT_MS = 30_000;
 
@@ -98,10 +94,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const type = request.nextUrl.searchParams.get("type");
-    const isKidsThemeImage =
-      type === "kids-theme" || type === "kids-themes" || type === "kid-theme";
-
     let buffer: Buffer;
     try {
       buffer = Buffer.from(await image.arrayBuffer());
@@ -114,37 +106,10 @@ export async function POST(request: NextRequest) {
         error,
       );
     }
-    let processedBuffer: Buffer;
-
-    try {
-      // Decode every image before sending it to ImgBB. This catches files whose
-      // MIME type was spoofed and makes all upload callers use the same format.
-      await sharp(buffer).metadata();
-      processedBuffer = await sharp(buffer)
-        .rotate()
-        .resize({
-          width: MAX_DIMENSION,
-          height: MAX_DIMENSION,
-          fit: "inside",
-          withoutEnlargement: true,
-        })
-        .webp({
-          quality: isKidsThemeImage
-            ? KIDS_THEME_WEBP_QUALITY
-            : SERVICE_WEBP_QUALITY,
-        })
-        .toBuffer();
-    } catch (error) {
-      return uploadError(
-        "image-processing",
-        "IMAGE_PROCESSING_FAILED",
-        400,
-        "The selected image could not be processed. Please choose a JPG, PNG, or WebP image.",
-        error,
-      );
-    }
-
-    const base64 = processedBuffer.toString("base64");
+    // Processing and temporary storage are intentionally omitted. The route
+    // sends the in-memory upload directly to ImgBB, which is also compatible
+    // with Vercel's read-only server filesystem.
+    const base64 = buffer.toString("base64");
 
     const apiKey = process.env.IMGBB_API_KEY?.trim();
     if (

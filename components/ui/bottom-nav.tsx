@@ -51,6 +51,16 @@ function ChatIcon({ active }: { active: boolean }) {
 export default function BottomNav({ config }: { config: any }) {
   const pathname = usePathname();
   const [themesPopupOpen, setThemesPopupOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+
+  useEffect(() => {
+    const handleChatbotState = (e: Event) => {
+      const customEvent = e as CustomEvent<{ open?: boolean }>;
+      setIsChatOpen(Boolean(customEvent.detail?.open));
+    };
+    window.addEventListener("partyfly:chatbot-state", handleChatbotState);
+    return () => window.removeEventListener("partyfly:chatbot-state", handleChatbotState);
+  }, []);
 
   const navItems = [
     { id: "home",     label: "Home",     href: "/",         icon: HomeIcon },
@@ -61,6 +71,7 @@ export default function BottomNav({ config }: { config: any }) {
   ];
 
   const isActive = (item: typeof navItems[0]) => {
+    if (item.id === "chat") return isChatOpen;
     if (!item.href) return false;
     return item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
   };
@@ -75,9 +86,10 @@ export default function BottomNav({ config }: { config: any }) {
     }
   };
 
-  // Close popup on route change
+  // Close popups on route change
   useEffect(() => {
     setThemesPopupOpen(false);
+    window.dispatchEvent(new CustomEvent("partyfly:close-chatbot"));
   }, [pathname]);
 
   const handleGenderSelect = (gender: "girl" | "boy") => {
@@ -312,8 +324,9 @@ export default function BottomNav({ config }: { config: any }) {
                 <button
                   key={item.id}
                   type="button"
-                  aria-label="Open Partyfly assistant"
-                  onClick={() => window.dispatchEvent(new CustomEvent("partyfly:open-chatbot"))}
+                  aria-label={isChatOpen ? "Hide Partyfly assistant" : "Open Partyfly assistant"}
+                  aria-expanded={isChatOpen}
+                  onClick={() => window.dispatchEvent(new CustomEvent("partyfly:toggle-chatbot"))}
                   className="flex flex-1 min-h-16 items-center justify-center active:scale-95 transition-transform duration-150"
                 >
                   {content}
