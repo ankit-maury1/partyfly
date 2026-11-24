@@ -118,9 +118,9 @@ export async function POST(request: NextRequest) {
     if (allServiceIds.size > 0) {
       const allServices = await getServices();
       for (const s of allServices) {
-        if (s._id) serviceMap.set(String(s._id), s);
-        if (s.shortId) serviceMap.set(String(s.shortId), s);
-        if (s.slug) serviceMap.set(String(s.slug), s);
+        if (s._id) serviceMap.set(String(s._id).toLowerCase(), s);
+        if (s.shortId) serviceMap.set(String(s.shortId).toLowerCase(), s);
+        if (s.slug) serviceMap.set(String(s.slug).toLowerCase(), s);
       }
     }
 
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
       let servicesList: any[] | undefined = undefined;
       if (Array.isArray(msg.serviceIds) && msg.serviceIds.length > 0) {
         servicesList = msg.serviceIds
-          .map((id: string) => serviceMap.get(String(id)))
+          .map((id: string) => serviceMap.get(String(id).toLowerCase()))
           .filter(Boolean)
           .map((s: any) => ({
             id: String(s._id),

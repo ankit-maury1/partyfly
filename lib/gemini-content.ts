@@ -2,6 +2,7 @@ import {
   cooldownGeminiModel,
   getAvailableGeminiModels,
   getGeminiApiKey,
+  recordGeminiModelRequest,
 } from "@/lib/gemini-models";
 
 export interface GeminiContent {
@@ -82,6 +83,7 @@ Return ONLY JSON with:
 
   let lastError = "Gemini did not return content";
   for (const model of getAvailableGeminiModels()) {
+    recordGeminiModelRequest(model);
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {

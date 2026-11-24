@@ -20,6 +20,7 @@ import {
   cooldownGeminiModel,
   getAvailableGeminiModels,
   getGeminiApiKey,
+  recordGeminiModelRequest,
 } from "../lib/gemini-models";
 
 // ─── Load Environment Variables ───────────────────────────────────────────────
@@ -217,6 +218,7 @@ Respond ONLY with the JSON object matching the schema. No extra text.`,
   const apiKey = getGeminiApiKey();
 
   for (const modelName of getAvailableGeminiModels()) {
+    recordGeminiModelRequest(modelName);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
     
     try {

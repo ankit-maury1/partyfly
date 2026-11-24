@@ -41,9 +41,9 @@ Gemini features share one ordered model configuration. Add models in `.env.local
 
 ```env
 GEMINI_API_KEY="your-key"
-GEMINI_MODEL_1="gemini-2.5-flash-lite"
-GEMINI_MODEL_2="gemini-3.1-flash-lite"
-GEMINI_MODEL_3="gemini-3.5-flash-lite"
+GEMINI_MODEL_1="gemini-3.1-flash-lite"
+GEMINI_MODEL_2="gemini-3.5-flash-lite"
+GEMINI_MODEL_3="gemini-3-flash-preview"
 ```
 
-The application automatically sorts these variables by number and tries available models in that order. Invalid model IDs are ignored, and models that return errors or time out are skipped for five minutes. Keep API keys and `.env.local` out of source control. Copy `.env.example` to `.env.local` for a safe starting configuration.
+The application automatically sorts these variables by number and tries available models in that order. Invalid model IDs are ignored, and models that return errors or time out are skipped for five minutes. The two Lite models above are treated as the high-volume pool (500 requests/day each); the 20-request/day models are preserved as fallbacks. A 429 cools down only the model that returned it, so healthy models can continue serving requests. Keep API keys and `.env.local` out of source control. Copy `.env.example` to `.env.local` for a safe starting configuration.

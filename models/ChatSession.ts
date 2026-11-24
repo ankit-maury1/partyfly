@@ -7,6 +7,19 @@ export interface IChatMessage {
   timestamp: Date;
 }
 
+export interface IChatBookingState {
+  eventType?: string;
+  theme?: string;
+  eventDate?: string;
+  location?: string;
+  budget?: number;
+  guests?: number;
+  name?: string;
+  phone?: string;
+  notes?: string;
+  expiresAt?: Date;
+}
+
 export interface IChatSession extends Document {
   sessionId: string;
   deviceId: string;
@@ -21,6 +34,7 @@ export interface IChatSession extends Document {
   city: string;
   region: string;
   messages: IChatMessage[];
+  bookingState: IChatBookingState;
   deletedByUser: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +46,22 @@ const ChatMessageSchema = new Schema<IChatMessage>({
   serviceIds: { type: [String], default: undefined },
   timestamp: { type: Date, default: Date.now },
 });
+
+const ChatBookingStateSchema = new Schema<IChatBookingState>(
+  {
+    eventType: { type: String, maxlength: 100 },
+    theme: { type: String, maxlength: 150 },
+    eventDate: { type: String, maxlength: 100 },
+    location: { type: String, maxlength: 150 },
+    budget: { type: Number, min: 0 },
+    guests: { type: Number, min: 0 },
+    name: { type: String, maxlength: 100 },
+    phone: { type: String, maxlength: 30 },
+    notes: { type: String, maxlength: 300 },
+    expiresAt: { type: Date },
+  },
+  { _id: false }
+);
 
 const ChatSessionSchema = new Schema<IChatSession>(
   {
@@ -48,6 +78,7 @@ const ChatSessionSchema = new Schema<IChatSession>(
     city: { type: String, default: "" },
     region: { type: String, default: "" },
     messages: { type: [ChatMessageSchema], default: [] },
+    bookingState: { type: ChatBookingStateSchema, default: () => ({}) },
     deletedByUser: { type: Boolean, default: false },
   },
   { timestamps: true }

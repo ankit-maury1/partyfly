@@ -1,10 +1,20 @@
 import {
+  getModelRequestsToday,
   isModelExhausted,
   markModelExhausted,
+  recordModelRequest,
 } from "./model-exhaustion-cache";
 
 const SEQUENCED_MODEL_PATTERN = /^GEMINI_MODEL_(\d+)$/;
 const SAFE_MODEL_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/;
+const MODEL_DAILY_LIMITS: Record<string, number> = {
+  "gemini-3.1-flash-lite": 500,
+  "gemini-3.5-flash-lite": 500,
+  "gemini-3-flash-preview": 20,
+  "gemini-3.6-flash": 20,
+  "gemini-3.8-flash": 20,
+  "gemini-4-hydrogen": 20,
+};
 
 export function getGeminiApiKey(): string {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -58,8 +68,17 @@ export function getAvailableGeminiModels(): string[] {
       console.info(`[gemini] Skipping temporarily unavailable model: ${model}`);
       return false;
     }
+    const dailyLimit = MODEL_DAILY_LIMITS[model] ?? 20;
+    if (getModelRequestsToday(model) >= dailyLimit) {
+      console.info(`[gemini] Skipping ${model}: daily request budget reached`);
+      return false;
+    }
     return true;
   });
+}
+
+export function recordGeminiModelRequest(model: string): void {
+  recordModelRequest(model);
 }
 
 export function cooldownGeminiModel(model: string, reason: string): void {
