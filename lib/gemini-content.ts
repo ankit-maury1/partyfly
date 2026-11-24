@@ -1,3 +1,9 @@
+import {
+  cooldownGeminiModel,
+  getAvailableGeminiModels,
+  getGeminiApiKey,
+} from "@/lib/gemini-models";
+
 export interface GeminiContent {
   title: string;
   description: string;
@@ -12,15 +18,6 @@ interface GenerateGeminiContentOptions {
   rewrite: boolean;
 }
 
-const CANDIDATE_MODELS = [
-  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-  "gemini-3.5-flash-lite",
-];
-
-function uniqueModels() {
-  return [...new Set(CANDIDATE_MODELS)];
-}
-
 export async function generateGeminiContent({
   imageUrl,
   categories,
@@ -28,10 +25,7 @@ export async function generateGeminiContent({
   current,
   rewrite,
 }: GenerateGeminiContentOptions): Promise<GeminiContent> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "YOUR_GEMINI_API_KEY_HERE") {
-    throw new Error("GEMINI_API_KEY is not configured");
-  }
+  const apiKey = getGeminiApiKey();
 
   const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(15_000) });
   if (!imageResponse.ok) {
@@ -87,7 +81,7 @@ Return ONLY JSON with:
   });
 
   let lastError = "Gemini did not return content";
-  for (const model of uniqueModels()) {
+  for (const model of getAvailableGeminiModels()) {
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
@@ -98,8 +92,9 @@ Return ONLY JSON with:
       }
     );
 
-    if (response.status === 404 || response.status === 503) {
+    if ([408, 429, 500, 502, 503, 504].includes(response.status) || response.status === 404) {
       lastError = `Gemini model ${model} is unavailable`;
+      cooldownGeminiModel(model, `HTTP ${response.status}`);
       continue;
     }
     if (!response.ok) {

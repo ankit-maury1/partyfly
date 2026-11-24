@@ -606,6 +606,87 @@ export default function AdminChatHistoryPage() {
             </table>
           </div>
 
+          {/* ── Mobile Cards View ─────────────────────────────── */}
+          <div className="admin-cards-view" style={{ display: "none", flexDirection: "column", gap: 12 }}>
+            {sessions.map((sess) => {
+              const deviceInfo =
+                [sess.os, sess.browser, sess.deviceModel].filter(Boolean).join(" · ") ||
+                "Unknown Device";
+              const locationInfo =
+                [sess.city, sess.country].filter(Boolean).join(", ") || "Unknown";
+              const rawFirstMsg = sess.messages?.[0]?.text || "No message text";
+              const previewText =
+                rawFirstMsg.length > 80 ? `${rawFirstMsg.slice(0, 80)}...` : rawFirstMsg;
+              const relativeTime = formatRelativeTime(sess.updatedAt || sess.createdAt);
+
+              return (
+                <button
+                  key={sess.sessionId}
+                  type="button"
+                  className="admin-card"
+                  onClick={() => openSessionModal(sess.sessionId)}
+                  style={{
+                    width: "100%",
+                    padding: 16,
+                    textAlign: "left",
+                    border: "1px solid var(--admin-border)",
+                    borderRadius: 12,
+                    background: "var(--admin-surface)",
+                    color: "inherit",
+                    cursor: "pointer",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--admin-text)" }}>
+                        {sess.title || rawFirstMsg}
+                      </div>
+                      {relativeTime && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 4, color: "var(--admin-text-muted)", fontSize: 11 }}>
+                          <MdAccessTime size={12} /> {relativeTime}
+                        </div>
+                      )}
+                    </div>
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        padding: "3px 8px",
+                        borderRadius: 12,
+                        background: "var(--admin-accent-soft)",
+                        color: "var(--admin-accent)",
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {sess.messageCount} {sess.messageCount === 1 ? "msg" : "msgs"}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: 12, color: "var(--admin-text-secondary)", lineHeight: 1.5, marginBottom: 10 }}>
+                    {previewText}
+                  </div>
+
+                  <div style={{ display: "grid", gap: 6, fontSize: 12, color: "var(--admin-text-secondary)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <MdDevices size={15} style={{ color: "var(--admin-accent)", flexShrink: 0 }} />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{deviceInfo}</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <MdLocationOn size={15} style={{ color: "var(--admin-success)", flexShrink: 0 }} />
+                      <span>{locationInfo}</span>
+                    </div>
+                  </div>
+
+                  {sess.deletedByUser && (
+                    <div style={{ marginTop: 10, color: "var(--admin-danger)", fontSize: 11, fontWeight: 700 }}>
+                      Hidden by user
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           {/* ── Pagination Footer ── */}
           <div
             style={{

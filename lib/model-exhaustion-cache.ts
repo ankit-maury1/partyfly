@@ -1,5 +1,5 @@
-// In-process cache tracking which Gemini models are exhausted (quota 429)
-// and for how long. TTL = 5 minutes per model per 429 hit.
+// In-process cache tracking Gemini models that are exhausted or temporarily
+// unavailable. TTL: 5 minutes per model after a failure or timeout.
 
 const EXHAUSTION_TTL_MS = 5 * 60 * 1000; // 5 minutes
 

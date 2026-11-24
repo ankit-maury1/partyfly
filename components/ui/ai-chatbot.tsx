@@ -666,7 +666,7 @@ export default function AiChatbot() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: text,
-            history: messages.slice(-6).map(({ role, text: t }) => ({ role, text: t })),
+            history: messages.slice(-4).map(({ role, text: t }) => ({ role, text: t })),
             sessionId,
             deviceId,
           }),

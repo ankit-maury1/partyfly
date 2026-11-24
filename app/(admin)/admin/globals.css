@@ -556,20 +556,6 @@ body {
   padding-bottom: max(28px, env(safe-area-inset-bottom));
 }
 
-.pull-refresh-indicator {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 999px;
-  background: var(--admin-bg-alt, var(--pf-surface));
-  color: var(--admin-text, var(--pf-text));
-  padding: 8px 14px;
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: var(--admin-shadow-lg, 0 8px 24px rgba(0, 0, 0, .2));
-  border: 1px solid var(--admin-border, var(--pf-border));
-}
-
 .admin-helper-text {
   margin: 8px 0 16px;
   color: var(--admin-text-muted);

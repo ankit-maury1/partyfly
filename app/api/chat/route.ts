@@ -3,7 +3,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { getServices, getSiteConfig } from "@/lib/data-fetchers";
 import { getServiceUrlSlug } from "@/lib/format";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { markModelExhausted, isModelExhausted } from "@/lib/model-exhaustion-cache";
+import {
+  cooldownGeminiModel,
+  getAvailableGeminiModels,
+  getGeminiApiKey,
+} from "@/lib/gemini-models";
 import { parseUserAgent } from "@/lib/ua-parser";
 import dbConnect from "@/lib/mongodb";
 import ChatSession from "@/models/ChatSession";
@@ -16,9 +20,9 @@ type ChatMessage = { role: "user" | "model"; text: string };
 
 const MIN_MESSAGE_LENGTH = 3;
 const MAX_MESSAGE_LENGTH = 500;
-const MAX_HISTORY = 6;
+const MAX_HISTORY = 4;
 const MAX_HISTORY_ITEM_LEN = 250;
-const API_TIMEOUT_MS = 10_000;
+const API_TIMEOUT_MS = 4_500;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -95,21 +99,6 @@ function generateChatTitle(message: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Candidate models
-// ---------------------------------------------------------------------------
-
-const CANDIDATE_MODELS = [
-  process.env.GEMINI_MODEL,
-  "gemini-4-hydrogen",
-  "gemini-3.8-flash",
-  "gemini-flash-latest",
-  "gemini-flash-lite-latest",
-  "gemini-2.5-flash-lite",
-].filter(Boolean) as string[];
-
-const UNIQUE_MODELS = [...new Set(CANDIDATE_MODELS)];
-
-// ---------------------------------------------------------------------------
 // POST Handler
 // ---------------------------------------------------------------------------
 
@@ -132,8 +121,10 @@ export async function POST(request: NextRequest) {
   }
 
   // ---- 2. API Key Guard --------------------------------------------------
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "YOUR_GEMINI_API_KEY_HERE") {
+  let apiKey: string;
+  try {
+    apiKey = getGeminiApiKey();
+  } catch {
     console.error("[chat] GEMINI_API_KEY is not configured");
     return NextResponse.json(
       { error: "The assistant is temporarily unavailable." },
@@ -264,9 +255,10 @@ Return only the JSON object required by the response schema.`;
         { role: "user", parts: [{ text: wrapUserMessage(rawMessage) }] },
       ],
       generationConfig: {
-        temperature: 0.7,
-        topP: 0.95,
-        maxOutputTokens: 600,
+        temperature: 0.6,
+        topP: 0.9,
+        maxOutputTokens: 400,
+        thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: "application/json",
         responseSchema: {
           type: "OBJECT",
@@ -302,34 +294,34 @@ Return only the JSON object required by the response schema.`;
       );
 
     let rawGeminiText = "";
-    const availableModels = UNIQUE_MODELS.filter((m) => {
-      if (isModelExhausted(m)) {
-        console.info(`[chat] Skipping exhausted model: ${m}`);
-        return false;
-      }
-      return true;
-    });
+    const availableModels = getAvailableGeminiModels();
+    if (availableModels.length === 0) {
+      console.warn("[chat] No Gemini models are currently available");
+    }
 
     for (const model of availableModels) {
       try {
         const res = await callGemini(model);
 
-        if (res.status === 404) continue;
-
-        if (res.status === 429) {
-          markModelExhausted(model);
-          console.warn(`[chat] ${model} returned 429 — marked exhausted, trying next`);
+        if (res.status === 404) {
+          cooldownGeminiModel(model, "404 not found");
           continue;
         }
 
-        if (res.status === 503) {
-          console.warn(`[chat] ${model} returned 503, trying next`);
+        if (res.status === 429) {
+          cooldownGeminiModel(model, "429 quota or rate limit");
+          continue;
+        }
+
+        if ([408, 500, 502, 503, 504].includes(res.status)) {
+          cooldownGeminiModel(model, `HTTP ${res.status}`);
           continue;
         }
 
         if (!res.ok) {
           console.error(`[chat] ${model} returned ${res.status}`);
-          break;
+          cooldownGeminiModel(model, `HTTP ${res.status}`);
+          continue;
         }
 
         const result = await res.json();
@@ -353,12 +345,15 @@ Return only the JSON object required by the response schema.`;
           rawGeminiText = extracted;
           break;
         }
+
+        cooldownGeminiModel(model, "empty response");
       } catch (err) {
         if (err instanceof Error && err.name === "TimeoutError") {
           console.warn(`[chat] ${model} timed out after ${API_TIMEOUT_MS}ms`);
         } else {
           console.warn(`[chat] ${model} threw:`, err);
         }
+        cooldownGeminiModel(model, "timeout or request failure");
       }
     }
 
@@ -463,7 +458,7 @@ Return only the JSON object required by the response schema.`;
               },
             },
           },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: "after" }
         );
       } catch (dbErr) {
         console.error("[chat] Failed to persist session:", dbErr);

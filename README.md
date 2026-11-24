@@ -34,3 +34,16 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Gemini model configuration
+
+Gemini features share one ordered model configuration. Add models in `.env.local` using numbered variables:
+
+```env
+GEMINI_API_KEY="your-key"
+GEMINI_MODEL_1="gemini-2.5-flash-lite"
+GEMINI_MODEL_2="gemini-3.1-flash-lite"
+GEMINI_MODEL_3="gemini-3.5-flash-lite"
+```
+
+The application automatically sorts these variables by number and tries available models in that order. Invalid model IDs are ignored, and models that return errors or time out are skipped for five minutes. Keep API keys and `.env.local` out of source control. Copy `.env.example` to `.env.local` for a safe starting configuration.

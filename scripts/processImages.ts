@@ -16,6 +16,11 @@ import fs from "fs";
 import path from "path";
 import FormData from "form-data";
 import fetch from "node-fetch";
+import {
+  cooldownGeminiModel,
+  getAvailableGeminiModels,
+  getGeminiApiKey,
+} from "../lib/gemini-models";
 
 // ─── Load Environment Variables ───────────────────────────────────────────────
 
@@ -34,7 +39,6 @@ if (fs.existsSync(envPath)) {
 }
 
 const IMGBB_API_KEY = process.env.IMGBB_API_KEY || "";
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const SCRIPT_SECRET = process.env.SCRIPT_SECRET || "";
 const NEXT_APP_URL = (process.env.NEXT_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -209,16 +213,11 @@ Respond ONLY with the JSON object matching the schema. No extra text.`,
     },
   };
 
-  const CANDIDATE_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-3.8-flash",
-  ];
+  let lastError: Error | null = null;
+  const apiKey = getGeminiApiKey();
 
-  let lastError: any = null;
-
-  for (const modelName of CANDIDATE_MODELS) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${GEMINI_API_KEY}`;
+  for (const modelName of getAvailableGeminiModels()) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
     
     try {
       const res = await fetch(endpoint, {
@@ -227,23 +226,16 @@ Respond ONLY with the JSON object matching the schema. No extra text.`,
         body: JSON.stringify(requestBody),
       });
 
-      if (res.status === 429) {
-        const err: any = new Error("Gemini rate limit hit (429)");
-        err.isRateLimit = true;
-        throw err;
-      }
-
-      if (res.status === 400) {
+      if ([400, 401, 403].includes(res.status)) {
         const errBody = await res.text();
-        const err: any = new Error("Gemini 400 Invalid Request / API Key: " + errBody);
+        const err: any = new Error(`Gemini authentication/request error ${res.status}: ${errBody}`);
         err.isAuthError = true;
         throw err;
       }
 
-      // If this model is 404 or 503 (high demand), try the next candidate model
-      if (res.status === 404 || res.status === 503) {
+      if ([408, 429, 500, 502, 503, 504].includes(res.status)) {
         const errText = await res.text();
-        console.warn(`    ⚠️  ${modelName} returned ${res.status}. Trying next model...`);
+        cooldownGeminiModel(modelName, `HTTP ${res.status}`);
         lastError = new Error(`${modelName} error (${res.status}): ${errText}`);
         continue;
       }
@@ -429,9 +421,10 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  if (!GEMINI_API_KEY || GEMINI_API_KEY === "YOUR_GEMINI_API_KEY_HERE") {
-    console.error("❌ GEMINI_API_KEY is not set or still set to placeholder!");
-    console.error("👉 Please put your actual Gemini API key in .env.local: GEMINI_API_KEY=\"AIza...\"");
+  try {
+    getGeminiApiKey();
+  } catch {
+    console.error("GEMINI_API_KEY is not configured. Copy .env.example to .env.local and add a valid key.");
     process.exit(1);
   }
 
@@ -467,7 +460,7 @@ async function main(): Promise<void> {
     console.log(`▶️  [${i + 1}/${files.length}] Processing: ${fileName}`);
     const ok = await processSingleImage(imagePath, fileName, state);
 
-    if (!ok && (!GEMINI_API_KEY || GEMINI_API_KEY.length < 10)) {
+    if (!ok) {
       // Stopped due to fatal auth error
       break;
     }
