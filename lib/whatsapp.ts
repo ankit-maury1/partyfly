@@ -5,15 +5,29 @@
 
 import { formatWhatsAppNumber, formatPhoneDisplay } from "@/lib/phone";
 
-function waNumber(config: any): string {
-  const wa = config?.contact?.whatsapp;
+function waNumber(config: unknown): string {
+  const configRecord =
+    typeof config === "object" && config !== null
+      ? (config as Record<string, unknown>)
+      : {};
+  const contact =
+    typeof configRecord.contact === "object" && configRecord.contact !== null
+      ? (configRecord.contact as Record<string, unknown>)
+      : {};
+  const wa =
+    typeof contact.whatsapp === "object" && contact.whatsapp !== null
+      ? (contact.whatsapp as Record<string, unknown>)
+      : contact.whatsapp;
+  const waNumberValue =
+    typeof wa === "object" && wa !== null
+      ? (wa as Record<string, unknown>).number ||
+        (wa as Record<string, unknown>).displayNumber
+      : wa;
   const raw =
-    (typeof wa === "object" ? wa?.number || wa?.displayNumber : null) ||
-    (typeof wa === "string" && wa ? wa : null) ||
-    config?.contact?.phone ||
-    process.env.ADMIN_WHATSAPP_NUMBER ||
+    (typeof waNumberValue === "string" ? waNumberValue : null) ||
+    (typeof contact.phone === "string" ? contact.phone : null) ||
     "";
-  return formatWhatsAppNumber(raw);
+  return formatWhatsAppNumber(raw, "");
 }
 
 export function buildBookingWhatsAppUrl(params: {
@@ -74,6 +88,7 @@ export function buildBookingWhatsAppUrl(params: {
   ].filter((l) => l !== null).join("\n");
 
   const phone = waNumber(config);
+  if (!phone) return "";
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`;
 }
 
@@ -117,5 +132,43 @@ export function buildContactWhatsAppUrl(params: {
   ].filter((l) => l !== null).join("\n");
 
   const phone = waNumber(config);
+  if (!phone) return "";
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`;
+}
+
+export function buildChatLeadWhatsAppUrl(params: {
+  config: unknown;
+  customerName: string;
+  customerPhone: string;
+  eventType?: string;
+  eventDate?: string;
+  location?: string;
+  budget?: number;
+  guests?: number;
+  theme?: string;
+  notes?: string;
+  sessionId: string;
+}): string {
+  const lines = [
+    "Hi PartyFly, I completed a celebration planning chat.",
+    "",
+    `Name: ${params.customerName}`,
+    `Phone: ${formatPhoneDisplay(params.customerPhone)}`,
+    params.eventType ? `Celebration: ${params.eventType}` : null,
+    params.theme ? `Theme: ${params.theme}` : null,
+    params.eventDate ? `Event date: ${params.eventDate}` : null,
+    params.location ? `Location: ${params.location}` : null,
+    params.budget != null
+      ? `Budget: ₹${params.budget.toLocaleString("en-IN")}`
+      : null,
+    params.guests != null ? `Guests: ${params.guests}` : null,
+    params.notes ? `Notes: ${params.notes}` : null,
+    `Chat reference: ${params.sessionId}`,
+    "",
+    "Please contact me to confirm availability and next steps.",
+  ].filter((line): line is string => line !== null).join("\n");
+
+  const phone = waNumber(params.config);
+  if (!phone) return "";
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`;
 }

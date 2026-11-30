@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import dbConnect from "@/lib/mongodb";
 import KidsTheme from "@/models/KidsTheme";
+import { getPublicKidsThemeName } from "@/lib/public-kids-theme-name";
 import crypto from 'crypto';
 
 const girlsThemes = [
@@ -42,14 +43,16 @@ export async function POST() {
 
         // Process Girls Themes
         for (const theme of girlsThemes) {
-            const name = toTitleCase(theme);
-            const slug = slugify(name);
+            const sourceName = toTitleCase(theme);
+            const name = getPublicKidsThemeName(sourceName);
+            const slug = slugify(sourceName);
 
             const existing = await KidsTheme.findOne({ slug });
             if (!existing) {
                 await KidsTheme.create({
                     name,
                     slug,
+                    altText: name,
                     gender: "girl",
                     gradient: "from-fuchsia-400 to-pink-500",
                     shortId: crypto.randomBytes(3).toString("hex"),
@@ -57,6 +60,8 @@ export async function POST() {
                 });
                 created++;
             } else {
+                existing.name = name;
+                existing.altText = name;
                 existing.gender = "girl";
                 existing.gradient = "from-fuchsia-400 to-pink-500";
                 if (!existing.shortId) existing.shortId = crypto.randomBytes(3).toString("hex");
@@ -67,14 +72,16 @@ export async function POST() {
 
         // Process Boys Themes
         for (const theme of boysThemes) {
-            const name = toTitleCase(theme);
-            const slug = slugify(name);
+            const sourceName = toTitleCase(theme);
+            const name = getPublicKidsThemeName(sourceName);
+            const slug = slugify(sourceName);
 
             const existing = await KidsTheme.findOne({ slug });
             if (!existing) {
                 await KidsTheme.create({
                     name,
                     slug,
+                    altText: name,
                     gender: "boy",
                     gradient: "from-blue-400 to-cyan-500",
                     shortId: crypto.randomBytes(3).toString("hex"),
@@ -82,6 +89,8 @@ export async function POST() {
                 });
                 created++;
             } else {
+                existing.name = name;
+                existing.altText = name;
                 existing.gender = "boy";
                 existing.gradient = "from-blue-400 to-cyan-500";
                 if (!existing.shortId) existing.shortId = crypto.randomBytes(3).toString("hex");

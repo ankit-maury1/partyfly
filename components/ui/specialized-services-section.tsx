@@ -33,7 +33,7 @@ const SERVICE_GROUPS: ServiceGroup[] = [
       ["Mahendi decoration", "kids-activities", "wedding"],
       ["Haldi decoration", "holi-decoration", "wedding"],
       ["Ring ceremony", "ring-setup", "engagement"],
-      ["Sangeeta setup", "neon-decoration", "wedding"],
+      ["Sangeet setup", "neon-decoration", "wedding"],
       ["Open area", "banquet-stage-decoration", "wedding"],
     ].map(([title, image, category]) => ({
       title,

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-export type NotificationType = "booking" | "contact";
+export type NotificationType = "booking" | "contact" | "chat";
 
 export interface INotification extends mongoose.Document {
   type: NotificationType;
@@ -19,7 +19,7 @@ const NotificationSchema = new mongoose.Schema<INotification>(
   {
     type: {
       type: String,
-      enum: ["booking", "contact"],
+      enum: ["booking", "contact", "chat"],
       required: true,
       index: true,
     },

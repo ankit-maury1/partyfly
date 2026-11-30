@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getServices, getKidsThemes } from "@/lib/data-fetchers";
 import { getServiceUrlSlug } from "@/lib/format";
+import { getPublicKidsThemeSlug } from "@/lib/public-kids-theme-name";
 import type { IService, ITheme } from "@/types";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
@@ -40,6 +41,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${BASE_URL}/about`,
+      lastModified: lastMod,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${BASE_URL}/faq`,
+      lastModified: lastMod,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: `${BASE_URL}/gallery`,
+      lastModified: lastMod,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
       url: `${BASE_URL}/privacy`,
       lastModified: lastMod,
       changeFrequency: "yearly",
@@ -53,6 +72,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${BASE_URL}/cancellation`,
+      lastModified: lastMod,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${BASE_URL}/delivery-policy`,
       lastModified: lastMod,
       changeFrequency: "yearly",
       priority: 0.3,
@@ -78,7 +103,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Dynamic Theme routes
   const themeRoutes: MetadataRoute.Sitemap = themes.map((theme: ITheme) => {
-    const themeId = theme.slug || theme.shortId || theme._id?.toString();
+    const themeId = getPublicKidsThemeSlug(
+      theme.name,
+      theme.slug || theme.shortId || theme._id?.toString()
+    );
     return {
       url: `${BASE_URL}/themes/${themeId}`,
       lastModified: lastMod,

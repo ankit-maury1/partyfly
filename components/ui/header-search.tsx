@@ -301,7 +301,11 @@ export function DesktopSearch() {
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        collapse();
+        setExpanded(false);
+        setShowDropdown(false);
+        setQuery("");
+        setResults([]);
+        abortRef.current?.abort();
       }
     }
     document.addEventListener("mousedown", handleClick);

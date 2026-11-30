@@ -222,7 +222,7 @@ export default function BottomNav({ config }: { config: any }) {
                   Girl Themes
                 </span>
                 <span className="text-[10px] text-[var(--pf-text-secondary)]">
-                  Princess, Barbie &amp; fairy setups
+                  Princess, fashion &amp; fairy setups
                 </span>
               </div>
             </Link>

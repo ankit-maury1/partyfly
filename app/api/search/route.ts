@@ -3,6 +3,7 @@ import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
+import { getPublicKidsThemeSlug, getPublicKidsThemeName } from "@/lib/public-kids-theme-name";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 // ── Production constants ─────────────────────────────────
@@ -179,8 +180,8 @@ export async function GET(req: NextRequest) {
       })),
       ...(themes as any[]).map((t) => ({
         type: "theme",
-        title: t.name,
-        slug: t.slug,
+        title: getPublicKidsThemeName(t.name, t.slug),
+        slug: getPublicKidsThemeSlug(t.name, t.slug),
       })),
     ];
 

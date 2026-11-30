@@ -8,7 +8,6 @@ import Sidebar from "@/components/admin/sidebar";
 import AdminHeader from "@/components/admin/admin-header";
 import { ToastProvider } from "@/components/admin/toast";
 import NotificationAlert from "@/components/admin/NotificationAlert";
-import PullToRefresh from "@/components/ui/pull-to-refresh";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -193,11 +192,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onToggleTheme={toggleTheme}
             />
 
-            <PullToRefresh>
-              <main className="admin-content">
-                {children}
-              </main>
-            </PullToRefresh>
+            <main className="admin-content">
+              {children}
+            </main>
           </div>
         </ToastProvider>
       </body>

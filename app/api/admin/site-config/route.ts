@@ -22,8 +22,8 @@ export async function GET() {
         typeof config.contact.whatsapp === "object"
           ? config.contact.whatsapp?.number || config.contact.whatsapp?.displayNumber
           : config.contact.whatsapp;
-      const cleanWa = formatWhatsAppNumber(waRaw);
-      const displayWa = formatPhoneDisplay(waRaw);
+      const cleanWa = formatWhatsAppNumber(waRaw, "");
+      const displayWa = formatPhoneDisplay(waRaw, "");
       config.contact.whatsapp = {
         number: cleanWa,
         displayNumber: displayWa,
@@ -32,9 +32,16 @@ export async function GET() {
             ? config.contact.whatsapp?.defaultMessage
             : "") || "Hi! I want to book a decoration.",
       };
-      if (config.contact.phone) {
-        config.contact.phone = formatPhoneDisplay(config.contact.phone);
-      }
+      config.contact.phone = formatPhoneDisplay(
+        config.contact.phone || waRaw,
+        ""
+      );
+    }
+    if (config?.legal?.grievancePhone) {
+      config.legal.grievancePhone = formatPhoneDisplay(
+        config.legal.grievancePhone,
+        ""
+      );
     }
 
     return Response.json({ config });
@@ -65,23 +72,32 @@ export async function PATCH(request: NextRequest) {
 
     // ── Normalize contact.whatsapp and contact.phone in incoming body ──
     if (body?.contact) {
-      if (body.contact.whatsapp) {
+      if (Object.prototype.hasOwnProperty.call(body.contact, "whatsapp")) {
         const waRaw =
           typeof body.contact.whatsapp === "object"
             ? body.contact.whatsapp.number || body.contact.whatsapp.displayNumber
             : body.contact.whatsapp;
         body.contact.whatsapp = {
-          number: formatWhatsAppNumber(waRaw),
-          displayNumber: formatPhoneDisplay(waRaw),
+          number: formatWhatsAppNumber(waRaw, ""),
+          displayNumber: formatPhoneDisplay(waRaw, ""),
           defaultMessage:
             (typeof body.contact.whatsapp === "object"
               ? body.contact.whatsapp.defaultMessage
               : "") || "Hi! I want to book a decoration.",
         };
       }
-      if (body.contact.phone) {
-        body.contact.phone = formatPhoneDisplay(body.contact.phone);
+      if (Object.prototype.hasOwnProperty.call(body.contact, "phone")) {
+        body.contact.phone = formatPhoneDisplay(body.contact.phone, "");
       }
+    }
+    if (
+      body?.legal &&
+      Object.prototype.hasOwnProperty.call(body.legal, "grievancePhone")
+    ) {
+      body.legal.grievancePhone = formatPhoneDisplay(
+        body.legal.grievancePhone,
+        ""
+      );
     }
 
     let config = await SiteConfigModel.findOne();
@@ -98,17 +114,24 @@ export async function PATCH(request: NextRequest) {
               ? (config.contact.whatsapp as any).number || (config.contact.whatsapp as any).displayNumber
               : (config.contact as any).whatsapp;
           (config.contact as any).whatsapp = {
-            number: formatWhatsAppNumber(waRaw),
-            displayNumber: formatPhoneDisplay(waRaw),
+            number: formatWhatsAppNumber(waRaw, ""),
+            displayNumber: formatPhoneDisplay(waRaw, ""),
             defaultMessage:
               (typeof config.contact.whatsapp === "object"
                 ? (config.contact.whatsapp as any).defaultMessage
                 : "") || "Hi! I want to book a decoration.",
           };
         }
-        if (config.contact.phone) {
-          config.contact.phone = formatPhoneDisplay(config.contact.phone);
-        }
+        config.contact.phone = formatPhoneDisplay(
+          config.contact.phone || (config.contact.whatsapp as any)?.number,
+          ""
+        );
+      }
+      if (config.legal?.grievancePhone) {
+        config.legal.grievancePhone = formatPhoneDisplay(
+          config.legal.grievancePhone,
+          ""
+        );
       }
       await config.save();
     }

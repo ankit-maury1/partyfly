@@ -2,6 +2,10 @@ import ServiceCard from "@/components/ui/service-card";
 import ServicesClient from "./ServicesClient";
 import { getCategories, getKidsThemes, getServices } from "@/lib/data-fetchers";
 import { formatDisplaySlug } from "@/lib/format";
+import {
+    getPublicKidsThemeName,
+    getPublicKidsThemeSlug,
+} from "@/lib/public-kids-theme-name";
 import Link from "next/link";
 
 // Revalidate every 5 minutes for services list
@@ -68,25 +72,31 @@ export default async function ServicesPage({ searchParams }: Props) {
     const matchFilter = (
         serviceValues: string[] | string | undefined,
         filterQuery: string | undefined,
-        identifierMap: Record<string, string[]>
+        identifierMap: Record<string, string[]>,
+        normalizeValue?: (value: string) => string
     ) => {
         if (!filterQuery) return true;
         if (!serviceValues) return false;
 
         const rawValues = Array.isArray(serviceValues) ? serviceValues : [serviceValues];
         const normalizedQuery = filterQuery.toLowerCase().trim();
+        const canonicalQuery = normalizeValue
+            ? normalizeValue(normalizedQuery)
+            : normalizedQuery;
 
         // Extract shortId if query is composite (e.g., birthday-b2729d)
         const parts = normalizedQuery.split("-");
         const possibleShortId = parts.length > 1 && /^[a-f0-9]{6}$/i.test(parts[parts.length - 1])
             ? parts[parts.length - 1]
             : null;
-        const textQuery = normalizedQuery.replace(/-?[a-f0-9]{6}$/i, "").replace(/-/g, " ").trim();
+        const textQuery = canonicalQuery.replace(/-?[a-f0-9]{6}$/i, "").replace(/-/g, " ").trim();
 
         // Known targets for this query
         const queryTargets = new Set<string>();
         queryTargets.add(normalizedQuery);
         queryTargets.add(normalizedQuery.replace(/-/g, " "));
+        queryTargets.add(canonicalQuery);
+        queryTargets.add(canonicalQuery.replace(/-/g, " "));
         if (possibleShortId) queryTargets.add(possibleShortId);
         if (textQuery) queryTargets.add(textQuery);
 
@@ -100,9 +110,14 @@ export default async function ServicesPage({ searchParams }: Props) {
         return rawValues.some((val) => {
             if (!val) return false;
             const normVal = val.toLowerCase().trim();
-            const formattedVal = formatDisplaySlug(normVal).toLowerCase();
+            const canonicalVal = normalizeValue ? normalizeValue(normVal) : normVal;
+            const formattedVal = formatDisplaySlug(canonicalVal).toLowerCase();
 
-            if (queryTargets.has(normVal) || queryTargets.has(formattedVal)) return true;
+            if (
+                queryTargets.has(normVal) ||
+                queryTargets.has(canonicalVal) ||
+                queryTargets.has(formattedVal)
+            ) return true;
             if (identifierMap[normVal]) {
                 return identifierMap[normVal].some((id) => queryTargets.has(id));
             }
@@ -120,7 +135,12 @@ export default async function ServicesPage({ searchParams }: Props) {
         if (!service.isActive) return false;
 
         const matchesCat = matchFilter(service.category, categoryQuery, categoryMap);
-        const matchesTheme = matchFilter(service.theme, themeQuery, themeMap);
+        const matchesTheme = matchFilter(
+            service.theme,
+            themeQuery,
+            themeMap,
+            getPublicKidsThemeSlug
+        );
 
         return matchesCat && matchesTheme;
     });
@@ -149,7 +169,10 @@ export default async function ServicesPage({ searchParams }: Props) {
         return match?.name || match?.title || formatDisplaySlug(query);
     };
 
-    const themeLabel = filterLabel(themeQuery, kidsThemes);
+    const rawThemeLabel = filterLabel(themeQuery, kidsThemes);
+    const themeLabel = themeQuery
+        ? getPublicKidsThemeName(rawThemeLabel, themeQuery)
+        : "";
     const categoryLabel = filterLabel(categoryQuery, categories);
     const recommendedServices = allServices.filter((service) => service.isActive).slice(0, 3);
 

@@ -18,6 +18,15 @@ export interface ISiteConfig extends Document {
     email: string;
     phone: string;
   };
+  legal?: {
+    developerName: string;
+    operatorName: string;
+    businessAddress: string;
+    grievanceOfficerName: string;
+    grievanceEmail: string;
+    grievancePhone: string;
+    supportHours: string;
+  };
   social: {
     instagram: string;
     facebook: string;
@@ -79,6 +88,7 @@ export interface ISiteConfig extends Document {
     privacy: string;
     terms: string;
     cancellation: string;
+    delivery: string;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -96,12 +106,21 @@ const SiteConfigSchema: Schema = new Schema<ISiteConfig>(
     },
     contact: {
       whatsapp: {
-        number: { type: String, default: "918318238708" },
-        displayNumber: { type: String, default: "+91 83182 38708" },
+        number: { type: String, default: "" },
+        displayNumber: { type: String, default: "" },
         defaultMessage: { type: String, default: "Hi! I want to book a decoration." },
       },
       email: { type: String, default: "hello@partyfly.in" },
-      phone: { type: String, default: "+91 83182 38708" },
+      phone: { type: String, default: "" },
+    },
+    legal: {
+      developerName: { type: String, default: "" },
+      operatorName: { type: String, default: "" },
+      businessAddress: { type: String, default: "" },
+      grievanceOfficerName: { type: String, default: "" },
+      grievanceEmail: { type: String, default: "" },
+      grievancePhone: { type: String, default: "" },
+      supportHours: { type: String, default: "" },
     },
     social: {
       instagram: { type: String, default: "https://instagram.com/partyfly" },
@@ -168,6 +187,7 @@ const SiteConfigSchema: Schema = new Schema<ISiteConfig>(
       privacy: { type: String, default: "" },
       terms: { type: String, default: "" },
       cancellation: { type: String, default: "" },
+      delivery: { type: String, default: "" },
     },
   },
   {

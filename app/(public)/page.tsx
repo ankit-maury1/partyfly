@@ -10,7 +10,6 @@ import KidsThemesSection from "@/components/ui/kids-themes-section";
 import SpecializedServicesSection from "@/components/ui/specialized-services-section";
 // Client wrapper that owns ssr:false — must live in a Client Component, not here
 import ClientReviews from "@/components/ui/client-reviews-loader";
-import PullToRefresh from "@/components/ui/pull-to-refresh";
 
 
 // ISR: page regenerates in the background every 5 min; previous version served instantly
@@ -74,8 +73,7 @@ export default async function Home() {
   };
 
   return (
-    <PullToRefresh>
-      <main className="flex flex-col overflow-hidden">
+    <main className="flex flex-col overflow-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }}
@@ -166,7 +164,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      </main>
-    </PullToRefresh>
+    </main>
   );
 }

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import KidsTheme from "@/models/KidsTheme";
+import {
+  getPublicKidsThemeName,
+  getPublicKidsThemeSlug,
+} from "@/lib/public-kids-theme-name";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +18,10 @@ export async function GET() {
 
     return NextResponse.json(
       themes.map((theme: any) => ({
-        name: theme.name,
-        slug: theme.slug,
+        name: getPublicKidsThemeName(theme.name, theme.slug),
+        slug: getPublicKidsThemeSlug(theme.name, theme.slug),
         imageUrl: theme.imageUrl || "",
-        altText: theme.altText || theme.name,
+        altText: getPublicKidsThemeName(theme.altText || theme.name, theme.slug),
         gender: theme.gender || "both",
         shortId: theme.shortId || "",
         order: theme.order || 0,

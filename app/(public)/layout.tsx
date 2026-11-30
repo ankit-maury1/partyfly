@@ -11,8 +11,9 @@ import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import { getPhoneDisplay } from "@/config/site-config";
 import AnimatedBackground from "@/components/ui/animated-background";
-import Tracker from "@/components/public/tracker";
+// import Tracker from "@/components/public/tracker";
 import AiChatbot from "@/components/ui/ai-chatbot";
+import OfflineScreen from "@/components/public/offline-screen";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -79,6 +80,7 @@ export default async function RootLayout({
     telephone: getPhoneDisplay(siteConfig),
     address: {
       "@type": "PostalAddress",
+      streetAddress: siteConfig?.legal?.businessAddress || undefined,
       addressLocality: "Kolkata",
       addressRegion: "West Bengal",
       addressCountry: "IN",
@@ -114,8 +116,9 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col relative z-0">
         <AnimatedBackground />
         <ThemeProvider>
+          <OfflineScreen />
           <Suspense fallback={null}>
-            <Tracker />
+            {/* <Tracker /> */}
           </Suspense>
           <Header config={siteConfig} />
           <div className="flex-1 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pt-[calc(4.5rem+env(safe-area-inset-top))] md:pb-0">

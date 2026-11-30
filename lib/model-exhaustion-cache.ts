@@ -1,9 +1,10 @@
-// In-process cache tracking which Gemini models are exhausted (quota 429)
-// and for how long. TTL = 5 minutes per model per 429 hit.
+// In-process cache tracking Gemini models that are exhausted or temporarily
+// unavailable. TTL: 5 minutes per model after a failure or timeout.
 
 const EXHAUSTION_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 const exhaustedUntil = new Map<string, number>();
+const dailyRequestCounts = new Map<string, { day: string; count: number }>();
 
 export function markModelExhausted(model: string): void {
   const until = Date.now() + EXHAUSTION_TTL_MS;
@@ -36,4 +37,20 @@ export function getExhaustedModels(): string[] {
     else exhaustedUntil.delete(model);
   }
   return result;
+}
+
+export function recordModelRequest(model: string): void {
+  const day = new Date().toISOString().slice(0, 10);
+  const current = dailyRequestCounts.get(model);
+  if (!current || current.day !== day) {
+    dailyRequestCounts.set(model, { day, count: 1 });
+    return;
+  }
+  current.count += 1;
+}
+
+export function getModelRequestsToday(model: string): number {
+  const current = dailyRequestCounts.get(model);
+  const day = new Date().toISOString().slice(0, 10);
+  return current?.day === day ? current.count : 0;
 }

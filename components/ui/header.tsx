@@ -250,7 +250,7 @@ export default function Header({ config }: { config?: ISiteConfig | null }) {
                             Girl
                           </span>
                           <span className="text-[11px] text-[var(--pf-text-secondary)]">
-                            Princess, Barbie &amp; fairy
+                            Princess, fashion &amp; fairy
                           </span>
                         </div>
                       </Link>

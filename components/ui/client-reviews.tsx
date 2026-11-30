@@ -255,10 +255,8 @@ function OverallRating({
 export default function ClientReviews() {
   const [placeData, setPlaceData] = useState<PlaceData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const fetchReviews = useCallback(async (forceRefresh = false) => {
     setLoading(true);
-    setError(null);
 
     // 1. Try localStorage cache first (skip if forceRefresh)
     if (!forceRefresh) {
@@ -301,7 +299,7 @@ export default function ClientReviews() {
       if (stale) {
         setPlaceData(stale);
       } else {
-        setError("Unable to load reviews right now. Please try again later.");
+        setPlaceData(null);
       }
     } finally {
       setLoading(false);
@@ -584,12 +582,6 @@ export default function ClientReviews() {
         }
         .pf-reviews-refresh-btn:hover { opacity: 1; }
 
-        /* ── Error state ── */
-        .pf-reviews-error {
-          padding: 2rem; text-align: center;
-          color: var(--pf-text-secondary); font-size: 0.9rem;
-        }
-
         /* ── Empty state ── */
         .pf-reviews-empty {
           padding: 2rem; text-align: center;
@@ -630,18 +622,7 @@ export default function ClientReviews() {
               <SkeletonCard key={i} />
             ))}
           </div>
-        ) : error ? (
-          <div className="pf-reviews-error" role="alert">
-            <p>{error}</p>
-            <button
-              className="pf-reviews-refresh-btn"
-              style={{ fontSize: "0.9rem", marginTop: "0.5rem" }}
-              onClick={() => fetchReviews(true)}
-            >
-              Try again
-            </button>
-          </div>
-        ) : writtenReviews.length === 0 ? (
+        ) : placeData === null ? null : writtenReviews.length === 0 ? (
           <div className="pf-reviews-empty">
             <p>No written reviews available yet.</p>
           </div>
