@@ -8,6 +8,7 @@ interface RateLimitEntry {
 }
 
 const store = new Map<string, RateLimitEntry>();
+const MAX_ENTRIES = 10_000;
 
 // Clean up expired entries every 5 minutes
 setInterval(() => {
@@ -27,6 +28,15 @@ export function checkRateLimit(
   config: RateLimitConfig = { windowMs: 15 * 60 * 1000, maxAttempts: 10 }
 ): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now();
+  if (store.size >= MAX_ENTRIES && !store.has(identifier)) {
+    for (const [key, entry] of store) {
+      if (now > entry.resetAt) store.delete(key);
+      if (store.size < MAX_ENTRIES) break;
+    }
+    if (store.size >= MAX_ENTRIES) {
+      return { allowed: false, remaining: 0, resetIn: 60_000 };
+    }
+  }
   const entry = store.get(identifier);
 
   if (!entry || now > entry.resetAt) {

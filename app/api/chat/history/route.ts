@@ -6,7 +6,25 @@ import { getServices } from "@/lib/data-fetchers";
 import { getServiceUrlSlug } from "@/lib/format";
 
 function getClientIp(req: NextRequest) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return (
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+    "unknown"
+  );
+}
+
+function isSafeIdentifier(value: string): boolean {
+  return value.length > 0 && value.length <= 128 && /^[\w-]+$/u.test(value);
+}
+
+function isAllowedOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  const allowed = (process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return allowed.includes(origin) || origin === new URL(request.url).origin;
 }
 
 function deriveTitle(title?: string, messages?: { role: string; text: string }[]): string {
@@ -15,7 +33,7 @@ function deriveTitle(title?: string, messages?: { role: string; text: string }[]
   if (firstUser && firstUser.text) {
     const cleaned = firstUser.text
       .replace(/<[^>]*>/g, "")
-      .replace(/[^\w\s₹,.-]/gi, " ")
+      .replace(/[^\p{L}\p{N}\s₹,.-]/gu, " ")
       .replace(/\s+/g, " ")
       .trim();
     if (cleaned) {
@@ -27,12 +45,15 @@ function deriveTitle(title?: string, messages?: { role: string; text: string }[]
 }
 
 export async function GET(request: NextRequest) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
   const { searchParams } = new URL(request.url);
   const deviceId = searchParams.get("deviceId") || "";
   const offset = Math.max(0, parseInt(searchParams.get("offset") || "0", 10));
   const limit = Math.min(30, Math.max(1, parseInt(searchParams.get("limit") || "10", 10)));
 
-  if (!deviceId || deviceId.length < 8) {
+  if (!isSafeIdentifier(deviceId) || deviceId.length < 8) {
     return NextResponse.json({ error: "Invalid device ID." }, { status: 400 });
   }
 
@@ -79,17 +100,25 @@ export async function GET(request: NextRequest) {
 
 // GET full session messages and populate recommended services
 export async function POST(request: NextRequest) {
-  let body: Record<string, unknown>;
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid body." }, { status: 400 });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid body." }, { status: 400 });
+  }
 
-  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
-  const deviceId = typeof body.deviceId === "string" ? body.deviceId : "";
+  const payload = body as Record<string, unknown>;
+  const sessionId = typeof payload.sessionId === "string" ? payload.sessionId : "";
+  const deviceId = typeof payload.deviceId === "string" ? payload.deviceId : "";
 
-  if (!sessionId || !deviceId) {
+  if (!isSafeIdentifier(sessionId) || !isSafeIdentifier(deviceId)) {
     return NextResponse.json({ error: "Missing sessionId or deviceId." }, { status: 400 });
   }
 
@@ -168,11 +197,14 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
   const { searchParams } = new URL(request.url);
   const sessionId = searchParams.get("sessionId") || "";
   const deviceId = searchParams.get("deviceId") || "";
 
-  if (!sessionId || !deviceId) {
+  if (!isSafeIdentifier(sessionId) || !isSafeIdentifier(deviceId)) {
     return NextResponse.json(
       { error: "sessionId and deviceId are required." },
       { status: 400 }
@@ -191,7 +223,7 @@ export async function DELETE(request: NextRequest) {
     await dbConnect();
     // Soft-delete: only marks as deleted for user, admin still sees it
     const result = await ChatSession.updateOne(
-      { sessionId, deviceId },
+      { sessionId, deviceId, deletedByUser: { $ne: true } },
       { $set: { deletedByUser: true } }
     );
 

@@ -9,6 +9,10 @@ import Testimonial from "@/models/Testimonial";
 import HeroImage from "@/models/HeroImage";
 import { getServiceUrlSlug } from "@/lib/format";
 import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
+import {
+  getPublicKidsThemeName,
+  getPublicKidsThemeSlug,
+} from "@/lib/public-kids-theme-name";
 import type { ICategory, ITheme, IService, ISiteConfig, ITestimonial, GooglePlaceData } from "@/types";
 
 export const getHeroImages = cache(
@@ -66,7 +70,7 @@ export const getSiteConfig = cache(
         // Only fetch sections displayed on the public site, excluding unreferenced
         // howItWorks, stats, testimonialsSection, featuredSection, and internal mongo fields
         const config = await SiteConfigModel.findOne()
-          .select("brand contact social seo hero categoriesSection ctaBanner policies -_id")
+          .select("brand contact legal social seo hero categoriesSection ctaBanner policies -_id")
           .lean();
         if (!config) return null;
         
@@ -76,14 +80,14 @@ export const getSiteConfig = cache(
               ? (config.contact as any).whatsapp?.number || (config.contact as any).whatsapp?.displayNumber
               : (config.contact as any).whatsapp;
           (config.contact as any).whatsapp = {
-            number: formatWhatsAppNumber(waRaw),
-            displayNumber: formatPhoneDisplay(waRaw),
+            number: formatWhatsAppNumber(waRaw, ""),
+            displayNumber: formatPhoneDisplay(waRaw, ""),
             defaultMessage:
               (typeof (config.contact as any).whatsapp === "object"
                 ? (config.contact as any).whatsapp?.defaultMessage
                 : "") || "Hi! I want to book a decoration.",
           };
-          (config.contact as any).phone = formatPhoneDisplay(config.contact.phone || waRaw);
+          (config.contact as any).phone = formatPhoneDisplay(config.contact.phone || waRaw, "");
         }
         
         return config as unknown as ISiteConfig;
@@ -170,10 +174,10 @@ export const getKidsThemes = cache(
 
         return themes.map((t: any) => ({
           _id: t._id.toString(),
-          name: t.name,
-          slug: t.slug,
+          name: getPublicKidsThemeName(t.name, t.slug),
+          slug: getPublicKidsThemeSlug(t.name, t.slug),
           imageUrl: t.imageUrl || "",
-          altText: t.altText || t.name,
+          altText: getPublicKidsThemeName(t.altText || t.name, t.slug),
           gender: t.gender || "both",
           shortId: t.shortId || "",
           order: t.order || 0,
@@ -387,7 +391,7 @@ export const getGoogleReviews = cache(
       bootUrl.searchParams.set("w", widgetId);
       bootUrl.searchParams.set(
         "page",
-        process.env.ELFSIGHT_PAGE_URL || "http://localhost:3000/"
+        process.env.ELFSIGHT_PAGE_URL || "https://partyfly.in/"
       );
 
       const bootResponse = await fetch(bootUrl, {

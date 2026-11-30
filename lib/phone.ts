@@ -1,27 +1,26 @@
 /**
  * Comprehensive phone number and WhatsApp number utility for PartyFly.
  * Ensures strict consistency across backend and frontend:
- * - Display format: "+91 83182 38708" (Standard Indian 5-5 grouping with +91)
- * - WhatsApp URL digits: "918318238708" (Clean international digits, no +, no spaces)
- * - Tel link: "tel:+918318238708" (RFC 3966 compliant)
+ * - Display format: "+91 12345 67890" (Standard Indian 5-5 grouping with +91)
+ * - WhatsApp URL digits: "911234567890" (Clean international digits, no +, no spaces)
+ * - Tel link: "tel:+911234567890" (RFC 3966 compliant)
  */
 
-export const DEFAULT_PHONE_RAW = "918318238708";
-export const DEFAULT_PHONE_DISPLAY = "+91 83182 38708";
-export const DEFAULT_PHONE_TEL = `tel:+${DEFAULT_PHONE_RAW}`;
+export const DEFAULT_PHONE_RAW = "";
+export const DEFAULT_PHONE_DISPLAY = "";
+export const DEFAULT_PHONE_TEL = "";
 
 /**
  * Strips all non-digit characters and normalizes Indian country codes.
- * - Handles 10-digit mobile numbers: "8318238708" -> "918318238708"
- * - Handles leading zeros: "08318238708" -> "918318238708"
- * - Handles already prefixed numbers: "+91 83182 38708" -> "918318238708"
+ * - Handles 10-digit mobile numbers by adding India's country code.
+ * - Handles leading zeros and already-prefixed numbers.
  */
 export function cleanPhoneDigits(input?: string | number | null): string {
   if (input == null) return "";
   let digits = String(input).replace(/\D/g, "");
   if (!digits) return "";
 
-  // If 11 digits starting with 0 (e.g., 08318238708), strip leading 0
+  // If 11 digits starting with 0, strip the leading 0.
   if (digits.length === 11 && digits.startsWith("0")) {
     digits = digits.slice(1);
   }
@@ -36,11 +35,11 @@ export function cleanPhoneDigits(input?: string | number | null): string {
 
 /**
  * Returns a standardized display string for phone numbers.
- * Example: "+91 83182 38708"
+ * Example: "+91 12345 67890"
  */
 export function formatPhoneDisplay(
   input?: string | number | null,
-  fallback: string = DEFAULT_PHONE_DISPLAY
+  fallback: string = ""
 ): string {
   const digits = cleanPhoneDigits(input);
   if (!digits) return fallback;
@@ -64,12 +63,12 @@ export function formatPhoneDisplay(
 }
 
 /**
- * Returns clean digits suitable for WhatsApp links (e.g. "918318238708").
+ * Returns clean digits suitable for WhatsApp links.
  * Suitable for https://wa.me/<number>
  */
 export function formatWhatsAppNumber(
   input?: string | number | null,
-  fallback: string = DEFAULT_PHONE_RAW
+  fallback: string = ""
 ): string {
   const digits = cleanPhoneDigits(input);
   if (!digits || digits.length < 10) return fallback;
@@ -78,13 +77,14 @@ export function formatWhatsAppNumber(
 
 /**
  * Returns RFC 3966 compliant tel: URI without spaces or dashes.
- * Example: "tel:+918318238708"
+ * Example: "tel:+911234567890"
  */
 export function formatPhoneTel(
   input?: string | number | null,
-  fallback: string = DEFAULT_PHONE_RAW
+  fallback: string = ""
 ): string {
-  const digits = cleanPhoneDigits(input) || fallback;
+  const digits = cleanPhoneDigits(input) || cleanPhoneDigits(fallback);
+  if (!digits) return "";
   return `tel:+${digits}`;
 }
 
@@ -94,7 +94,7 @@ export function formatPhoneTel(
  */
 export function getSitePhoneDisplay(
   config?: Record<string, unknown> | null,
-  fallback: string = DEFAULT_PHONE_DISPLAY
+  fallback: string = ""
 ): string {
   const contact = (config?.contact as Record<string, unknown>) || undefined;
   const wa = (contact?.whatsapp as Record<string, unknown> | string) || undefined;
@@ -111,7 +111,7 @@ export function getSitePhoneDisplay(
  */
 export function getSiteWhatsAppNumber(
   config?: Record<string, unknown> | null,
-  fallback: string = DEFAULT_PHONE_RAW
+  fallback: string = ""
 ): string {
   const contact = (config?.contact as Record<string, unknown>) || undefined;
   const wa = (contact?.whatsapp as Record<string, unknown> | string) || undefined;

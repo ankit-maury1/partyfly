@@ -25,7 +25,7 @@ export interface IChatSession extends Document {
   deviceId: string;
   title: string;
   ipHash: string;        // SHA-256 hash of IP for privacy
-  rawIp: string;         // actual IP, stored for admin geo lookup
+  rawIp: string;         // legacy field; new requests do not persist raw IPs
   userAgent: string;
   deviceModel: string;
   browser: string;
@@ -35,6 +35,8 @@ export interface IChatSession extends Document {
   region: string;
   messages: IChatMessage[];
   bookingState: IChatBookingState;
+  leadHandedOffAt?: Date;
+  leadHandOffStatus?: "pending" | "sent";
   deletedByUser: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -79,6 +81,12 @@ const ChatSessionSchema = new Schema<IChatSession>(
     region: { type: String, default: "" },
     messages: { type: [ChatMessageSchema], default: [] },
     bookingState: { type: ChatBookingStateSchema, default: () => ({}) },
+    leadHandedOffAt: { type: Date, default: null },
+    leadHandOffStatus: {
+      type: String,
+      enum: ["pending", "sent"],
+      default: undefined,
+    },
     deletedByUser: { type: Boolean, default: false },
   },
   { timestamps: true }
@@ -87,6 +95,16 @@ const ChatSessionSchema = new Schema<IChatSession>(
 // Compound index for admin queries
 ChatSessionSchema.index({ createdAt: -1 });
 ChatSessionSchema.index({ deviceId: 1, createdAt: -1 });
+const retentionDays = Number(process.env.CHAT_RETENTION_DAYS || 90);
+const retentionSeconds =
+  Number.isFinite(retentionDays) && retentionDays > 0
+    ? Math.floor(retentionDays * 24 * 60 * 60)
+    : 90 * 24 * 60 * 60;
+
+ChatSessionSchema.index(
+  { updatedAt: 1 },
+  { expireAfterSeconds: retentionSeconds }
+);
 
 const ChatSession: Model<IChatSession> =
   mongoose.models.ChatSession ||

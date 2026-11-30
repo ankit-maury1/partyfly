@@ -154,6 +154,7 @@ export default function SiteConfigPage() {
     { id: "hero", label: "Hero Section" },
     { id: "sections", label: "Section Headings" },
     { id: "cta", label: "CTA Banner" },
+    { id: "legal", label: "Legal & Support" },
     { id: "policies", label: "Policies" },
   ];
 
@@ -214,7 +215,7 @@ export default function SiteConfigPage() {
                 <h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, color: "var(--admin-text)" }}>Contact Details</h4>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                   <div>
-                    <label className="admin-label">WhatsApp Number (e.g., 918318238708)</label>
+                    <label className="admin-label">WhatsApp Number (international digits)</label>
                     <input
                       className="admin-input"
                       value={typeof config?.contact?.whatsapp === "object" ? (config?.contact?.whatsapp?.number || "") : (config?.contact?.whatsapp || "")}
@@ -237,7 +238,7 @@ export default function SiteConfigPage() {
                       }}
                     />
                     <span style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 4, display: "block" }}>
-                      Display format: {formatPhoneDisplay(typeof config?.contact?.whatsapp === "object" ? config?.contact?.whatsapp?.number : config?.contact?.whatsapp)}
+                      Display format: {formatPhoneDisplay(typeof config?.contact?.whatsapp === "object" ? config?.contact?.whatsapp?.number : config?.contact?.whatsapp, "")}
                     </span>
                   </div>
                   <div>
@@ -253,7 +254,7 @@ export default function SiteConfigPage() {
                       }}
                     />
                     <span style={{ fontSize: 11, color: "var(--admin-text-muted)", marginTop: 4, display: "block" }}>
-                      Display format: {formatPhoneDisplay(config?.contact?.phone)}
+                      Display format: {formatPhoneDisplay(config?.contact?.phone, "")}
                     </span>
                   </div>
                   <div style={{ gridColumn: "1 / -1" }}><label className="admin-label">Email</label><input className="admin-input" value={config?.contact?.email || ""} onChange={e => updateConfig("contact", "email", e.target.value)} /></div>
@@ -345,6 +346,24 @@ export default function SiteConfigPage() {
           )}
 
           {/* ── POLICIES ─────────────────────────────────────── */}
+          {activeTab === "legal" && (
+            <div className="admin-animate-in" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <p style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>
+                These database-backed details appear on public contact and policy pages. Keep them accurate and reachable.
+              </p>
+              <div><label className="admin-label">Google Play developer/company name</label><input className="admin-input" value={config?.legal?.developerName || ""} onChange={e => updateConfig("legal", "developerName", e.target.value)} /></div>
+              <div><label className="admin-label">Legal operator name</label><input className="admin-input" value={config?.legal?.operatorName || ""} onChange={e => updateConfig("legal", "operatorName", e.target.value)} /></div>
+              <div><label className="admin-label">Full business address</label><textarea className="admin-textarea" value={config?.legal?.businessAddress || ""} onChange={e => updateConfig("legal", "businessAddress", e.target.value)} rows={3} /></div>
+              <div><label className="admin-label">Grievance Officer name</label><input className="admin-input" value={config?.legal?.grievanceOfficerName || ""} onChange={e => updateConfig("legal", "grievanceOfficerName", e.target.value)} /></div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                <div><label className="admin-label">Grievance email</label><input className="admin-input" type="email" value={config?.legal?.grievanceEmail || ""} onChange={e => updateConfig("legal", "grievanceEmail", e.target.value)} /></div>
+                <div><label className="admin-label">Grievance phone</label><input className="admin-input" type="tel" value={config?.legal?.grievancePhone || ""} onChange={e => updateConfig("legal", "grievancePhone", e.target.value)} /></div>
+              </div>
+              <div><label className="admin-label">Customer support hours</label><input className="admin-input" value={config?.legal?.supportHours || ""} onChange={e => updateConfig("legal", "supportHours", e.target.value)} /></div>
+            </div>
+          )}
+
+          {/* ── POLICIES ─────────────────────────────────────── */}
           {activeTab === "policies" && (
             <div className="admin-animate-in" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <p style={{ fontSize: 12, color: "var(--admin-text-muted)" }}>
@@ -361,6 +380,10 @@ export default function SiteConfigPage() {
               <div>
                 <label className="admin-label">Cancellation and Refund Policy</label>
                 <textarea className="admin-textarea" value={config?.policies?.cancellation || ""} onChange={e => updateConfig("policies", "cancellation", e.target.value)} rows={10} placeholder="Add your approved cancellation policy..." />
+              </div>
+              <div>
+                <label className="admin-label">Service Delivery and Fulfillment Policy</label>
+                <textarea className="admin-textarea" value={config?.policies?.delivery || ""} onChange={e => updateConfig("policies", "delivery", e.target.value)} rows={8} placeholder="Add your approved service delivery policy..." />
               </div>
             </div>
           )}

@@ -139,6 +139,15 @@ export interface ISiteConfig {
     phone?: string;
     email?: string;
   };
+  legal?: {
+    developerName?: string;
+    operatorName?: string;
+    businessAddress?: string;
+    grievanceOfficerName?: string;
+    grievanceEmail?: string;
+    grievancePhone?: string;
+    supportHours?: string;
+  };
   businessHours?: {
     monday?: string;
     tuesday?: string;
@@ -198,6 +207,7 @@ export interface ISiteConfig {
     privacy?: string;
     terms?: string;
     cancellation?: string;
+    delivery?: string;
   };
   socialLinks?: {
     whatsapp?: string | { number?: string; displayNumber?: string; defaultMessage?: string };

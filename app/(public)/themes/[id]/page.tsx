@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getKidsThemes } from "@/lib/data-fetchers";
 import { formatDisplaySlug } from "@/lib/format";
+import {
+  getPublicKidsThemeName,
+  getPublicKidsThemeSlug,
+} from "@/lib/public-kids-theme-name";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
 
@@ -9,7 +13,10 @@ export async function generateStaticParams() {
   try {
     const themes = await getKidsThemes();
     return themes.map((t: any) => ({
-      id: t.slug || t.shortId || t._id?.toString() || "theme",
+      id: getPublicKidsThemeSlug(
+        t.name,
+        t.slug || t.shortId || t._id?.toString()
+      ),
     }));
   } catch {
     return [];
@@ -22,7 +29,10 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const themeName = formatDisplaySlug(id) || "Kids Party Theme";
+  const themeName = getPublicKidsThemeName(
+    formatDisplaySlug(id) || "Kids Party Theme",
+    id
+  );
   const title = `${themeName} Decoration in Kolkata | Partyfly`;
   const description = `Book premium ${themeName} party decoration setup in Kolkata. Custom themes, on-time setup & best packages by Partyfly.`;
   const canonicalUrl = `${BASE_URL}/themes/${id}`;
@@ -55,7 +65,7 @@ export default async function ThemeDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const formattedTitle = formatDisplaySlug(id) || id;
+  const formattedTitle = getPublicKidsThemeName(formatDisplaySlug(id) || id, id);
 
   const jsonLd = {
     "@context": "https://schema.org",

@@ -34,14 +34,14 @@ if (fs.existsSync(envPath)) {
     const eqIdx = trimmed.indexOf("=");
     if (eqIdx === -1) continue;
     const key = trimmed.slice(0, eqIdx).trim();
-    let value = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "");
+    const value = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "");
     if (!process.env[key]) process.env[key] = value;
   }
 }
 
 const IMGBB_API_KEY = process.env.IMGBB_API_KEY || "";
 const SCRIPT_SECRET = process.env.SCRIPT_SECRET || "";
-const NEXT_APP_URL = (process.env.NEXT_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+const NEXT_APP_URL = (process.env.NEXT_APP_URL || "https://partyfly.in").replace(/\/$/, "");
 
 const IMAGES_FOLDER = path.resolve(__dirname, "../images-to-process");
 const STATE_FILE = path.resolve(__dirname, "./progress-state.json");

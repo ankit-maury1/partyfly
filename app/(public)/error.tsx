@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 export default function Error({
   error,
@@ -21,12 +22,12 @@ export default function Error({
           >
             Try Again
           </button>
-          <a
+          <Link
             href="/"
             className="pf-btn pf-btn-secondary rounded-lg px-6 py-3"
           >
             Go Home
-          </a>
+          </Link>
         </div>
       </div>
     </div>

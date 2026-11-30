@@ -644,9 +644,9 @@ export default function AiChatbot() {
       const text = rawText.trim();
       if (!text || loading) return;
 
-      // Client-side validation: min 3 chars
-      if (text.length < 3) {
-        setError("Please type at least 3 characters.");
+      // Client-side validation mirrors the route's lower bound.
+      if (text.length < 1) {
+        setError("Please enter a message.");
         return;
       }
 
@@ -686,6 +686,7 @@ export default function AiChatbot() {
           const decoder = new TextDecoder();
           let buffer = "";
           let streamedText = "";
+          let streamCompleted = false;
 
           const applyEvent = (eventName: string, data: unknown) => {
             if (eventName === "delta") {
@@ -700,7 +701,25 @@ export default function AiChatbot() {
               );
             }
 
+            if (eventName === "replace") {
+              const replacement = (data as { text?: string }).text || "";
+              streamedText = replacement;
+              setMessages((prev) =>
+                prev.map((message, index) =>
+                  index === prev.length - 1
+                    ? { ...message, role: "model", text: replacement }
+                    : message
+                )
+              );
+            }
+
+            if (eventName === "error") {
+              const errorData = data as { message?: string };
+              setError(errorData.message || "Unable to complete the assistant response.");
+            }
+
             if (eventName === "done") {
+              streamCompleted = true;
               const dataRecord = data as {
                 message?: string;
                 services?: ServiceCard[];
@@ -746,6 +765,25 @@ export default function AiChatbot() {
                 // Ignore incomplete events and continue reading.
               }
             }
+          }
+          buffer += decoder.decode();
+          if (buffer.trim()) {
+            let eventName = "message";
+            let payload = "";
+            for (const line of buffer.split(/\r?\n/)) {
+              if (line.startsWith("event: ")) eventName = line.slice(7);
+              if (line.startsWith("data: ")) payload = line.slice(6);
+            }
+            if (payload) {
+              try {
+                applyEvent(eventName, JSON.parse(payload));
+              } catch {
+                // Ignore malformed terminal data.
+              }
+            }
+          }
+          if (!streamCompleted && streamedText.length === 0) {
+            throw new Error("The assistant ended the response unexpectedly.");
           }
         } else {
           const data = await response.json();

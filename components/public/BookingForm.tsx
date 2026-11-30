@@ -317,7 +317,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
         </div>
         <h2 className="mb-2 text-2xl font-extrabold text-(--pf-text)">Booking Received!</h2>
         <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-(--pf-text-secondary)">
-          Thank you, <strong className="text-(--pf-text)">{formData.customerName}</strong>! We've saved your request and shared the next steps below.
+          Thank you, <strong className="text-(--pf-text)">{formData.customerName}</strong>! We&apos;ve saved your request and shared the next steps below.
         </p>
         {bookingReference && (
           <div className="mb-6 rounded-xl border border-(--pf-border) bg-(--pf-surface) px-4 py-3 text-sm">
@@ -451,7 +451,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
           <div className="px-5 pt-6 sm:px-8">
             <div className="mb-5">
               <h2 className="text-lg font-bold text-(--pf-text)">Enter Your Details</h2>
-              <p className="mt-0.5 text-sm text-(--pf-text-secondary)">We'll get in touch shortly to confirm.</p>
+              <p className="mt-0.5 text-sm text-(--pf-text-secondary)">We&apos;ll get in touch shortly to confirm.</p>
             </div>
             <MobileForm
               formData={formData} errors={errors} submitError={submitError}
@@ -545,7 +545,7 @@ export default function BookingForm({ service, whatsappNumber }: BookingFormProp
           <div className="mb-8 max-w-lg">
             <h2 className="text-2xl font-bold text-(--pf-text) xl:text-3xl">Enter Your Details</h2>
             <p className="mt-1.5 text-sm text-(--pf-text-secondary) xl:text-base">
-              We'll get in touch shortly to confirm.
+              We&apos;ll get in touch shortly to confirm.
             </p>
           </div>
 

@@ -41,31 +41,39 @@ function installElfsightInterceptor() {
     const origOpen = XMLHttpRequest.prototype.open;
     const origSend = XMLHttpRequest.prototype.send;
 
-    XMLHttpRequest.prototype.open = function (this: XMLHttpRequest & { _elfsightUrl?: string }, ...args: unknown[]) {
-      const url = args[1];
+    XMLHttpRequest.prototype.open = function (
+      this: XMLHttpRequest & { _elfsightUrl?: string },
+      method: string,
+      url: string | URL,
+      async: boolean = true,
+      username?: string | null,
+      password?: string | null
+    ) {
       this._elfsightUrl = typeof url === "string" ? url : (url as { toString?: () => string })?.toString?.() || "";
-      return (origOpen as Function).apply(this, args);
+      return origOpen.call(this, method, url, async, username, password);
     };
 
-    XMLHttpRequest.prototype.send = function (this: XMLHttpRequest & { _elfsightUrl?: string; _elfsightPatched?: boolean }, ...args: unknown[]) {
-      const xhr = this;
-      const targetUrl = xhr._elfsightUrl || "";
+    XMLHttpRequest.prototype.send = function (
+      this: XMLHttpRequest & { _elfsightUrl?: string; _elfsightPatched?: boolean },
+      body?: Document | XMLHttpRequestBodyInit | null
+    ) {
+      const targetUrl = this._elfsightUrl || "";
 
       if (targetUrl.includes("elfsight.com") || targetUrl.includes("/boot/")) {
         const applyPatch = () => {
-          if (xhr._elfsightPatched) return;
+          if (this._elfsightPatched) return;
           try {
-            const rawText = xhr.responseText;
+            const rawText = this.responseText;
             if (rawText) {
               const patchedText = patchPayload(rawText);
-              Object.defineProperty(xhr, "responseText", {
+              Object.defineProperty(this, "responseText", {
                 get: () => patchedText,
                 configurable: true,
               });
-              Object.defineProperty(xhr, "response", {
+              Object.defineProperty(this, "response", {
                 get: () => {
-                  if (!xhr.responseType || xhr.responseType === "text") return patchedText;
-                  if (xhr.responseType === "json") {
+                  if (!this.responseType || this.responseType === "text") return patchedText;
+                  if (this.responseType === "json") {
                     try {
                       return JSON.parse(patchedText as string);
                     } catch {
@@ -76,7 +84,7 @@ function installElfsightInterceptor() {
                 },
                 configurable: true,
               });
-              xhr._elfsightPatched = true;
+              this._elfsightPatched = true;
             }
           } catch {
             // ignore
@@ -84,27 +92,27 @@ function installElfsightInterceptor() {
         };
 
         let origOnload: ((ev: Event) => unknown) | null = null;
-        Object.defineProperty(xhr, "onload", {
+        Object.defineProperty(this, "onload", {
           get: () => origOnload,
           set: (fn) => {
-            origOnload = function (event: Event) {
+            origOnload = function (this: XMLHttpRequest, event: Event) {
               applyPatch();
-              return fn.apply(xhr, [event]);
+              return fn.apply(this, [event]);
             };
           },
           configurable: true,
         });
 
-        xhr.addEventListener("readystatechange", () => {
-          if (xhr.readyState === 4) applyPatch();
+        this.addEventListener("readystatechange", () => {
+          if (this.readyState === 4) applyPatch();
         }, true);
 
-        xhr.addEventListener("load", () => {
+        this.addEventListener("load", () => {
           applyPatch();
         }, true);
       }
 
-      return (origSend as Function).apply(this, args);
+      return origSend.call(this, body);
     };
   }
 

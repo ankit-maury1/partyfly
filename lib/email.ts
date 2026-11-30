@@ -2,6 +2,15 @@ import nodemailer from "nodemailer";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import { formatPhoneDisplay, formatWhatsAppNumber, formatPhoneTel } from "@/lib/phone";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 // Lazy-initialized transporter (avoids issues if env vars aren't loaded at module level)
 let _transporter: nodemailer.Transporter | null = null;
 
@@ -993,4 +1002,77 @@ export const sendContactAdminNotification = async (params: {
   } catch (error) {
     console.error("Error sending contact admin notification:", error);
   }
+};
+
+export const sendChatLeadAdminNotification = async (params: {
+  adminEmails?: string | string[];
+  customerName: string;
+  customerPhone: string;
+  eventType?: string;
+  theme?: string;
+  eventDate?: string;
+  location?: string;
+  budget?: number;
+  guests?: number;
+  notes?: string;
+  sessionId: string;
+  whatsappUrl: string;
+  adminUrl: string;
+}) => {
+  const transporter = getTransporter();
+  if (!transporter) return;
+
+  const recipients = Array.isArray(params.adminEmails)
+    ? params.adminEmails.filter(Boolean).join(", ")
+    : params.adminEmails ||
+      process.env.ADMIN_EMAIL ||
+      process.env.EMAIL_SERVER_USER;
+
+  if (!recipients) {
+    console.error("No admin recipients defined for chat lead notification email.");
+    return;
+  }
+
+  const details = [
+    ["Name", params.customerName],
+    ["Phone", formatPhoneDisplay(params.customerPhone)],
+    ["Celebration", params.eventType],
+    ["Theme", params.theme],
+    ["Event date", params.eventDate],
+    ["Location", params.location],
+    [
+      "Budget",
+      params.budget != null ? `₹${params.budget.toLocaleString("en-IN")}` : undefined,
+    ],
+    ["Guests", params.guests != null ? String(params.guests) : undefined],
+    ["Notes", params.notes],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+
+  await transporter.sendMail({
+    from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
+    to: recipients,
+    subject: `New chat lead: ${params.customerName} - ${params.eventType || "Celebration enquiry"}`,
+    html: `
+      <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:0 auto;background:#111827;color:#e5e7eb;">
+        <div style="background:linear-gradient(135deg,#d946ef,#ec4899);padding:24px;text-align:center;">
+          <h1 style="color:#fff;font-size:20px;margin:0;">New PartyFly Chat Lead</h1>
+        </div>
+        <div style="padding:24px;">
+          <table style="width:100%;border-collapse:collapse;">
+            ${details.map(([label, value]) => `
+              <tr>
+                <td style="padding:8px 0;color:#9ca3af;width:120px;">${label}</td>
+                <td style="padding:8px 0;color:#fff;font-weight:600;">${escapeHtml(value)}</td>
+              </tr>
+            `).join("")}
+          </table>
+          <p style="margin:20px 0 8px 0;color:#9ca3af;font-size:13px;">Chat reference: ${escapeHtml(params.sessionId)}</p>
+          <p>
+            <a href="${params.whatsappUrl}" style="display:inline-block;background:#22c55e;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:700;">Open WhatsApp</a>
+            <a href="${params.adminUrl}" style="display:inline-block;margin-left:8px;background:#d946ef;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:700;">Open CRM lead</a>
+          </p>
+        </div>
+      </div>
+    `,
+  });
 };
