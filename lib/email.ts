@@ -1018,9 +1018,11 @@ export const sendChatLeadAdminNotification = async (params: {
   sessionId: string;
   whatsappUrl: string;
   adminUrl: string;
-}) => {
+}): Promise<{ sent: boolean; reason?: string }> => {
   const transporter = getTransporter();
-  if (!transporter) return;
+  if (!transporter) {
+    return { sent: false, reason: "Email transporter is not configured." };
+  }
 
   const recipients = Array.isArray(params.adminEmails)
     ? params.adminEmails.filter(Boolean).join(", ")
@@ -1030,7 +1032,7 @@ export const sendChatLeadAdminNotification = async (params: {
 
   if (!recipients) {
     console.error("No admin recipients defined for chat lead notification email.");
-    return;
+    return { sent: false, reason: "No admin recipients defined." };
   }
 
   const details = [
@@ -1048,8 +1050,9 @@ export const sendChatLeadAdminNotification = async (params: {
     ["Notes", params.notes],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
 
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
+  try {
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
     to: recipients,
     subject: `New chat lead: ${params.customerName} - ${params.eventType || "Celebration enquiry"}`,
     html: `
@@ -1075,4 +1078,10 @@ export const sendChatLeadAdminNotification = async (params: {
       </div>
     `,
   });
+  return { sent: true };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : "Failed to send email";
+    console.error("[email] sendChatLeadAdminNotification failed:", err);
+    return { sent: false, reason };
+  }
 };

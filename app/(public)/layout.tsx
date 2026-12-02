@@ -12,7 +12,7 @@ import { getSiteConfig } from "@/lib/data-fetchers";
 import { getPhoneDisplay } from "@/config/site-config";
 import AnimatedBackground from "@/components/ui/animated-background";
 // import Tracker from "@/components/public/tracker";
-import AiChatbot from "@/components/ui/ai-chatbot";
+import LazyAiChatbot from "@/components/ui/lazy-ai-chatbot";
 import OfflineScreen from "@/components/public/offline-screen";
 
 const inter = Inter({
@@ -131,7 +131,7 @@ export default async function RootLayout({
           </div>
           {/* Mobile Bottom Navigation with WhatsApp above */}
           <BottomNav config={siteConfig} />
-          <AiChatbot />
+          <LazyAiChatbot />
         </ThemeProvider>
       </body>
     </html>
