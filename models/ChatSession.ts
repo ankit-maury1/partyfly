@@ -36,7 +36,7 @@ export interface IChatSession extends Document {
   messages: IChatMessage[];
   bookingState: IChatBookingState;
   leadHandedOffAt?: Date;
-  leadHandOffStatus?: "pending" | "sent";
+  leadHandOffStatus?: "pending" | "sent" | "failed";
   deletedByUser: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -84,7 +84,7 @@ const ChatSessionSchema = new Schema<IChatSession>(
     leadHandedOffAt: { type: Date, default: null },
     leadHandOffStatus: {
       type: String,
-      enum: ["pending", "sent"],
+      enum: ["pending", "sent", "failed"],
       default: undefined,
     },
     deletedByUser: { type: Boolean, default: false },
