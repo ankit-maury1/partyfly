@@ -25,8 +25,15 @@ function LoginForm() {
     }
 
     async function checkExistingAuth() {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 10_000);
+
       try {
-        const res = await fetch("/api/admin/auth/me");
+        const res = await fetch("/api/admin/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (res.ok) {
           const data = await res.json();
           if (data?.user) {
@@ -37,6 +44,7 @@ function LoginForm() {
       } catch {
         // Not authenticated or network error
       } finally {
+        window.clearTimeout(timeout);
         setCheckingAuth(false);
       }
     }
@@ -55,10 +63,15 @@ function LoginForm() {
     e.preventDefault();
     setError("");
     setLoading(true);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20_000);
 
     try {
       const res = await fetch("/api/admin/auth/login", {
         method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
@@ -70,10 +83,15 @@ function LoginForm() {
         return;
       }
 
-      router.push("/admin/dashboard");
-    } catch {
-      setError("Network error. Please try again.");
+      window.location.assign("/admin/dashboard");
+    } catch (error) {
+      setError(
+        error instanceof Error && error.name === "AbortError"
+          ? "Sign-in timed out. Check your connection and try again."
+          : "Network error. Please try again."
+      );
     } finally {
+      window.clearTimeout(timeout);
       setLoading(false);
     }
   }
