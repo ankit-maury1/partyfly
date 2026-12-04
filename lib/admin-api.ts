@@ -1,3 +1,7 @@
+import { withTimeout } from "@/lib/with-timeout";
+
+const ADMIN_API_TIMEOUT_MS = 20_000;
+
 export interface AdminPipelineQuery {
   status: string;
   offset: number;
@@ -27,29 +31,51 @@ export interface KidsThemeOption {
 }
 
 export async function adminApi<T>(url: string, init?: RequestInit, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { ...init, signal });
-  const rawBody = await response.text();
-  let data: (T & { error?: string }) | null = null;
+  const requestSignal = signal ?? init?.signal;
 
-  try {
-    data = rawBody ? (JSON.parse(rawBody) as T & { error?: string }) : null;
-  } catch {
-    if (!response.ok) {
-      throw new Error(
-        `Request failed (${response.status}). The server returned an invalid response.`
-      );
+  return withTimeout(async (timeoutSignal) => {
+    const controller = new AbortController();
+    const abortRequest = () => controller.abort();
+    timeoutSignal.addEventListener("abort", abortRequest, { once: true });
+    requestSignal?.addEventListener("abort", abortRequest, { once: true });
+
+    if (timeoutSignal.aborted || requestSignal?.aborted) {
+      controller.abort();
     }
-    throw new Error("The server returned an invalid response.");
-  }
 
-  if (!response.ok) {
-    throw new Error(data?.error || `Request failed (${response.status})`);
-  }
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: controller.signal,
+      });
+      const rawBody = await response.text();
+      let data: (T & { error?: string }) | null = null;
 
-  if (!data) {
-    throw new Error("The server returned an empty response.");
-  }
-  return data;
+      try {
+        data = rawBody ? (JSON.parse(rawBody) as T & { error?: string }) : null;
+      } catch {
+        if (!response.ok) {
+          throw new Error(
+            `Request failed (${response.status}). The server returned an invalid response.`
+          );
+        }
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(data?.error || `Request failed (${response.status})`);
+      }
+
+      if (!data) {
+        throw new Error("The server returned an empty response.");
+      }
+
+      return data;
+    } finally {
+      timeoutSignal.removeEventListener("abort", abortRequest);
+      requestSignal?.removeEventListener("abort", abortRequest);
+    }
+  }, ADMIN_API_TIMEOUT_MS);
 }
 
 // ── Categories & Themes Service Calls ────────────────────────────────────────
