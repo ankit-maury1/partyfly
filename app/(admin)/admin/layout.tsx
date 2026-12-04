@@ -82,7 +82,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
 
       try {
-        const res = await fetch("/api/admin/auth/me");
+        const res = await fetch("/api/admin/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
         if (res.ok) {
           const data = await res.json();
           setUser(data.user);
