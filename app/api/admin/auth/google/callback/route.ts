@@ -1,7 +1,25 @@
-import { NextRequest } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import AdminUser from "@/models/AdminUser";
 import { createSession } from "@/lib/auth";
+import { getSafeAdminRedirect } from "@/lib/admin-redirect";
+
+const OAUTH_COOKIE_PATH = "/api/admin/auth/google/callback";
+
+function redirectAndClearOAuthCookies(url: URL): NextResponse {
+  const response = NextResponse.redirect(url);
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: OAUTH_COOKIE_PATH,
+    maxAge: 0,
+  };
+  response.cookies.set("pf_admin_oauth_state", "", cookieOptions);
+  response.cookies.set("pf_admin_oauth_redirect", "", cookieOptions);
+  return response;
+}
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -9,21 +27,49 @@ export async function GET(request: NextRequest) {
   const error = searchParams.get("error");
   const baseUrl = process.env.NEXTAUTH_URL || "https://partyfly.in";
 
+  const receivedState = searchParams.get("state");
+  const expectedState = request.cookies.get("pf_admin_oauth_state")?.value;
+  const statesMatch =
+    receivedState !== null &&
+    expectedState !== undefined &&
+    Buffer.byteLength(receivedState) === Buffer.byteLength(expectedState) &&
+    timingSafeEqual(Buffer.from(receivedState), Buffer.from(expectedState));
+
+  if (!statesMatch) {
+    return redirectAndClearOAuthCookies(
+      new URL(`/admin/login?error=${encodeURIComponent("Invalid OAuth state")}`, baseUrl)
+    );
+  }
+
   if (error || !code) {
-    return Response.redirect(
-      `${baseUrl}/admin/login?error=${encodeURIComponent(error || "No authorization code received")}`
+    return redirectAndClearOAuthCookies(
+      new URL(
+        `/admin/login?error=${encodeURIComponent(error || "No authorization code received")}`,
+        baseUrl
+      )
     );
   }
 
   try {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      return redirectAndClearOAuthCookies(
+        new URL(
+          `/admin/login?error=${encodeURIComponent("Google OAuth is not configured")}`,
+          baseUrl
+        )
+      );
+    }
+
     // Exchange code for tokens
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
-        client_id: process.env.GOOGLE_CLIENT_ID || "441678635741-etsddumsk8rvdlmt5b1pmd1bbh3v9go7.apps.googleusercontent.com",
-        client_secret: process.env.GOOGLE_CLIENT_SECRET || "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",
+        client_id: clientId,
+        client_secret: clientSecret,
         redirect_uri: `${baseUrl}/api/admin/auth/google/callback`,
         grant_type: "authorization_code",
       }),
@@ -32,8 +78,11 @@ export async function GET(request: NextRequest) {
     const tokenData = await tokenResponse.json();
 
     if (!tokenData.access_token) {
-      return Response.redirect(
-        `${baseUrl}/admin/login?error=${encodeURIComponent("Failed to get access token from Google")}`
+      return redirectAndClearOAuthCookies(
+        new URL(
+          `/admin/login?error=${encodeURIComponent("Failed to get access token from Google")}`,
+          baseUrl
+        )
       );
     }
 
@@ -46,8 +95,11 @@ export async function GET(request: NextRequest) {
     const profile = await profileResponse.json();
 
     if (!profile.email) {
-      return Response.redirect(
-        `${baseUrl}/admin/login?error=${encodeURIComponent("Could not get email from Google")}`
+      return redirectAndClearOAuthCookies(
+        new URL(
+          `/admin/login?error=${encodeURIComponent("Could not get email from Google")}`,
+          baseUrl
+        )
       );
     }
 
@@ -60,14 +112,17 @@ export async function GET(request: NextRequest) {
 
     if (!user) {
       // User NOT in database — show unauthorized page
-      return Response.redirect(
-        `${baseUrl}/admin/unauthorized?email=${encodeURIComponent(profile.email)}`
+      return redirectAndClearOAuthCookies(
+        new URL(`/admin/unauthorized?email=${encodeURIComponent(profile.email)}`, baseUrl)
       );
     }
 
     if (!user.isActive) {
-      return Response.redirect(
-        `${baseUrl}/admin/login?error=${encodeURIComponent("Your account has been deactivated")}`
+      return redirectAndClearOAuthCookies(
+        new URL(
+          `/admin/login?error=${encodeURIComponent("Your account has been deactivated")}`,
+          baseUrl
+        )
       );
     }
 
@@ -87,11 +142,17 @@ export async function GET(request: NextRequest) {
       avatar: user.avatar,
     });
 
-    return Response.redirect(`${baseUrl}/admin/dashboard`);
-  } catch (err: any) {
+    const returnTo =
+      getSafeAdminRedirect(request.cookies.get("pf_admin_oauth_redirect")?.value) ??
+      "/admin/dashboard";
+    return redirectAndClearOAuthCookies(new URL(returnTo, baseUrl));
+  } catch (err: unknown) {
     console.error("Google OAuth callback error:", err);
-    return Response.redirect(
-      `${baseUrl}/admin/login?error=${encodeURIComponent("Authentication failed. Please try again.")}`
+    return redirectAndClearOAuthCookies(
+      new URL(
+        `/admin/login?error=${encodeURIComponent("Authentication failed. Please try again.")}`,
+        baseUrl
+      )
     );
   }
 }

@@ -35,13 +35,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (pathname === "/admin/login" || pathname === "/admin/login/") {
-    if (isValidSession) {
-      return NextResponse.redirect(new URL("/admin/dashboard", request.url));
-    }
-    return NextResponse.next();
-  }
-
   if (pathname === "/admin" || pathname === "/admin/") {
     if (isValidSession) {
       return NextResponse.redirect(new URL("/admin/dashboard", request.url));
@@ -59,7 +52,7 @@ export async function proxy(request: NextRequest) {
 
     if (pathname.startsWith("/admin")) {
       const loginUrl = new URL("/admin/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
+      loginUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
       return NextResponse.redirect(loginUrl);
     }
   }

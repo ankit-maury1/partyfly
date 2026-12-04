@@ -1,13 +1,19 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
-
-// JWT secret — change this in production
-const JWT_SECRET = process.env.JWT_SECRET || "pf_admin_jwt_secret_2026_change_me_later";
-const encodedKey = new TextEncoder().encode(JWT_SECRET);
+import dbConnect from "@/lib/mongodb";
+import AdminUser from "@/models/AdminUser";
 
 const COOKIE_NAME = "pf_admin_session";
 const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function getEncodedKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 // ── JWT Operations ──────────────────────────────────────
 
@@ -24,10 +30,11 @@ export async function signJWT(payload: SessionPayload): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(encodedKey);
+    .sign(getEncodedKey());
 }
 
 export async function verifyJWT(token: string): Promise<SessionPayload | null> {
+  const encodedKey = getEncodedKey();
   try {
     const { payload } = await jwtVerify(token, encodedKey, {
       algorithms: ["HS256"],
@@ -72,7 +79,17 @@ export async function getSession(): Promise<SessionPayload | null> {
   const token = cookieStore.get(COOKIE_NAME)?.value;
 
   if (!token) return null;
-  return verifyJWT(token);
+
+  const session = await verifyJWT(token);
+  if (!session) return null;
+
+  await dbConnect();
+  const activeUser = await AdminUser.exists({
+    _id: session.userId,
+    isActive: true,
+  });
+
+  return activeUser ? session : null;
 }
 
 export async function destroySession(): Promise<void> {

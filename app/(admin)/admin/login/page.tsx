@@ -4,6 +4,10 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { MdLightMode, MdDarkMode } from "react-icons/md";
+import { withTimeout } from "@/lib/with-timeout";
+import { getSafeAdminRedirect } from "@/lib/admin-redirect";
+
+const DEFAULT_ADMIN_REDIRECT = "/admin/dashboard";
 
 function LoginForm() {
   const router = useRouter();
@@ -25,26 +29,21 @@ function LoginForm() {
     }
 
     async function checkExistingAuth() {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 10_000);
-
       try {
-        const res = await fetch("/api/admin/auth/me", {
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.user) {
-            router.replace("/admin/dashboard");
-            return;
-          }
+        const data = await withTimeout(async (signal) => {
+          const res = await fetch("/api/admin/auth/me", {
+            credentials: "same-origin",
+            cache: "no-store",
+            signal,
+          });
+          return res.ok ? res.json() : null;
+        }, 10_000);
+        if (data?.user) {
+          router.replace("/admin/dashboard");
         }
       } catch {
         // Not authenticated or network error
       } finally {
-        window.clearTimeout(timeout);
         setCheckingAuth(false);
       }
     }
@@ -63,27 +62,28 @@ function LoginForm() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 20_000);
 
     try {
-      const res = await fetch("/api/admin/auth/login", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json();
+      const { res, data } = await withTimeout(async (signal) => {
+        const res = await fetch("/api/admin/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        return { res, data: await res.json() };
+      }, 20_000);
 
       if (!res.ok) {
         setError(data.error || "Login failed");
         return;
       }
 
-      window.location.assign("/admin/dashboard");
+      window.location.assign(
+        getSafeAdminRedirect(searchParams.get("redirect")) ?? DEFAULT_ADMIN_REDIRECT
+      );
     } catch (error) {
       setError(
         error instanceof Error && error.name === "AbortError"
@@ -91,13 +91,14 @@ function LoginForm() {
           : "Network error. Please try again."
       );
     } finally {
-      window.clearTimeout(timeout);
       setLoading(false);
     }
   }
 
   function handleGoogleLogin() {
-    window.location.href = "/api/admin/auth/google";
+    const redirect = getSafeAdminRedirect(searchParams.get("redirect"));
+    const query = redirect ? `?redirect=${encodeURIComponent(redirect)}` : "";
+    window.location.href = `/api/admin/auth/google${query}`;
   }
 
   if (checkingAuth) {
