@@ -4,13 +4,13 @@ import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import crypto from "crypto";
 import { normalizeCategoryList, normalizeThemeList, escapeRegex, cleanSlug } from "@/lib/category-theme";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     await dbConnect();
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     await dbConnect();

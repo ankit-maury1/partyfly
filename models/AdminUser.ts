@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import { ADMIN_ROLES, DEFAULT_ADMIN_ROLE, type AdminRole } from "@/lib/roles";
 
 export interface IFcmToken {
   token: string;
@@ -12,7 +13,7 @@ export interface IAdminUser extends Document {
   password: string;
   avatar: string;
   provider: "email" | "google";
-  role: "admin" | "superadmin";
+  role: AdminRole;
   isActive: boolean;
   lastLogin: Date | null;
   fcmTokens?: IFcmToken[];
@@ -50,8 +51,8 @@ const AdminUserSchema: Schema = new Schema<IAdminUser>(
     },
     role: {
       type: String,
-      enum: ["admin", "superadmin"],
-      default: "admin",
+      enum: ADMIN_ROLES,
+      default: DEFAULT_ADMIN_ROLE,
     },
     isActive: {
       type: Boolean,

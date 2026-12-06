@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
         error,
       );
     }
-    if (!session) {
+    if (!hasAdminAccess(session)) {
       return uploadError(
         "authentication",
         "UNAUTHORIZED",

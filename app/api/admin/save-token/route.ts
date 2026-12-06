@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import AdminUser from "@/models/AdminUser";
-import { getSession, verifyJWT } from "@/lib/auth";
+import { getSession, hasAdminAccess, verifyJWT } from "@/lib/auth";
 
 /**
  * Helper to authenticate the admin from either session cookies or Bearer token
@@ -9,14 +9,14 @@ import { getSession, verifyJWT } from "@/lib/auth";
 async function authenticateAdmin(req: NextRequest) {
   // 1. Try standard cookie session
   let session = await getSession();
-  if (session) return session;
+  if (hasAdminAccess(session)) return session;
 
   // 2. Try Authorization header (Bearer token)
   const authHeader = req.headers.get("authorization");
   if (authHeader && authHeader.startsWith("Bearer ")) {
     const jwtToken = authHeader.substring(7).trim();
     session = await verifyJWT(jwtToken);
-    if (session) return session;
+    if (hasAdminAccess(session)) return session;
   }
 
   return null;

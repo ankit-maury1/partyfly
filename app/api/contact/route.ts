@@ -10,6 +10,7 @@ import { formatPhoneDisplay } from "@/lib/phone";
 import dbConnect from "@/lib/mongodb";
 import Notification from "@/models/Notification";
 import AdminUser from "@/models/AdminUser";
+import { ADMIN_ROLES } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -104,7 +105,12 @@ export async function POST(req: NextRequest) {
     // Fetch active admin emails with fallback
     let adminEmails: string[] = [];
     try {
-      const admins = await AdminUser.find({ isActive: true }).select("email").lean();
+      const admins = await AdminUser.find({
+        isActive: true,
+        $or: [{ role: { $in: ADMIN_ROLES } }, { role: { $exists: false } }],
+      })
+        .select("email")
+        .lean();
       adminEmails = admins.map((a: any) => a.email).filter(Boolean);
     } catch (e) {
       console.error("[contact] Error fetching admin emails:", e);

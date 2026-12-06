@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import { deleteFromImgbb } from "@/lib/imgbb";
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const { deleteUrl } = await request.json();

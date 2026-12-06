@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import KidsTheme from "@/models/KidsTheme";
 import { getPublicKidsThemeName } from "@/lib/public-kids-theme-name";
@@ -36,6 +37,11 @@ function toTitleCase(str: string) {
 
 export async function POST() {
     try {
+        const session = await getSession();
+        if (!hasAdminAccess(session)) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
         await dbConnect();
 
         let created = 0;

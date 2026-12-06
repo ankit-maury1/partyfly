@@ -6,11 +6,11 @@ import KidsTheme from "@/models/KidsTheme";
 import Testimonial from "@/models/Testimonial";
 import PageView from "@/models/PageView";
 import Booking from "@/models/Booking";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     await dbConnect();

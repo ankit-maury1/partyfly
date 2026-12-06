@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import ChatSession from "@/models/ChatSession";
 import { getServices } from "@/lib/data-fetchers";
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Auth check failed." }, { status: 500 });
   }
-  if (!session) {
+  if (!hasAdminAccess(session)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Auth check failed." }, { status: 500 });
   }
-  if (!session) {
+  if (!hasAdminAccess(session)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

@@ -194,6 +194,93 @@ export const getKidsThemes = cache(
   )
 );
 
+export const getServicesCatalog = cache(
+  unstable_cache(
+    async (): Promise<IService[]> => {
+      try {
+        await dbConnect();
+        // Minimal projection for /services listing cards and client filtering
+        const services = await Service.find({ isActive: true })
+          .select("title slug shortId imageUrl isFeatured category theme priceActual priceDiscounted")
+          .sort({ order: 1 })
+          .lean();
+
+        return services.map((s: any) => ({
+          _id: s._id.toString(),
+          title: s.title,
+          slug: s.slug,
+          shortId: s.shortId || "",
+          imageUrl: s.imageUrl || "",
+          isFeatured: !!s.isFeatured,
+          category: s.category || [],
+          theme: s.theme || [],
+          priceActual: s.priceActual,
+          priceDiscounted: s.priceDiscounted,
+          description: "",
+          features: [],
+          isActive: true,
+        })) as unknown as IService[];
+      } catch (error) {
+        console.error("Error fetching services catalog:", error);
+        return [];
+      }
+    },
+    ['services_catalog_slim'],
+    { revalidate: 3600, tags: ['services'] }
+  )
+);
+
+export const getCategoriesSlim = cache(
+  unstable_cache(
+    async (): Promise<Pick<ICategory, "name" | "slug" | "shortId">[]> => {
+      try {
+        await dbConnect();
+        // Minimal projection without extra Service.aggregate count query
+        const categories = await Category.find({ isActive: true })
+          .select("name slug shortId -_id")
+          .sort({ order: 1 })
+          .lean();
+
+        return categories.map((cat: any) => ({
+          name: cat.name,
+          slug: cat.slug,
+          shortId: cat.shortId || "",
+        }));
+      } catch (error) {
+        console.error("Error fetching slim categories:", error);
+        return [];
+      }
+    },
+    ['categories_slim'],
+    { revalidate: 3600, tags: ['categories'] }
+  )
+);
+
+export const getKidsThemesSlim = cache(
+  unstable_cache(
+    async (): Promise<Pick<ITheme, "name" | "slug" | "shortId">[]> => {
+      try {
+        await dbConnect();
+        const themes = await KidsTheme.find({ isActive: true })
+          .select("name slug shortId -_id")
+          .sort({ order: 1 })
+          .lean();
+
+        return themes.map((t: any) => ({
+          name: getPublicKidsThemeName(t.name, t.slug),
+          slug: getPublicKidsThemeSlug(t.name, t.slug),
+          shortId: t.shortId || "",
+        }));
+      } catch (error) {
+        console.error("Error fetching slim kids themes:", error);
+        return [];
+      }
+    },
+    ['kids_themes_slim'],
+    { revalidate: 3600, tags: ['themes'] }
+  )
+);
+
 export const getServices = unstable_cache(
   async (): Promise<IService[]> => {
     try {

@@ -3,6 +3,7 @@ import dbConnect from "@/lib/mongodb";
 import AdminUser from "@/models/AdminUser";
 import { comparePassword, createSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { DEFAULT_ADMIN_ROLE, normalizeAdminRole } from "@/lib/roles";
 
 export async function POST(request: NextRequest) {
   try {
@@ -55,6 +56,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const role = user.role ? normalizeAdminRole(user.role) : DEFAULT_ADMIN_ROLE;
+    if (!role) {
+      return Response.json(
+        { error: "Your account does not have admin access" },
+        { status: 403 }
+      );
+    }
+
     // Check password (Google-only users won't have a password)
     if (!user.password) {
       return Response.json(
@@ -71,7 +80,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Update last login
+    // Update last login and ensure canonical role is persisted
+    user.role = role;
     user.lastLogin = new Date();
     await user.save();
 
@@ -80,7 +90,7 @@ export async function POST(request: NextRequest) {
       userId: user._id.toString(),
       email: user.email,
       name: user.name,
-      role: user.role,
+      role,
       avatar: user.avatar,
     });
 
@@ -91,7 +101,7 @@ export async function POST(request: NextRequest) {
         name: user.name,
         email: user.email,
         avatar: user.avatar,
-        role: user.role,
+        role,
       },
     });
   } catch (error: any) {

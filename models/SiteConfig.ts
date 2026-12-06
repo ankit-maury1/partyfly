@@ -90,6 +90,12 @@ export interface ISiteConfig extends Document {
     cancellation: string;
     delivery: string;
   };
+  maintenance?: {
+    isDown: boolean;
+    message: string;
+    updatedAt?: Date | null;
+    updatedBy?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -188,6 +194,15 @@ const SiteConfigSchema: Schema = new Schema<ISiteConfig>(
       terms: { type: String, default: "" },
       cancellation: { type: String, default: "" },
       delivery: { type: String, default: "" },
+    },
+    maintenance: {
+      isDown: { type: Boolean, default: false },
+      message: {
+        type: String,
+        default: "This website is taken down please visit again soon",
+      },
+      updatedAt: { type: Date, default: null },
+      updatedBy: { type: String, default: "" },
     },
   },
   {

@@ -14,6 +14,7 @@ import dbConnect from "@/lib/mongodb";
 import ChatSession from "@/models/ChatSession";
 import Notification from "@/models/Notification";
 import AdminUser from "@/models/AdminUser";
+import { ADMIN_ROLES } from "@/lib/roles";
 import { sendChatLeadAdminNotification } from "@/lib/email";
 import { buildChatLeadWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -1029,7 +1030,10 @@ Return only the JSON object required by the response schema.`;
 
               let adminEmails: string[] = [];
               try {
-                const admins = await AdminUser.find({ isActive: true })
+                const admins = await AdminUser.find({
+                  isActive: true,
+                  $or: [{ role: { $in: ADMIN_ROLES } }, { role: { $exists: false } }],
+                })
                   .select("email")
                   .lean();
                 adminEmails = admins

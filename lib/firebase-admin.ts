@@ -6,6 +6,7 @@ import {
 } from "firebase-admin/messaging";
 import dbConnect from "@/lib/mongodb";
 import AdminUser from "@/models/AdminUser";
+import { ADMIN_ROLES } from "@/lib/roles";
 
 /**
  * Initializes and returns the Firebase Admin App instance.
@@ -85,7 +86,12 @@ export async function sendAdminBookingPushNotification(data: BookingPushData) {
     await dbConnect();
 
     // 1. Fetch active admins and gather their registered device tokens
-    const admins = await AdminUser.find({ isActive: true }).select("fcmTokens").lean();
+    const admins = await AdminUser.find({
+      isActive: true,
+      $or: [{ role: { $in: ADMIN_ROLES } }, { role: { $exists: false } }],
+    })
+      .select("fcmTokens")
+      .lean();
     const tokenSet = new Set<string>();
 
     for (const adminUser of admins) {

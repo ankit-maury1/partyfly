@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import SiteConfigModel from "@/models/SiteConfig";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 import { revalidateTag } from "next/cache";
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
     await dbConnect();
     let config: any = await SiteConfigModel.findOne().lean();
@@ -65,10 +65,14 @@ function deepMerge(target: any, source: any) {
 
 export async function PATCH(request: NextRequest) {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
     await dbConnect();
     const body = await request.json();
+    // Maintenance takedown is controlled exclusively via /api/admin/site-status by superadmin
+    if (body && typeof body === "object") {
+      delete body.maintenance;
+    }
 
     // ── Normalize contact.whatsapp and contact.phone in incoming body ──
     if (body?.contact) {

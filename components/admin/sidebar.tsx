@@ -3,6 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ALL_ADMIN_ACCESS_ROLES,
+  SUPERADMIN_ONLY_ROLES,
+  getRoleLabel,
+  hasRequiredRole,
+  type AdminRole,
+} from "@/lib/roles";
+import {
   MdDashboard,
   MdDesignServices,
   MdCategory,
@@ -19,6 +26,7 @@ import {
   MdOpenInNew,
   MdAutoAwesome,
   MdChat,
+  MdPowerSettingsNew,
 } from "react-icons/md";
 
 interface SidebarProps {
@@ -28,20 +36,28 @@ interface SidebarProps {
   onCloseMobile: () => void;
   userName?: string;
   userAvatar?: string;
-  userRole?: string;
+  userRole?: AdminRole | string;
 }
 
-const navItems = [
-  { label: "Dashboard", href: "/admin/dashboard", icon: MdDashboard },
-  { label: "Bookings", href: "/admin/bookings", icon: MdEventNote },
-  { label: "Services", href: "/admin/services", icon: MdDesignServices },
-  { label: "Image Pipeline", href: "/admin/image-pipeline", icon: MdAutoAwesome },
-  { label: "Categories", href: "/admin/categories", icon: MdCategory },
-  { label: "Kids Themes", href: "/admin/kids-themes", icon: MdChildCare },
-  { label: "Hero Images", href: "/admin/hero-images", icon: MdImage },
-  { label: "Analytics", href: "/admin/analytics", icon: MdAnalytics },
-  { label: "Chat History", href: "/admin/chat-history", icon: MdChat },
-  { label: "Site Config", href: "/admin/site-config", icon: MdSettings },
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ size?: number }>;
+  roles: readonly AdminRole[];
+}
+
+const navItems: NavItem[] = [
+  { label: "Dashboard", href: "/admin/dashboard", icon: MdDashboard, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Bookings", href: "/admin/bookings", icon: MdEventNote, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Services", href: "/admin/services", icon: MdDesignServices, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Image Pipeline", href: "/admin/image-pipeline", icon: MdAutoAwesome, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Categories", href: "/admin/categories", icon: MdCategory, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Kids Themes", href: "/admin/kids-themes", icon: MdChildCare, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Hero Images", href: "/admin/hero-images", icon: MdImage, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Analytics", href: "/admin/analytics", icon: MdAnalytics, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Chat History", href: "/admin/chat-history", icon: MdChat, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Site Config", href: "/admin/site-config", icon: MdSettings, roles: ALL_ADMIN_ACCESS_ROLES },
+  { label: "Website Status", href: "/admin/site-status", icon: MdPowerSettingsNew, roles: SUPERADMIN_ONLY_ROLES },
 ];
 
 export default function Sidebar({
@@ -150,7 +166,9 @@ export default function Sidebar({
         {/* Navigation */}
         <nav style={{ flex: 1, padding: "12px 8px", overflowY: "auto" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {navItems.map((item) => {
+            {navItems
+            .filter((item) => !userRole || hasRequiredRole(userRole, item.roles))
+            .map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
               const Icon = item.icon;
 
@@ -298,8 +316,8 @@ export default function Sidebar({
                 <div style={{ fontSize: 13, fontWeight: 600, color: "var(--admin-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {userName || "Admin"}
                 </div>
-                <div style={{ fontSize: 11, color: "var(--admin-text-muted)", textTransform: "capitalize" }}>
-                  {userRole || "admin"}
+                <div style={{ fontSize: 11, color: "var(--admin-text-muted)" }}>
+                  {getRoleLabel(userRole)}
                 </div>
               </div>
               <button

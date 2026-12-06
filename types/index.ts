@@ -310,7 +310,7 @@ export interface AdminUser {
   _id?: string;
   email: string;
   passwordHash: string;
-  role?: "admin" | "super-admin";
+  role?: "admin" | "superadmin";
   lastLogin?: Date;
   isActive: boolean;
   createdAt?: Date;
@@ -320,7 +320,7 @@ export interface AdminUser {
 export interface AdminSession {
   userId: string;
   email: string;
-  role: "admin" | "super-admin";
+  role: "admin" | "superadmin";
   expiresAt: Date;
 }
 
