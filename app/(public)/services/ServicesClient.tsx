@@ -1,23 +1,13 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
-import { MdCheck, MdExpandMore, MdSearch, MdFilterList, MdSort } from "react-icons/md";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import ServiceCard from "@/components/ui/service-card";
 import { formatDisplaySlug } from "@/lib/format";
 import type { ICategory, IService } from "@/types";
 
-type SortOption = "featured" | "price-asc" | "price-desc" | "discount";
-
-interface ToolbarMenuProps<T extends string> {
-  id: string;
-  label: string;
-  value: T;
-  defaultValue: T;
-  options: { value: T; label: string }[];
-  icon: ReactNode;
-  onChange: (value: T) => void;
-}
+type SortOption = "popular" | "price-asc" | "price-desc" | "discount";
+type PriceTier = "all" | "under5k" | "5k-15k" | "15k+";
 
 interface ServicesClientProps {
   featuredServices: IService[];
@@ -27,114 +17,15 @@ interface ServicesClientProps {
   categories?: Pick<ICategory, "name" | "slug" | "shortId">[];
 }
 
-function ToolbarMenu<T extends string>({
-  id,
-  label,
-  value,
-  defaultValue,
-  options,
-  icon,
-  onChange,
-}: ToolbarMenuProps<T>) {
-  const [isOpen, setIsOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? label;
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Node) || !rootRef.current?.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
-
-  return (
-    <div
-      ref={rootRef}
-      className="relative shrink-0"
-      onBlur={(event) => {
-        const nextFocused = event.relatedTarget;
-        if (!(nextFocused instanceof Node) || !event.currentTarget.contains(nextFocused)) {
-          setIsOpen(false);
-        }
-      }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={`${label}: ${selectedLabel}`}
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? `${id}-options` : undefined}
-        title={`${label}: ${selectedLabel}`}
-        onClick={() => setIsOpen((open) => !open)}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pf-accent ${
-          value === defaultValue
-            ? "border-pf-border bg-pf-surface text-pf-text-muted hover:border-pf-border-hover"
-            : "border-pf-accent bg-pf-accent-soft text-pf-accent"
-        }`}
-      >
-        {icon}
-        <MdExpandMore className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-pf-surface" aria-hidden="true" />
-      </button>
-
-      {isOpen && (
-        <div
-          id={`${id}-options`}
-          role="group"
-          aria-label={`${label} options`}
-          className="absolute right-0 top-full z-50 mt-2 min-w-44 rounded-xl border border-pf-border bg-pf-bg/95 p-1 shadow-[var(--pf-card-shadow-hover)] backdrop-blur-md"
-        >
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={option.value === value}
-              onClick={() => {
-                onChange(option.value);
-                setIsOpen(false);
-                triggerRef.current?.focus();
-              }}
-              className={`flex w-full items-center justify-between gap-4 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
-                option.value === value
-                  ? "bg-pf-accent-soft font-semibold text-pf-accent"
-                  : "text-pf-text hover:bg-pf-bg-alt"
-              }`}
-            >
-              {option.label}
-              {option.value === value && <MdCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function getDiscountRatio(service: IService): number {
+function getDiscountPercent(service: IService): number {
   const actual = Number(service.priceActual);
   const discounted = Number(service.priceDiscounted);
   if (!actual || !discounted || actual <= discounted) return 0;
-  return (actual - discounted) / actual;
+  return Math.round(((actual - discounted) / actual) * 100);
 }
 
 function sortServices(list: IService[], sortBy: SortOption): IService[] {
-  if (sortBy === "featured") return list;
+  if (sortBy === "popular") return list;
   const copy = [...list];
   if (sortBy === "price-asc") {
     return copy.sort((a, b) => (a.priceDiscounted || 0) - (b.priceDiscounted || 0));
@@ -143,7 +34,7 @@ function sortServices(list: IService[], sortBy: SortOption): IService[] {
     return copy.sort((a, b) => (b.priceDiscounted || 0) - (a.priceDiscounted || 0));
   }
   if (sortBy === "discount") {
-    return copy.sort((a, b) => getDiscountRatio(b) - getDiscountRatio(a));
+    return copy.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
   }
   return copy;
 }
@@ -163,6 +54,20 @@ function matchesCategorySlug(service: IService, selectedCategory: string): boole
   });
 }
 
+const SORT_OPTIONS: { value: SortOption; label: string; shortLabel: string }[] = [
+  { value: "popular", label: "Popular", shortLabel: "Popular" },
+  { value: "price-asc", label: "Price: Low to High", shortLabel: "Low-High" },
+  { value: "price-desc", label: "Price: High to Low", shortLabel: "High-Low" },
+  { value: "discount", label: "Highest Savings", shortLabel: "Savings" },
+];
+
+const PRICE_TIERS: { key: PriceTier; label: string }[] = [
+  { key: "all", label: "All Budgets" },
+  { key: "under5k", label: "Under ₹5,000" },
+  { key: "5k-15k", label: "₹5,000 – ₹15,000" },
+  { key: "15k+", label: "₹15,000+ (Grand)" },
+];
+
 export default function ServicesClient({
   featuredServices,
   otherServices,
@@ -172,7 +77,15 @@ export default function ServicesClient({
 }: ServicesClientProps) {
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [sortBy, setSortBy] = useState<SortOption>("featured");
+  const [sortBy, setSortBy] = useState<SortOption>("popular");
+  const [priceTier, setPriceTier] = useState<PriceTier>("all");
+  const [discountedOnly, setDiscountedOnly] = useState(false);
+
+  // Sheet states
+  const [activeSheet, setActiveSheet] = useState<"filter" | "sort" | null>(null);
+  const [draftTier, setDraftTier] = useState<PriceTier>("all");
+  const [draftDiscounted, setDraftDiscounted] = useState(false);
+
   const allServices = useMemo(
     () => (isFiltering ? filteredServices : [...featuredServices, ...otherServices]),
     [isFiltering, filteredServices, featuredServices, otherServices]
@@ -196,7 +109,12 @@ export default function ServicesClient({
       }));
   }, [categories, allServices, isFiltering]);
 
-  const hasClientFilters = query.trim().length > 0 || selectedCategory !== "all" || sortBy !== "featured";
+  const activeFilterCount = (priceTier !== "all" ? 1 : 0) + (discountedOnly ? 1 : 0);
+  const hasClientFilters =
+    query.trim().length > 0 ||
+    selectedCategory !== "all" ||
+    sortBy !== "popular" ||
+    activeFilterCount > 0;
 
   const activeList = useMemo(() => {
     const q = query.toLowerCase().trim();
@@ -204,131 +122,241 @@ export default function ServicesClient({
       if (!isFiltering && selectedCategory !== "all" && !matchesCategorySlug(s, selectedCategory)) {
         return false;
       }
+      const price = s.priceDiscounted || 0;
+      if (priceTier === "under5k" && price >= 5000) return false;
+      if (priceTier === "5k-15k" && (price < 5000 || price > 15000)) return false;
+      if (priceTier === "15k+" && price <= 15000) return false;
+      if (discountedOnly && getDiscountPercent(s) < 10) return false;
+
       if (!q) return true;
       const cats = Array.isArray(s.category) ? s.category.join(" ") : s.category ?? "";
       const themes = Array.isArray(s.theme) ? s.theme.join(" ") : s.theme ?? "";
+      const feats = Array.isArray(s.features) ? s.features.join(" ") : "";
       return (
         s.title.toLowerCase().includes(q) ||
         cats.toLowerCase().includes(q) ||
-        themes.toLowerCase().includes(q)
+        themes.toLowerCase().includes(q) ||
+        feats.toLowerCase().includes(q)
       );
     });
     return sortServices(filtered, sortBy);
-  }, [allServices, isFiltering, selectedCategory, query, sortBy]);
+  }, [allServices, isFiltering, selectedCategory, priceTier, discountedOnly, query, sortBy]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && query) setQuery("");
+      if (e.key === "Escape") {
+        if (activeSheet) setActiveSheet(null);
+        else if (query) setQuery("");
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [query]);
+  }, [query, activeSheet]);
 
   const clearClientFilters = () => {
     setQuery("");
     setSelectedCategory("all");
-    setSortBy("featured");
+    setSortBy("popular");
+    setPriceTier("all");
+    setDiscountedOnly(false);
   };
 
+  const openFilterSheet = () => {
+    setDraftTier(priceTier);
+    setDraftDiscounted(discountedOnly);
+    setActiveSheet("filter");
+  };
+
+  const currentSortShort = SORT_OPTIONS.find((o) => o.value === sortBy)?.shortLabel ?? "Popular";
   const showUnifiedGrid = isFiltering || hasClientFilters;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-10 sm:pb-12">
-      {/* ── Compact Filter & Search Toolbar ──────────────── */}
-      <div className="sticky top-16 z-20 -mx-4 bg-pf-bg/92 backdrop-blur-md px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-pf-border/70">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Search Input */}
-          <div
-            className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-pf-border bg-pf-surface px-3 transition-colors focus-within:border-pf-accent"
-            id="services-search-bar"
+    <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 pt-4 pb-12">
+      {/* ── Page Header Row ──────────────────────────────── */}
+      {/* <div className="flex items-baseline justify-between mb-3">
+        <h1 className="text-[22px] sm:text-3xl font-bold tracking-tight text-[var(--pf-text)]">
+          Services
+        </h1>
+        <span
+          aria-live="polite"
+          className="text-[12px] font-medium text-[var(--pf-text-muted)] tabular-nums"
+        >
+          {activeList.length} of {allServices.length} setups
+        </span>
+      </div> */}
+
+      {/* ── Clean Full-Width Search Bar ──────────────────── */}
+      <div className="relative mb-3" id="services-search-bar">
+        <svg
+          className="w-4 h-4 text-[var(--pf-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.2}
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder='Search "Space theme", "1st Birthday"...'
+          className="w-full h-11 pl-10 pr-9 rounded-2xl bg-[var(--pf-surface)] border border-[var(--pf-border)] text-[13.5px] text-[var(--pf-text)] placeholder:text-[var(--pf-text-muted)] focus:outline-none focus:border-[var(--pf-accent)]/60 focus:ring-2 focus:ring-[var(--pf-accent)]/10 transition shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+          id="services-search-input"
+          aria-label="Search decoration services"
+          autoComplete="off"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[var(--pf-bg-alt)] hover:opacity-80 text-[var(--pf-text-secondary)] flex items-center justify-center transition"
           >
-            <MdSearch className="h-4 w-4 shrink-0 text-pf-text-muted" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search setups or themes…"
-              className="w-full bg-transparent text-sm text-pf-text outline-none placeholder:text-pf-text-muted"
-              id="services-search-input"
-              aria-label="Search decoration services"
-              autoComplete="off"
-            />
-          </div>
-
-          {categoryChips.length > 0 && (
-            <ToolbarMenu
-              id="services-category"
-              label="Filter by category"
-              value={selectedCategory}
-              defaultValue="all"
-              icon={<MdFilterList className="h-5 w-5" aria-hidden="true" />}
-              onChange={setSelectedCategory}
-              options={[
-                { value: "all", label: "All categories" },
-                ...categoryChips.map((category) => ({
-                  value: category.key,
-                  label: category.label,
-                })),
-              ]}
-            />
-          )}
-
-          <ToolbarMenu
-            id="services-sort"
-            label="Sort services"
-            value={sortBy}
-            defaultValue="featured"
-            icon={<MdSort className="h-5 w-5" aria-hidden="true" />}
-            onChange={setSortBy}
-            options={[
-              { value: "featured", label: "Featured" },
-              { value: "price-asc", label: "Price: Low to High" },
-              { value: "price-desc", label: "Price: High to Low" },
-              { value: "discount", label: "Highest Savings" },
-            ]}
-          />
-        </div>
-        {hasClientFilters && (
-          <p aria-live="polite" className="mt-1.5 pl-1 text-[11px] font-medium text-pf-text-muted tabular-nums">
-            {activeList.length} {activeList.length === 1 ? "match" : "matches"}
-          </p>
+            <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+            </svg>
+          </button>
         )}
+      </div>
+
+      {/* ── Horizontal Scrollable Category Chips ─────────── */}
+      {categoryChips.length > 0 && (
+        <nav
+          aria-label="Filter by category"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 mb-3"
+        >
+          <button
+            type="button"
+            aria-pressed={selectedCategory === "all"}
+            onClick={() => setSelectedCategory("all")}
+            className={`shrink-0 h-8 px-3.5 rounded-full text-[12px] font-semibold transition active:scale-95 ${
+              selectedCategory === "all"
+                ? "bg-[var(--pf-accent)] text-white shadow-sm"
+                : "bg-[var(--pf-surface)] text-[var(--pf-text-secondary)] border border-[var(--pf-border)] hover:bg-[var(--pf-bg-alt)]"
+            }`}
+          >
+            All
+          </button>
+          {categoryChips.map((category) => (
+            <button
+              key={category.key}
+              type="button"
+              aria-pressed={selectedCategory === category.key}
+              onClick={() => setSelectedCategory(category.key)}
+              className={`shrink-0 h-8 px-3.5 rounded-full text-[12px] font-semibold transition active:scale-95 ${
+                selectedCategory === category.key
+                  ? "bg-[var(--pf-accent)] text-white shadow-sm"
+                  : "bg-[var(--pf-surface)] text-[var(--pf-text-secondary)] border border-[var(--pf-border)] hover:bg-[var(--pf-bg-alt)]"
+              }`}
+            >
+              {category.label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {/* ── Labeled Filter & Sort Pill Bar ───────────────── */}
+      <div className="flex items-center gap-2 mb-4">
+        <button
+          type="button"
+          onClick={openFilterSheet}
+          className={`flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[12.5px] font-semibold active:scale-[0.98] transition shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${
+            activeFilterCount > 0
+              ? "bg-[var(--pf-accent-soft)] border-[var(--pf-accent)] text-[var(--pf-accent)]"
+              : "bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-text)] hover:bg-[var(--pf-bg-alt)]"
+          }`}
+        >
+          <svg
+            className="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M6 12h12m-9 6h6" />
+          </svg>
+          <span>Filter</span>
+          {activeFilterCount > 0 && (
+            <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--pf-accent)] text-white text-[10px] font-bold flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSheet("sort")}
+          className={`flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[12.5px] font-semibold active:scale-[0.98] transition shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${
+            sortBy !== "popular"
+              ? "bg-[var(--pf-accent-soft)] border-[var(--pf-accent)] text-[var(--pf-accent)]"
+              : "bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-text)] hover:bg-[var(--pf-bg-alt)]"
+          }`}
+        >
+          <svg
+            className="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M3 7h11M3 12h7m-7 5h4m10-1v-10m0 0-3 3m3-3 3 3"
+            />
+          </svg>
+          <span>Sort: {currentSortShort}</span>
+          <svg className="w-3.5 h-3.5 opacity-60" viewBox="0 0 20 20" fill="currentColor">
+            <path
+              fillRule="evenodd"
+              d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </button>
       </div>
 
       {/* ── Results Grid ─────────────────────────────────── */}
       {showUnifiedGrid ? (
         activeList.length === 0 ? (
-          <section className="py-10 text-center">
-            <h2 className="text-lg font-bold text-pf-text">
-              No matching packages found
-            </h2>
-            <p className="mt-1 text-sm text-pf-text-secondary">
-              {query
-                ? `No services matched "${query}". Try "birthday", "anniversary", or "Kolkata".`
-                : "Try another category or reset your filters."}
-            </p>
-            <div className="mt-4 flex justify-center gap-2.5">
-              {hasClientFilters ? (
-                <button
-                  type="button"
-                  onClick={clearClientFilters}
-                  className="rounded-lg bg-pf-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-pf-accent-hover"
-                >
-                  Reset Filters
-                </button>
-              ) : (
-                <Link
-                  href="/services"
-                  className="rounded-lg bg-pf-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-pf-accent-hover"
-                >
-                  View All Services
-                </Link>
-              )}
+          <section className="py-14 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--pf-surface)] border border-[var(--pf-border)] flex items-center justify-center mx-auto mb-3 text-[var(--pf-text-muted)]">
+              <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                <circle cx="11" cy="11" r="7" />
+                <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+              </svg>
             </div>
+            <p className="text-[14px] font-semibold text-[var(--pf-text)]">
+              No setups match your filters
+            </p>
+            <p className="text-[12px] text-[var(--pf-text-secondary)] mt-1 mb-4">
+              {query
+                ? `No setups matched "${query}". Try clearing your search or price filters.`
+                : "Try clearing your search or price filters."}
+            </p>
+            {hasClientFilters ? (
+              <button
+                type="button"
+                onClick={clearClientFilters}
+                className="px-4 py-2 rounded-full bg-[var(--pf-accent)] text-white text-[12.5px] font-semibold shadow-sm active:scale-95 transition"
+              >
+                Reset Filters
+              </button>
+            ) : (
+              <Link
+                href="/services"
+                className="inline-block px-4 py-2 rounded-full bg-[var(--pf-accent)] text-white text-[12.5px] font-semibold shadow-sm active:scale-95 transition"
+              >
+                View All Services
+              </Link>
+            )}
           </section>
         ) : (
-          <section className="pt-5">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          <section>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {activeList.map((service) => (
                 <ServiceCard key={service._id} service={service} />
               ))}
@@ -336,13 +364,10 @@ export default function ServicesClient({
           </section>
         )
       ) : (
-        <div className="space-y-7 pt-5">
+        <div className="space-y-6">
           {featuredServices.length > 0 && (
             <section>
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-pf-text-muted">
-                Featured
-              </h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                 {featuredServices.map((service) => (
                   <ServiceCard key={service._id} service={service} />
                 ))}
@@ -353,18 +378,141 @@ export default function ServicesClient({
           {otherServices.length > 0 && (
             <section>
               {featuredServices.length > 0 && (
-                <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-pf-text-muted">
-                  All Services
+                <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--pf-text-muted)]">
+                  More Setups
                 </h2>
               )}
-              
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                 {otherServices.map((service) => (
                   <ServiceCard key={service._id} service={service} />
                 ))}
               </div>
             </section>
           )}
+        </div>
+      )}
+
+      {/* ── Filter & Sort Bottom Sheet / Modal ───────────── */}
+      {activeSheet && (
+        <div
+          className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveSheet(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeSheet === "filter" ? "Filter Setups" : "Sort By"}
+            className="w-full md:max-w-md bg-[var(--pf-surface)] rounded-t-3xl md:rounded-3xl shadow-2xl border-t md:border border-[var(--pf-border)] overflow-hidden animate-in slide-in-from-bottom duration-250"
+          >
+            {/* Drag Handle (Mobile) */}
+            <div className="pt-2.5 pb-1 flex justify-center md:hidden">
+              <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-gray-600" />
+            </div>
+
+            {activeSheet === "filter" && (
+              <div className="px-4 pb-6 pt-3 md:p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-[16px] font-bold text-[var(--pf-text)]">Filter Setups</h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPriceTier("all");
+                      setDiscountedOnly(false);
+                      setActiveSheet(null);
+                    }}
+                    className="text-[12px] font-semibold text-[var(--pf-accent)] hover:underline"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <div className="mb-4">
+                  <p className="text-[12px] font-semibold text-[var(--pf-text-secondary)] mb-2">
+                    Price Range
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {PRICE_TIERS.map((tier) => {
+                      const active = draftTier === tier.key;
+                      return (
+                        <button
+                          key={tier.key}
+                          type="button"
+                          onClick={() => setDraftTier(tier.key)}
+                          className={`py-2.5 px-3 rounded-xl border text-[12.5px] font-semibold transition ${
+                            active
+                              ? "bg-[var(--pf-accent-soft)] border-[var(--pf-accent)] text-[var(--pf-accent)]"
+                              : "bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-text)] hover:bg-[var(--pf-bg-alt)]"
+                          }`}
+                        >
+                          {tier.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--pf-bg)] border border-[var(--pf-border)] mb-5 cursor-pointer">
+                  <div>
+                    <div className="text-[13px] font-semibold text-[var(--pf-text)]">
+                      Discounted Setups Only
+                    </div>
+                    <div className="text-[11px] text-[var(--pf-text-secondary)]">
+                      Show setups with 10% OFF or more
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={draftDiscounted}
+                    onChange={(e) => setDraftDiscounted(e.target.checked)}
+                    className="w-4 h-4 accent-[#D93B6B] rounded"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPriceTier(draftTier);
+                    setDiscountedOnly(draftDiscounted);
+                    setActiveSheet(null);
+                  }}
+                  className="w-full h-11 rounded-xl bg-[var(--pf-accent)] hover:bg-[var(--pf-accent-hover)] text-white text-[13.5px] font-bold active:scale-[0.98] transition"
+                >
+                  Apply Filters
+                </button>
+              </div>
+            )}
+
+            {activeSheet === "sort" && (
+              <div className="px-4 pb-6 pt-3 md:p-5">
+                <h2 className="text-[16px] font-bold text-[var(--pf-text)] mb-3">Sort By</h2>
+                <div className="space-y-2">
+                  {SORT_OPTIONS.map((opt) => {
+                    const active = sortBy === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setActiveSheet(null);
+                        }}
+                        className={`w-full py-3 px-3.5 rounded-xl border flex items-center justify-between text-[13px] font-semibold transition ${
+                          active
+                            ? "bg-[var(--pf-accent-soft)] border-[var(--pf-accent)] text-[var(--pf-accent)]"
+                            : "bg-[var(--pf-surface)] border-[var(--pf-border)] text-[var(--pf-text)] hover:bg-[var(--pf-bg-alt)]"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {active && <span>●</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

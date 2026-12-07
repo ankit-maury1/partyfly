@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useUX } from "./ux-provider";
 import { getWhatsAppUrl } from "@/config/site-config";
 
 export default function WhatsAppFAB({ config }: { config?: any }) {
+  const { openWhatsAppQuoteSheet } = useUX();
   const [showUnavailable, setShowUnavailable] = useState(false);
   const href = getWhatsAppUrl(config);
 
@@ -16,10 +18,12 @@ export default function WhatsAppFAB({ config }: { config?: any }) {
   }, [showUnavailable]);
 
   const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
     if (!href || href === "#") {
-      e.preventDefault();
       setShowUnavailable(true);
+      return;
     }
+    openWhatsAppQuoteSheet();
   };
 
   return (
@@ -72,24 +76,37 @@ export default function WhatsAppFAB({ config }: { config?: any }) {
         </div>
       )}
 
+      <span
+        className="pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 hidden whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md border border-white/10 animate-in fade-in duration-150 md:group-hover:block"
+        style={{ background: "rgba(17, 24, 39, 0.92)" }}
+      >
+        WhatsApp Support
+      </span>
+
       <a
         href={href || "#"}
         target={href && href !== "#" ? "_blank" : undefined}
         rel={href && href !== "#" ? "noopener noreferrer" : undefined}
         aria-label="Chat with us on WhatsApp"
         onClick={handleClick}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/40
-                   transition-all duration-300 hover:scale-110 hover:shadow-xl hover:shadow-[#25D366]/50
-                   active:scale-95 sm:h-16 sm:w-16"
+        className="relative flex h-13 w-13 items-center justify-center rounded-2xl text-white ring-2 ring-white/85 dark:ring-black/30
+                   transition-all duration-300 hover:-translate-y-0.5 hover:scale-105
+                   active:scale-95 sm:h-14 sm:w-14"
+        style={{
+          background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)",
+          boxShadow: "0 10px 24px rgba(18, 140, 126, 0.35)",
+        }}
       >
-        {/* Pulse rings behind the icon */}
-        <span className="absolute inset-0 z-[-1] rounded-full bg-[#25D366] opacity-60
-                         [animation:pulse-ring_2s_cubic-bezier(0.4,0,0.6,1)_infinite]" />
-        <span className="absolute inset-0 z-[-1] rounded-full bg-[#25D366] opacity-40
-                         [animation:pulse-ring_2s_cubic-bezier(0.4,0,0.6,1)_1s_infinite]" />
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 -right-1 flex h-3 w-3"
+        >
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-white" />
+        </span>
 
         <svg
-          className="h-8 w-8 sm:h-9 sm:w-9"
+          className="h-7 w-7"
           viewBox="0 0 24 24"
           fill="currentColor"
         >
