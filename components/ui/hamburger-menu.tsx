@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import ThemeToggle from "./theme-toggle";
 import { getWhatsAppUrl, getPhoneUrl, getPhoneDisplay } from "@/config/site-config";
 
 interface HamburgerMenuProps {
@@ -212,7 +213,18 @@ export default function HamburgerMenu({
         </nav>
 
         {/* Divider */}
-        <div className="mx-5 my-6 h-px bg-pf-border" />
+        <div className="mx-5 my-5 h-px bg-pf-border" />
+
+        {/* Appearance Toggle (moved out of mobile header for cleaner UX) */}
+        <div className="px-5 mb-5">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--pf-border)] bg-[var(--pf-surface)] px-3.5 py-2.5">
+            <div>
+              <div className="text-xs font-semibold text-[var(--pf-text)]">Appearance</div>
+              <div className="text-[11px] text-[var(--pf-text-muted)]">Switch Light / Dark mode</div>
+            </div>
+            <ThemeToggle />
+          </div>
+        </div>
 
         {/* Contact Info */}
         <div className="px-5 space-y-4">

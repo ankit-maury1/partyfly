@@ -1,11 +1,11 @@
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import { generateGeminiContent } from "@/lib/gemini-content";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const clientIp =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||

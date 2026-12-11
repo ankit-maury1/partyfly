@@ -5,52 +5,48 @@
    Light & Dark Theme via [data-theme] attribute
    ═══════════════════════════════════════════════════════ */
 
-/* ── Light Theme — Warm Editorial Luxury ───────────────── */
-/* Palette: Alabaster · Royal Plum · Antique Gold · Rose-Berry */
+/* ── Light Theme — Clean PartyFly Rose ─────────────────── */
 :root,
 [data-theme="light"] {
-  --pf-bg:            #FAF7F2; /* Warm Alabaster — art-gallery white */
-  --pf-bg-alt:        #F5F0E8; /* Slightly deeper champagne for alt sections */
-  --pf-surface:       rgba(255, 248, 243, 0.92); /* Ivory Cream card surface */
-  --pf-surface-hover: rgba(255, 241, 230, 1);    /* Warm ivory on hover */
-  --pf-border:        rgba(212, 175, 55, 0.14);  /* Subtle antique gold border */
-  --pf-border-hover:  rgba(212, 175, 55, 0.40);  /* Gold border on interaction */
+  --pf-bg:            #F8F7F4;
+  --pf-bg-alt:        #ECEAE4;
+  --pf-surface:       #FFFFFF;
+  --pf-surface-hover: #FDF2F5;
+  --pf-border:        #ECECEC;
+  --pf-border-hover:  rgba(217, 59, 107, 0.35);
 
-  --pf-text:          #1E1024; /* Deep Royal Plum — rich, not harsh */
-  --pf-text-secondary:#6B5B6E; /* Warm Mauve Gray */
-  --pf-text-muted:    #A8949B; /* Soft rose-gray muted text */
+  --pf-text:          #111827;
+  --pf-text-secondary:#6B7280;
+  --pf-text-muted:    #9CA3AF;
   --pf-text-inverse:  #FFFFFF;
 
-  /* Rose-Berry as primary accent (CTAs, highlights, active states) */
-  --pf-accent:        #C83E6B;
-  --pf-accent-hover:  #A82E57;
-  --pf-accent-soft:   rgba(200, 62, 107, 0.10);
-  --pf-accent-glow:   rgba(200, 62, 107, 0.28);
+  --pf-accent:        #D93B6B;
+  --pf-accent-hover:  #B82B56;
+  --pf-accent-soft:   #FDF2F5;
+  --pf-accent-glow:   rgba(217, 59, 107, 0.22);
 
-  /* Gradient: Plum → Rose-Berry → deep rose (rich, premium) */
-  --pf-gradient-start:#1E1024;
-  --pf-gradient-mid:  #C83E6B;
-  --pf-gradient-end:  #E8527A;
+  --pf-gradient-start:#B82B56;
+  --pf-gradient-mid:  #D93B6B;
+  --pf-gradient-end:  #F0527F;
 
-  /* Antique Gold — decorative accent for borders, icons, shimmer */
   --pf-gold:          #D4AF37;
   --pf-gold-soft:     rgba(212, 175, 55, 0.18);
   --pf-gold-glow:     rgba(212, 175, 55, 0.35);
 
-  --pf-header-bg:     rgba(250, 247, 242, 0.88);
-  --pf-header-border: rgba(212, 175, 55, 0.18);
+  --pf-header-bg:     rgba(255, 255, 255, 0.94);
+  --pf-header-border: rgba(24, 24, 27, 0.08);
 
-  --pf-card-shadow:   0 4px 20px rgba(30, 16, 36, 0.06), 0 1px 3px rgba(30, 16, 36, 0.03);
-  --pf-card-shadow-hover: 0 12px 36px rgba(30, 16, 36, 0.10), 0 4px 10px rgba(212, 175, 55, 0.12);
+  --pf-card-shadow:   0 2px 10px rgba(17, 24, 39, 0.04);
+  --pf-card-shadow-hover: 0 12px 28px rgba(17, 24, 39, 0.09);
 
-  --pf-skeleton-base: #EDE8E0;
-  --pf-skeleton-shine:#F7F3EC;
+  --pf-skeleton-base: #E9E9ED;
+  --pf-skeleton-shine:#F5F5F7;
 
   --pf-success:       #059669;
   --pf-warning:       #D97706;
   --pf-danger:        #DC2626;
 
-  --pf-star-rating:   #D4AF37; /* Gold stars — consistent with accent */
+  --pf-star-rating:   #F59E0B;
 
   --pf-footer-bg:     #130B18; /* Very deep plum-black footer */
   --pf-footer-text:   #D9C8C0;
@@ -59,18 +55,18 @@
   color-scheme: light;
 }
 
-/* ── Dark Theme — Plum Velvet ───────────────────────────── */
+/* ── Dark Theme ─────────────────────────────────────────── */
 [data-theme="dark"] {
-  --pf-bg:            #100B14; /* Near-black royal plum */
-  --pf-bg-alt:        #18101F; /* Slightly lighter plum-black */
-  --pf-surface:       rgba(255, 248, 243, 0.05);
-  --pf-surface-hover: rgba(255, 241, 230, 0.09);
-  --pf-border:        rgba(212, 175, 55, 0.10); /* Faint gold border in dark */
-  --pf-border-hover:  rgba(212, 175, 55, 0.22);
+  --pf-bg:            #111114;
+  --pf-bg-alt:        #19191E;
+  --pf-surface:       rgba(255, 255, 255, 0.045);
+  --pf-surface-hover: rgba(255, 255, 255, 0.075);
+  --pf-border:        rgba(255, 255, 255, 0.09);
+  --pf-border-hover:  rgba(224, 85, 128, 0.28);
 
-  --pf-text:          #F0E8E0; /* Warm off-white — softer than pure white */
-  --pf-text-secondary:#C4ADB5; /* Warm rose-gray */
-  --pf-text-muted:    #7A6470;
+  --pf-text:          #F4F4F5;
+  --pf-text-secondary:#B4B4BC;
+  --pf-text-muted:    #85858F;
   --pf-text-inverse:  #100B14;
 
   --pf-accent:        #E05580; /* Brighter rose-berry for dark contrast */
@@ -78,7 +74,7 @@
   --pf-accent-soft:   rgba(224, 85, 128, 0.14);
   --pf-accent-glow:   rgba(224, 85, 128, 0.35);
 
-  --pf-gradient-start:#C83E6B;
+  --pf-gradient-start:#C8164E;
   --pf-gradient-mid:  #E05580;
   --pf-gradient-end:  #F0857A;
 
@@ -86,18 +82,18 @@
   --pf-gold-soft:     rgba(212, 175, 55, 0.16);
   --pf-gold-glow:     rgba(212, 175, 55, 0.30);
 
-  --pf-header-bg:     rgba(16, 11, 20, 0.82);
-  --pf-header-border: rgba(212, 175, 55, 0.14);
+  --pf-header-bg:     rgba(17, 17, 20, 0.92);
+  --pf-header-border: rgba(255, 255, 255, 0.08);
 
-  --pf-card-shadow:   0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(212, 175, 55, 0.06);
-  --pf-card-shadow-hover: 0 14px 48px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(212, 175, 55, 0.14);
+  --pf-card-shadow:   0 4px 16px rgba(0, 0, 0, 0.22);
+  --pf-card-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.34);
 
-  --pf-skeleton-base: rgba(255, 248, 243, 0.06);
-  --pf-skeleton-shine:rgba(255, 248, 243, 0.12);
+  --pf-skeleton-base: rgba(255, 255, 255, 0.06);
+  --pf-skeleton-shine:rgba(255, 255, 255, 0.12);
 
-  --pf-footer-bg:     #0A0610;
-  --pf-footer-text:   rgba(240, 232, 224, 0.70);
-  --pf-footer-muted:  rgba(240, 232, 224, 0.45);
+  --pf-footer-bg:     #0B0B0E;
+  --pf-footer-text:   rgba(244, 244, 245, 0.72);
+  --pf-footer-muted:  rgba(244, 244, 245, 0.48);
 
   --pf-star-rating:   #D4AF37;
 
@@ -199,7 +195,7 @@ a, button, input, select, textarea {
 
 
 /* ── Accessible Keyboard Focus Indicators (WCAG 2.1 AA) ──── */
-:focus-visible {
+:focus-visible:not(input):not(select):not(textarea) {
   outline: 2px solid var(--pf-accent);
   outline-offset: 2px;
 }
@@ -423,7 +419,7 @@ button, a, input, select, textarea {
 }
 
 /* ── Focus styles ──────────────────────────────────────── */
-:focus-visible {
+:focus-visible:not(input):not(select):not(textarea) {
   outline: 2px solid var(--pf-accent);
   outline-offset: 2px;
   border-radius: 4px;
@@ -453,16 +449,16 @@ button, a, input, select, textarea {
   contain: layout style;
 }
 
-/* Light: warm ivory-cream glass with subtle gold edge */
+/* Light surfaces stay crisp rather than relying on decorative gradients. */
 [data-theme="light"] .glass-panel {
-  background: linear-gradient(135deg, rgba(255, 248, 243, 0.92), rgba(250, 242, 230, 0.88), rgba(255, 252, 245, 0.92));
-  border-color: rgba(212, 175, 55, 0.16);
+  background: rgba(255, 255, 255, 0.96);
+  border-color: var(--pf-border);
 }
 
 .glass-panel:hover {
   background: var(--pf-surface-hover);
   border-color: var(--pf-border-hover);
-  box-shadow: var(--pf-card-shadow-hover), 0 0 22px var(--pf-gold-soft);
+  box-shadow: var(--pf-card-shadow-hover);
   transform: translateY(-2px);
 }
 
@@ -481,39 +477,26 @@ button, a, input, select, textarea {
   contain: layout style;
 }
 
-/* Light: Ivory cream cards with warm champagne gradient */
 [data-theme="light"] .glass-card {
-  background: linear-gradient(145deg, rgba(255, 252, 248, 0.98), rgba(255, 245, 235, 0.92));
-  border-color: rgba(212, 175, 55, 0.12);
-  border-top-color: rgba(255, 255, 255, 1);
-  border-left-color: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+  border-color: var(--pf-border);
 }
 
-/* Dark: deep plum glass with faint gold inset */
 [data-theme="dark"] .glass-card {
-  background: linear-gradient(135deg, rgba(255, 248, 243, 0.06), rgba(212, 175, 55, 0.03), rgba(255, 248, 243, 0.04));
-  border-color: rgba(212, 175, 55, 0.10);
-  border-top-color: rgba(212, 175, 55, 0.16);
-  border-left-color: rgba(212, 175, 55, 0.08);
+  background: #19191E;
+  border-color: var(--pf-border);
 }
 
 .glass-card:hover {
-  transform: translateY(-4px) scale(1.01);
+  transform: translateY(-2px);
   background: var(--pf-surface-hover);
   border-color: var(--pf-border-hover);
-  box-shadow: var(--pf-card-shadow-hover), 0 0 24px var(--pf-gold-soft);
-}
-
-/* Light hover: warm champagne with gold shimmer */
-[data-theme="light"] .glass-card:hover {
-  background: linear-gradient(145deg, rgba(255, 248, 236, 1), rgba(255, 238, 218, 0.96));
-  border-color: rgba(212, 175, 55, 0.42);
-  box-shadow: var(--pf-card-shadow-hover), 0 0 24px rgba(212, 175, 55, 0.20);
+  box-shadow: var(--pf-card-shadow-hover);
 }
 
 [data-theme="dark"] .glass-card:hover {
-  background: linear-gradient(135deg, rgba(255, 248, 243, 0.10), rgba(212, 175, 55, 0.06), rgba(255, 248, 243, 0.08));
-  border-color: rgba(212, 175, 55, 0.22);
+  background: var(--pf-surface-hover);
+  border-color: var(--pf-border-hover);
 }
 
 /* ── Floating Animation ────────────────────────────────── */

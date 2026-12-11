@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import AdminUser from "@/models/AdminUser";
 import { createSession } from "@/lib/auth";
 import { getSafeAdminRedirect } from "@/lib/admin-redirect";
+import { DEFAULT_ADMIN_ROLE, normalizeAdminRole } from "@/lib/roles";
 
 const OAUTH_COOKIE_PATH = "/api/admin/auth/google/callback";
 
@@ -126,10 +127,18 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const role = user.role ? normalizeAdminRole(user.role) : DEFAULT_ADMIN_ROLE;
+    if (!role) {
+      return redirectAndClearOAuthCookies(
+        new URL(`/admin/unauthorized?email=${encodeURIComponent(profile.email)}`, baseUrl)
+      );
+    }
+
     // Update user profile from Google (avatar, name) and set lastLogin
     user.avatar = profile.picture || user.avatar;
     user.name = profile.name || user.name;
     user.provider = "google";
+    user.role = role;
     user.lastLogin = new Date();
     await user.save();
 
@@ -138,7 +147,7 @@ export async function GET(request: NextRequest) {
       userId: user._id.toString(),
       email: user.email,
       name: user.name,
-      role: user.role,
+      role,
       avatar: user.avatar,
     });
 

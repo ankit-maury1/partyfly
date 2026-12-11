@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { useUX } from "./ux-provider";
 import { getWhatsAppUrl } from "@/config/site-config";
 
 // ── Nav Icons ────────────────────────────────────────────
@@ -40,16 +41,38 @@ function ThemesIcon({ active }: { active: boolean }) {
 
 function ChatIcon({ active }: { active: boolean }) {
   return (
-    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7 17.5L4 20l.7-4.1A8.5 8.5 0 1 1 20.5 12" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 13h5" />
-    </svg>
+    <div className="relative">
+      <svg
+        className="h-5 w-5"
+        viewBox="0 0 24 24"
+        fill={active ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={active ? 1.8 : 1.9}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M7.5 17.25L4 20l.85-3.95A8.25 8.25 0 1 1 20.25 12c0 4.556-3.694 8.25-8.25 8.25-1.63 0-3.15-.472-4.43-1.288"
+        />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          stroke={active ? "#ffffff" : "currentColor"}
+          d="M8.5 11.25h7M8.5 14.25h4.25"
+        />
+      </svg>
+      <span
+        aria-hidden="true"
+        className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-[var(--pf-surface)]"
+      />
+    </div>
   );
 }
 
 // ── Bottom Navigation Bar ────────────────────────────────
 export default function BottomNav({ config }: { config: any }) {
   const pathname = usePathname();
+  const { openWhatsAppQuoteSheet } = useUX();
   const [themesPopupOpen, setThemesPopupOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
 
@@ -80,10 +103,12 @@ export default function BottomNav({ config }: { config: any }) {
   const whatsappUrl = getWhatsAppUrl(config);
 
   const handleWhatsAppClick = (e: React.MouseEvent) => {
+    e.preventDefault();
     if (!whatsappUrl || whatsappUrl === "#") {
-      e.preventDefault();
       setShowWhatsAppUnavailable((prev) => !prev);
+      return;
     }
+    openWhatsAppQuoteSheet();
   };
 
   // Close popups on route change
@@ -108,8 +133,8 @@ export default function BottomNav({ config }: { config: any }) {
 
   return (
     <>
-      {/* WhatsApp bubble just above the nav bar */}
-      <div className="fixed bottom-[68px] right-4 z-[60] md:hidden">
+      {/* Customized WhatsApp Quick-Action Pill above the nav bar */}
+      <div className="fixed bottom-[76px] right-3.5 z-[60] md:hidden">
         {showWhatsAppUnavailable && (
           <div
             role="alert"
@@ -165,12 +190,20 @@ export default function BottomNav({ config }: { config: any }) {
           rel={whatsappUrl && whatsappUrl !== "#" ? "noopener noreferrer" : undefined}
           aria-label="Chat on WhatsApp"
           onClick={handleWhatsAppClick}
-          className="relative flex h-12 w-12 items-center justify-center rounded-full text-white transition-all duration-300 hover:scale-110 active:scale-95"
-          style={{ background: "#25D366", boxShadow: "0 4px 16px rgba(37,211,102,0.45)" }}
+          className="relative flex h-11 w-11 items-center justify-center rounded-2xl text-white ring-2 ring-white/85 dark:ring-black/30 transition-all duration-300 hover:scale-105 active:scale-95"
+          style={{
+            background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)",
+            boxShadow: "0 8px 20px rgba(18, 140, 126, 0.35)",
+          }}
         >
-          <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-60 [animation:pulse-ring_2s_cubic-bezier(0.4,0,0.6,1)_infinite]" />
-          <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-40 [animation:pulse-ring_2s_cubic-bezier(0.4,0,0.6,1)_1s_infinite]" />
-          <svg className="relative z-10 h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 flex h-3 w-3"
+          >
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-white" />
+          </span>
+          <svg className="relative z-10 h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
           </svg>
         </a>
@@ -260,61 +293,36 @@ export default function BottomNav({ config }: { config: any }) {
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",
           borderTop: "1px solid var(--pf-border)",
-          boxShadow: "0 -8px 32px rgba(0,0,0,0.15)",
+          boxShadow: "0 -4px 20px rgba(17,24,39,0.05)",
         }}
       >
-        <div className="flex min-h-[4.5rem] items-stretch">
+        <div className="flex h-16 items-stretch">
           {navItems.map((item) => {
             const active = isActive(item);
             const Icon = item.icon;
-            const isThemes = item.id === "themes";
             const isChat = item.id === "chat";
 
             const content = (
-              <span className="flex flex-col items-center justify-center gap-0.5 w-full h-full relative">
+              <span className="flex flex-col items-center justify-center gap-1 w-full h-full relative">
                 {active && (
                   <span
-                    className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-8 rounded-b-full"
+                    className="absolute top-0 left-1/2 -translate-x-1/2 h-[2.5px] w-7 rounded-b-full"
                     style={{ background: "linear-gradient(to right, var(--pf-gradient-start), var(--pf-gradient-end))" }}
                   />
                 )}
                 <span
-                  className={`relative flex items-center justify-center transition-all duration-300 ${active ? "scale-110" : "scale-100"}`}
+                  className={`relative flex items-center justify-center rounded-xl px-2.5 py-0.5 transition-all duration-200 ${
+                    active ? "bg-[var(--pf-accent-soft)] scale-105" : "scale-100"
+                  }`}
                   style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
                 >
                   <Icon active={active} />
                 </span>
-                <span className="inline-flex items-center gap-0.5">
-                  <span
-                    className="text-[10px] font-semibold transition-all duration-300"
-                    style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
-                  >
-                    {item.label}
-                  </span>
-                  {isThemes && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setThemesPopupOpen((prev) => !prev);
-                      }}
-                      aria-label="Toggle themes menu"
-                      className="p-0.5 -mr-1 rounded text-pf-text-secondary hover:text-(--pf-text) transition-transform"
-                    >
-                      <svg
-                        className={`h-2.5 w-2.5 transition-transform duration-200 ${themesPopupOpen ? "rotate-180" : ""
-                          }`}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                        style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                  )}
+                <span
+                  className="text-[10.5px] font-semibold transition-all duration-200"
+                  style={{ color: active ? "var(--pf-accent)" : "var(--pf-text-secondary)" }}
+                >
+                  {item.label}
                 </span>
               </span>
             );
@@ -327,7 +335,7 @@ export default function BottomNav({ config }: { config: any }) {
                   aria-label={isChatOpen ? "Hide Partyfly assistant" : "Open Partyfly assistant"}
                   aria-expanded={isChatOpen}
                   onClick={() => window.dispatchEvent(new CustomEvent("partyfly:toggle-chatbot"))}
-                  className="flex flex-1 min-h-16 items-center justify-center active:scale-95 transition-transform duration-150"
+                  className="flex flex-1 items-center justify-center active:scale-95 transition-transform duration-150"
                 >
                   {content}
                 </button>
@@ -338,7 +346,7 @@ export default function BottomNav({ config }: { config: any }) {
               <Link
                 key={item.id}
                 href={item.href}
-                className="flex-1 flex min-h-16 items-center justify-center active:scale-95 transition-transform duration-150"
+                className="flex-1 flex items-center justify-center active:scale-95 transition-transform duration-150"
               >
                 {content}
               </Link>

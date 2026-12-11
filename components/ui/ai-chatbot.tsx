@@ -1191,12 +1191,12 @@ export default function AiChatbot() {
 
       {/* Desktop FAB */}
       {!open && (
-        <div className="group fixed bottom-[92px] right-6 sm:bottom-[110px] sm:right-8 z-50 hidden md:flex items-center justify-center">
+        <div className="group fixed bottom-[92px] right-6 sm:bottom-[104px] sm:right-8 z-50 hidden md:flex items-center justify-center">
           <span
             className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md border border-white/10 animate-in fade-in duration-150 md:group-hover:block"
-            style={{ background: "rgba(20, 10, 28, 0.90)" }}
+            style={{ background: "rgba(17, 24, 39, 0.92)" }}
           >
-            Partyfly Assistant
+            PartyFly AI Chat
           </span>
 
           <button
@@ -1204,25 +1204,27 @@ export default function AiChatbot() {
             onClick={() => setOpen(true)}
             aria-label="Open Partyfly assistant"
             aria-expanded={false}
-            className="relative flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full text-white transition-all duration-300 hover:scale-110 active:scale-95 border border-white/20"
+            className="relative flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center rounded-2xl text-white transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-95 ring-2 ring-white/85 dark:ring-black/30"
             style={{
               background:
                 "linear-gradient(135deg, var(--pf-gradient-start), var(--pf-gradient-mid))",
               boxShadow:
-                "0 4px 20px rgba(0,0,0,0.22), 0 8px 32px rgba(0,0,0,0.12), 0 0 0 0 transparent",
+                "0 10px 24px var(--pf-accent-glow), 0 4px 12px rgba(0,0,0,0.12)",
             }}
           >
-            <span className="absolute inset-0 rounded-full border-2 border-pf-accent opacity-30 animate-pulse [animation-duration:2.8s]" />
+            <span className="absolute -top-1 -right-1 flex h-3 w-3">
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-white" />
+            </span>
 
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 border-2 border-white text-[9px] font-bold text-white shadow-sm">
+              <span className="absolute -top-2 -left-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 border-2 border-white text-[9px] font-bold text-white shadow-sm">
                 {Math.min(unreadCount, 9)}
               </span>
             )}
 
-            <svg className="relative z-10 h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17.5L4 20l.7-4.1A8.5 8.5 0 1 1 20.5 12" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 13h5" />
+            <svg className="relative z-10 h-6 w-6 sm:h-7 sm:w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 17.25L4 20l.85-3.95A8.25 8.25 0 1 1 20.25 12c0 4.556-3.694 8.25-8.25 8.25-1.63 0-3.15-.472-4.43-1.288" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.5 11.25h7M8.5 14.25h4.25" />
             </svg>
           </button>
         </div>

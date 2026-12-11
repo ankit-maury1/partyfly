@@ -23,7 +23,15 @@ vi.mock("next/cache", () => ({
 
 // Mock the auth module
 vi.mock("@/lib/auth", () => ({
-  getSession: vi.fn().mockResolvedValue({ email: "admin@test.com" }),
+  getSession: vi.fn().mockResolvedValue({
+    userId: "admin-1",
+    email: "admin@test.com",
+    name: "Test Admin",
+    role: "admin",
+  }),
+  hasAdminAccess: vi.fn((session) =>
+    Boolean(session && (session.role === "admin" || session.role === "superadmin"))
+  ),
 }));
 
 // Mock the mongodb connection

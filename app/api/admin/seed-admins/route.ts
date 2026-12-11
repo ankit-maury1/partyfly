@@ -1,21 +1,22 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import AdminUser from "@/models/AdminUser";
-import { hashPassword, getSession } from "@/lib/auth";
+import { hashPassword, getSession, hasAdminAccess } from "@/lib/auth";
+import { DEFAULT_ADMIN_ROLE } from "@/lib/roles";
 
 export async function GET() {
   if (process.env.NODE_ENV === "production") {
     return NextResponse.json(
       { error: "Admin seeding is disabled in production environments." },
-      { status: 403 }
+      { status: 403 },
     );
   }
 
   const session = await getSession();
-  if (!session) {
+  if (!hasAdminAccess(session)) {
     return NextResponse.json(
       { error: "Unauthorized. Admin session required." },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -28,13 +29,13 @@ export async function GET() {
       {
         email: "ankit.maury168@gmail.com",
         name: "Ankit Maurya",
-        role: "admin",
+        role: DEFAULT_ADMIN_ROLE,
         isActive: true,
       },
-      { upsert: true, new: true }
+      { upsert: true, new: true },
     );
 
-    // 2. Email/Password User
+    // 2. Email/Password User (Admin)
     const hashedPassword = await hashPassword("12345678");
     await AdminUser.findOneAndUpdate(
       { email: "test@partyfly.in" },
@@ -42,13 +43,31 @@ export async function GET() {
         email: "test@partyfly.in",
         name: "Test Admin",
         password: hashedPassword,
-        role: "admin",
+        role: DEFAULT_ADMIN_ROLE,
         isActive: true,
       },
-      { upsert: true, new: true }
+      { upsert: true, new: true },
     );
 
-    return NextResponse.json({ success: true, message: "Admins seeded successfully" });
+    // 3. Email/Password User (Superadmin)
+    const superadminPassword = await hashPassword("SuperAdmin@123");
+    await AdminUser.findOneAndUpdate(
+      { email: "superadmin@partyfly.in" },
+      {
+        email: "superadmin@partyfly.in",
+        name: "Super Admin",
+        password: superadminPassword,
+        provider: "email",
+        role: "superadmin",
+        isActive: true,
+      },
+      { upsert: true, new: true },
+    );
+
+    return NextResponse.json({
+      success: true,
+      message: "Admins seeded successfully",
+    });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

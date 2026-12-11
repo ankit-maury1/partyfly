@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
@@ -7,6 +8,11 @@ import crypto from "crypto";
 
 export async function POST() {
   try {
+    const session = await getSession();
+    if (!hasAdminAccess(session)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     await dbConnect();
 
     // 1. Generate shortId for all Categories that don't have one

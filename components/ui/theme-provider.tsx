@@ -29,16 +29,16 @@ export const themeInitScript = `
 (function(){
   try {
     var t = localStorage.getItem('pf-theme');
-    if (!t) t = 'dark';
+    if (!t) t = 'light';
     document.documentElement.setAttribute('data-theme', t);
   } catch(e) {
-    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', 'light');
   }
 })();
 `;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
@@ -47,7 +47,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (stored === "light" || stored === "dark") {
       setThemeState(stored);
     } else {
-      setThemeState("dark");
+      setThemeState("light");
     }
     setMounted(true);
   }, []);

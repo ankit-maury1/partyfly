@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider, themeInitScript } from "@/components/ui/theme-provider";
+import { UXProvider } from "@/components/ui/ux-provider";
 import Header from "@/components/ui/header";
 import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
@@ -116,22 +117,24 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col relative z-0">
         <AnimatedBackground />
         <ThemeProvider>
-          <OfflineScreen />
-          <Suspense fallback={null}>
-            {/* <Tracker /> */}
-          </Suspense>
-          <Header config={siteConfig} />
-          <div className="flex-1 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pt-[calc(4.5rem+env(safe-area-inset-top))] md:pb-0">
-            {children}
-          </div>
-          <Footer config={siteConfig} />
-          {/* Desktop WhatsApp FAB — hidden on mobile (bottom nav handles it) */}
-          <div className="hidden md:block">
-            <WhatsAppFAB config={siteConfig} />
-          </div>
-          {/* Mobile Bottom Navigation with WhatsApp above */}
-          <BottomNav config={siteConfig} />
-          <LazyAiChatbot />
+          <UXProvider config={siteConfig}>
+            <OfflineScreen />
+            <Suspense fallback={null}>
+              {/* <Tracker /> */}
+            </Suspense>
+            <Header config={siteConfig} />
+            <div className="flex-1 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pt-[calc(4.5rem+env(safe-area-inset-top))] md:pb-0">
+              {children}
+            </div>
+            <Footer config={siteConfig} />
+            {/* Desktop WhatsApp FAB — hidden on mobile (bottom nav / mobile dock handles it) */}
+            <div className="hidden md:block">
+              <WhatsAppFAB config={siteConfig} />
+            </div>
+            {/* Mobile Bottom Navigation with customized Chat & WhatsApp */}
+            <BottomNav config={siteConfig} />
+            <LazyAiChatbot />
+          </UXProvider>
         </ThemeProvider>
       </body>
     </html>

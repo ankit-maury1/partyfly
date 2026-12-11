@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Testimonial from "@/models/Testimonial";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
     await dbConnect();
     const testimonials = await Testimonial.find().sort({ createdAt: -1 }).lean();
@@ -17,7 +17,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
-  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
     await dbConnect();
     const body = await request.json();

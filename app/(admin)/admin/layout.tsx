@@ -9,6 +9,7 @@ import AdminHeader from "@/components/admin/admin-header";
 import { ToastProvider } from "@/components/admin/toast";
 import NotificationAlert from "@/components/admin/NotificationAlert";
 import { withTimeout } from "@/lib/with-timeout";
+import { isAdminRole, isSuperadminRole, type AdminRole } from "@/lib/roles";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -32,13 +33,14 @@ const pageTitles: Record<string, string> = {
   "/admin/analytics": "Analytics",
   "/admin/chat-history": "Chat Analytics",
   "/admin/site-config": "Site Configuration",
+  "/admin/site-status": "Website Status",
 };
 
 interface UserSession {
   userId: string;
   email: string;
   name: string;
-  role: string;
+  role: AdminRole;
   avatar?: string;
 }
 
@@ -111,7 +113,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           return;
         }
 
-        if (response.ok && data) {
+        if (response.status === 403) {
+          redirecting = true;
+          router.replace("/admin/unauthorized");
+          return;
+        }
+
+        if (response.ok && data?.user) {
+          if (!isAdminRole(data.user.role)) {
+            redirecting = true;
+            router.replace("/admin/unauthorized");
+            return;
+          }
+          if (pathname?.startsWith("/admin/site-status") && !isSuperadminRole(data.user.role)) {
+            redirecting = true;
+            router.replace("/admin/dashboard");
+            return;
+          }
           setUser(data.user);
         } else {
           setAuthError("We couldn't verify your admin session. Please try again.");

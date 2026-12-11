@@ -4,6 +4,7 @@ import Booking from "@/models/Booking";
 import Notification from "@/models/Notification";
 import Service from "@/models/Service";
 import AdminUser from "@/models/AdminUser";
+import { ADMIN_ROLES } from "@/lib/roles";
 import {
   sendCustomerBookingReceivedEmail,
   sendAdminNotificationEmail,
@@ -169,7 +170,12 @@ export async function POST(req: NextRequest) {
     // ── Fetch all active Admin user emails ───────────────
     let adminEmails: string[] = [];
     try {
-      const admins = await AdminUser.find({ isActive: true }).select("email").lean();
+      const admins = await AdminUser.find({
+        isActive: true,
+        $or: [{ role: { $in: ADMIN_ROLES } }, { role: { $exists: false } }],
+      })
+        .select("email")
+        .lean();
       adminEmails = admins.map((a: any) => a.email).filter(Boolean);
     } catch (e) {
       console.error("[booking] Error fetching admin emails:", e);

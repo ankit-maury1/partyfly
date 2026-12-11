@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import mongoose from "mongoose";
 import Category from "@/models/Category";
@@ -116,7 +116,7 @@ export async function GET(request: Request) {
   } catch (error) {
     return errorResponse("GET", error, "Failed to verify authentication");
   }
-  if (!session) return unauthorizedResponse("GET");
+  if (!hasAdminAccess(session)) return unauthorizedResponse("GET");
 
   try {
     await dbConnect();
@@ -252,7 +252,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return errorResponse("POST", error, "Failed to verify authentication");
   }
-  if (!session) return unauthorizedResponse("POST");
+  if (!hasAdminAccess(session)) return unauthorizedResponse("POST");
 
   try {
     await dbConnect();
@@ -352,7 +352,7 @@ export async function PATCH(request: Request) {
   } catch (error) {
     return errorResponse("PATCH", error, "Failed to verify authentication");
   }
-  if (!session) return unauthorizedResponse("PATCH");
+  if (!hasAdminAccess(session)) return unauthorizedResponse("PATCH");
 
   try {
     await dbConnect();
@@ -467,7 +467,7 @@ export async function DELETE(request: Request) {
   } catch (error) {
     return errorResponse("DELETE", error, "Failed to verify authentication");
   }
-  if (!session) return unauthorizedResponse("DELETE");
+  if (!hasAdminAccess(session)) return unauthorizedResponse("DELETE");
 
   try {
     await dbConnect();

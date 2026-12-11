@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Service from "@/models/Service";
 import { services } from "@/data/services";
-import { getSession } from "@/lib/auth";
+import { getSession, hasAdminAccess } from "@/lib/auth";
 
 export async function GET() {
   if (process.env.NODE_ENV === "production") {
@@ -13,7 +13,7 @@ export async function GET() {
   }
 
   const session = await getSession();
-  if (!session) {
+  if (!hasAdminAccess(session)) {
     return NextResponse.json(
       { error: "Unauthorized. Admin credentials required to seed database." },
       { status: 401 }
