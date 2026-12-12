@@ -5,6 +5,7 @@ import Service from "@/models/Service";
 import Category from "@/models/Category";
 import KidsTheme from "@/models/KidsTheme";
 import { getSession, hasAdminAccess } from "@/lib/auth";
+import { DELETE_ALLOWED_ROLES } from "@/lib/roles";
 import { deleteFromImgbb } from "@/lib/imgbb";
 import { normalizeCategoryList, normalizeThemeList } from "@/lib/category-theme";
 
@@ -92,6 +93,12 @@ export async function DELETE(
 ) {
   const session = await getSession();
   if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session, DELETE_ALLOWED_ROLES)) {
+    return Response.json(
+      { error: "Forbidden. Reviewer account cannot delete any data." },
+      { status: 403 }
+    );
+  }
 
   try {
     await dbConnect();

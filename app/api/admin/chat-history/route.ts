@@ -22,39 +22,49 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const offset = Math.max(0, parseInt(searchParams.get("offset") || "0", 10));
   const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "20", 10)));
-  const search = searchParams.get("search") || "";
+  const search = (searchParams.get("search") || "").trim().toLowerCase();
 
   try {
     await dbConnect();
 
-    const query: any = {};
-    if (search) {
-      // Simple keyword search across messages text
-      query["messages.text"] = { $regex: search, $options: "i" };
-    }
+    const projection = {
+      sessionId: 1,
+      deviceId: 1,
+      title: 1,
+      browser: 1,
+      os: 1,
+      deviceModel: 1,
+      country: 1,
+      city: 1,
+      region: 1,
+      deletedByUser: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      messages: search ? 1 : { $slice: 1 },
+    };
+    const sessionQuery = ChatSession.find({}, projection).sort({
+      updatedAt: -1,
+    });
 
-    const [sessions, total] = await Promise.all([
-      ChatSession.find(query, {
-        sessionId: 1,
-        deviceId: 1,
-        title: 1,
-        browser: 1,
-        os: 1,
-        deviceModel: 1,
-        country: 1,
-        city: 1,
-        region: 1,
-        deletedByUser: 1,
-        createdAt: 1,
-        updatedAt: 1,
-        messages: { $slice: 1 },
-      })
-        .sort({ updatedAt: -1 })
-        .skip(offset)
-        .limit(limit)
-        .lean(),
-      ChatSession.countDocuments(query),
-    ]);
+    let sessions: any[];
+    let total: number;
+    if (search) {
+      const allSessions = await sessionQuery.lean();
+      const matchingSessions = allSessions.filter((chatSession: any) =>
+        (chatSession.messages || []).some(
+          (message: { text?: string }) =>
+            typeof message.text === "string" &&
+            message.text.toLowerCase().includes(search)
+        )
+      );
+      total = matchingSessions.length;
+      sessions = matchingSessions.slice(offset, offset + limit);
+    } else {
+      [sessions, total] = await Promise.all([
+        sessionQuery.skip(offset).limit(limit).lean(),
+        ChatSession.countDocuments(),
+      ]);
+    }
 
     // Compute message count separately
     const sessionIds = sessions.map((s: any) => s.sessionId);

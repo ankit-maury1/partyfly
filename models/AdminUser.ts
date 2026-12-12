@@ -1,5 +1,10 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { ADMIN_ROLES, DEFAULT_ADMIN_ROLE, type AdminRole } from "@/lib/roles";
+import {
+  addLeanPiiDecryption,
+  createEmailLookup,
+  encryptedStringField,
+} from "@/lib/pii-encryption";
 
 export interface IFcmToken {
   token: string;
@@ -10,6 +15,7 @@ export interface IFcmToken {
 export interface IAdminUser extends Document {
   name: string;
   email: string;
+  emailLookup?: string;
   password: string;
   avatar: string;
   provider: "email" | "google";
@@ -24,16 +30,20 @@ export interface IAdminUser extends Document {
 const AdminUserSchema: Schema = new Schema<IAdminUser>(
   {
     name: {
-      type: String,
-      required: [true, "Name is required"],
-      trim: true,
+      ...encryptedStringField(
+        "AdminUser.name",
+        { required: [true, "Name is required"], trim: true }
+      ),
     },
     email: {
+      ...encryptedStringField(
+        "AdminUser.email",
+        { required: [true, "Email is required"], trim: true, lowercase: true }
+      ),
+    },
+    emailLookup: {
       type: String,
-      required: [true, "Email is required"],
-      unique: true,
-      lowercase: true,
-      trim: true,
+      select: false,
     },
     password: {
       type: String,
@@ -41,8 +51,9 @@ const AdminUserSchema: Schema = new Schema<IAdminUser>(
       // Not required for Google OAuth users
     },
     avatar: {
-      type: String,
-      default: "",
+      ...encryptedStringField("AdminUser.avatar", {
+        default: "",
+      }),
     },
     provider: {
       type: String,
@@ -72,8 +83,25 @@ const AdminUserSchema: Schema = new Schema<IAdminUser>(
   },
   {
     timestamps: true,
+    toJSON: { getters: true },
+    toObject: { getters: true },
   }
 );
+
+AdminUserSchema.pre("save", function () {
+  const email = this.get("email");
+  if (typeof email !== "string") {
+    throw new Error("Admin account email is required for its lookup index");
+  }
+  this.emailLookup = createEmailLookup(email);
+});
+
+AdminUserSchema.index({ emailLookup: 1 }, { unique: true, sparse: true });
+addLeanPiiDecryption(AdminUserSchema, [
+  { path: "name" },
+  { path: "email" },
+  { path: "avatar" },
+]);
 
 const AdminUser: Model<IAdminUser> =
   mongoose.models.AdminUser ||

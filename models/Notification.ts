@@ -1,4 +1,10 @@
 import mongoose from "mongoose";
+import {
+  addLeanPiiDecryption,
+  decryptPiiJson,
+  encryptPiiJson,
+  encryptedStringField,
+} from "@/lib/pii-encryption";
 
 export type NotificationType = "booking" | "contact" | "chat";
 
@@ -24,8 +30,9 @@ const NotificationSchema = new mongoose.Schema<INotification>(
       index: true,
     },
     title: {
-      type: String,
-      required: true,
+      ...encryptedStringField("Notification.title", {
+        required: true,
+      }),
     },
     subtitle: {
       type: String,
@@ -34,10 +41,17 @@ const NotificationSchema = new mongoose.Schema<INotification>(
     data: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
+      set(value: unknown) {
+        return encryptPiiJson(value, "Notification.data");
+      },
+      get(value: unknown) {
+        return decryptPiiJson(value, "Notification.data");
+      },
     },
     whatsappUrl: {
-      type: String,
-      default: "",
+      ...encryptedStringField("Notification.whatsappUrl", {
+        default: "",
+      }),
     },
     isRead: {
       type: Boolean,
@@ -45,8 +59,18 @@ const NotificationSchema = new mongoose.Schema<INotification>(
       index: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { getters: true },
+    toObject: { getters: true },
+  }
 );
+
+addLeanPiiDecryption(NotificationSchema, [
+  { path: "title" },
+  { path: "data", kind: "json" },
+  { path: "whatsappUrl" },
+]);
 
 // Compound index for the most common query: unread notifications ordered by date
 NotificationSchema.index({ isRead: 1, createdAt: -1 });

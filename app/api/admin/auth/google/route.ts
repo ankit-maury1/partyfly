@@ -1,11 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSafeAdminRedirect } from "@/lib/admin-redirect";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 
 export async function GET(request: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = `${process.env.NEXTAUTH_URL || "https://partyfly.in"}/api/admin/auth/google/callback`;
+  const redirectUri = `${resolveSecureBaseUrl(
+    process.env.NEXTAUTH_URL,
+    "NEXTAUTH_URL"
+  )}/api/admin/auth/google/callback`;
 
   if (!clientId || !clientSecret) {
     return Response.json(

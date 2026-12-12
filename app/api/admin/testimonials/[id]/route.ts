@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Testimonial from "@/models/Testimonial";
 import { getSession, hasAdminAccess } from "@/lib/auth";
+import { DELETE_ALLOWED_ROLES } from "@/lib/roles";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -35,6 +36,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!hasAdminAccess(session)) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasAdminAccess(session, DELETE_ALLOWED_ROLES)) {
+    return Response.json(
+      { error: "Forbidden. Reviewer account cannot delete any data." },
+      { status: 403 }
+    );
+  }
   try {
     await dbConnect();
     const { id } = await params;

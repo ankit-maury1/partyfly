@@ -1,4 +1,8 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import {
+  addLeanPiiDecryption,
+  encryptedStringField,
+} from "@/lib/pii-encryption";
 
 export interface IPageView extends Document {
   path: string;
@@ -32,19 +36,22 @@ const PageViewSchema: Schema = new Schema<IPageView>(
       default: "",
       index: true,
     },
-    referrer: {
-      type: String,
+    referrer: encryptedStringField("PageView.referrer", {
       default: "",
-    },
-    userAgent: {
-      type: String,
+    }),
+    userAgent: encryptedStringField("PageView.userAgent", {
       default: "",
-    },
+    }),
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
   }
 );
+
+addLeanPiiDecryption(PageViewSchema, [
+  { path: "referrer" },
+  { path: "userAgent" },
+]);
 
 // Index for efficient analytics queries
 PageViewSchema.index({ createdAt: -1 });

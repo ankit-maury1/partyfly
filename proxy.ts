@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
-import { isAdminRole, isSuperadminRole } from "@/lib/roles";
+import { isAdminRole, isReviewerRole, isSuperadminRole } from "@/lib/roles";
 import { getMaintenanceStatus } from "@/lib/maintenance";
 
 const COOKIE_NAME = "pf_admin_session";
@@ -29,11 +29,22 @@ function isPathMatch(pathname: string, paths: readonly string[]): boolean {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (
+    process.env.NODE_ENV === "production" &&
+    request.nextUrl.protocol !== "https:"
+  ) {
+    const secureUrl = request.nextUrl.clone();
+    secureUrl.protocol = "https:";
+    if (secureUrl.port === "80") secureUrl.port = "";
+    return NextResponse.redirect(secureUrl, 308);
+  }
+
   const isPublicAdminPath = isPathMatch(pathname, PUBLIC_ADMIN_PATHS);
   const token = request.cookies.get(COOKIE_NAME)?.value;
 
   let isValidSession = false;
   let isSuperadmin = false;
+  let isReviewer = false;
   if (token) {
     try {
       if (!JWT_SECRET) throw new Error("JWT_SECRET is not configured");
@@ -43,9 +54,11 @@ export async function proxy(request: NextRequest) {
       isValidSession =
         typeof payload.userId === "string" && isAdminRole(payload.role);
       isSuperadmin = isValidSession && isSuperadminRole(payload.role);
+      isReviewer = isValidSession && isReviewerRole(payload.role);
     } catch {
       isValidSession = false;
       isSuperadmin = false;
+      isReviewer = false;
     }
   }
 
@@ -97,6 +110,19 @@ export async function proxy(request: NextRequest) {
       const loginUrl = new URL("/admin/login", request.url);
       loginUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
       return NextResponse.redirect(loginUrl);
+    }
+  }
+
+  if (isReviewer && pathname.startsWith("/api/admin")) {
+    const isDeleteRequest =
+      (request.method === "DELETE" && pathname !== "/api/admin/save-token") ||
+      (request.method === "POST" && pathname === "/api/admin/upload/delete");
+
+    if (isDeleteRequest) {
+      return NextResponse.json(
+        { error: "Forbidden. Reviewer account cannot delete any data." },
+        { status: 403 }
+      );
     }
   }
 

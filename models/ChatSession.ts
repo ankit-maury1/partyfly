@@ -1,4 +1,8 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import {
+  addLeanPiiDecryption,
+  encryptedStringField,
+} from "@/lib/pii-encryption";
 
 export interface IChatMessage {
   role: "user" | "model";
@@ -44,7 +48,10 @@ export interface IChatSession extends Document {
 
 const ChatMessageSchema = new Schema<IChatMessage>({
   role: { type: String, enum: ["user", "model"], required: true },
-  text: { type: String, required: true, maxlength: 2000 },
+  text: encryptedStringField("ChatSession.messages.text", {
+    required: true,
+    maxlength: 2000,
+  }),
   serviceIds: { type: [String], default: undefined },
   timestamp: { type: Date, default: Date.now },
 });
@@ -54,12 +61,20 @@ const ChatBookingStateSchema = new Schema<IChatBookingState>(
     eventType: { type: String, maxlength: 100 },
     theme: { type: String, maxlength: 150 },
     eventDate: { type: String, maxlength: 100 },
-    location: { type: String, maxlength: 150 },
     budget: { type: Number, min: 0 },
     guests: { type: Number, min: 0 },
-    name: { type: String, maxlength: 100 },
-    phone: { type: String, maxlength: 30 },
-    notes: { type: String, maxlength: 300 },
+    name: encryptedStringField("ChatSession.bookingState.name", {
+      maxlength: 100,
+    }),
+    phone: encryptedStringField("ChatSession.bookingState.phone", {
+      maxlength: 30,
+    }),
+    location: encryptedStringField("ChatSession.bookingState.location", {
+      maxlength: 150,
+    }),
+    notes: encryptedStringField("ChatSession.bookingState.notes", {
+      maxlength: 300,
+    }),
     expiresAt: { type: Date },
   },
   { _id: false }
@@ -69,16 +84,16 @@ const ChatSessionSchema = new Schema<IChatSession>(
   {
     sessionId: { type: String, required: true, unique: true, index: true },
     deviceId: { type: String, required: true, index: true },
-    title: { type: String, default: "" },
-    ipHash: { type: String, default: "" },
-    rawIp: { type: String, default: "" },
-    userAgent: { type: String, default: "" },
-    deviceModel: { type: String, default: "" },
-    browser: { type: String, default: "" },
-    os: { type: String, default: "" },
-    country: { type: String, default: "" },
-    city: { type: String, default: "" },
-    region: { type: String, default: "" },
+    title: encryptedStringField("ChatSession.title", { default: "" }),
+    ipHash: encryptedStringField("ChatSession.ipHash", { default: "" }),
+    rawIp: encryptedStringField("ChatSession.rawIp", { default: "" }),
+    userAgent: encryptedStringField("ChatSession.userAgent", { default: "" }),
+    deviceModel: encryptedStringField("ChatSession.deviceModel", { default: "" }),
+    browser: encryptedStringField("ChatSession.browser", { default: "" }),
+    os: encryptedStringField("ChatSession.os", { default: "" }),
+    country: encryptedStringField("ChatSession.country", { default: "" }),
+    city: encryptedStringField("ChatSession.city", { default: "" }),
+    region: encryptedStringField("ChatSession.region", { default: "" }),
     messages: { type: [ChatMessageSchema], default: [] },
     bookingState: { type: ChatBookingStateSchema, default: () => ({}) },
     leadHandedOffAt: { type: Date, default: null },
@@ -89,8 +104,30 @@ const ChatSessionSchema = new Schema<IChatSession>(
     },
     deletedByUser: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { getters: true },
+    toObject: { getters: true },
+  }
 );
+
+addLeanPiiDecryption(ChatSessionSchema, [
+  { path: "title" },
+  { path: "ipHash" },
+  { path: "rawIp" },
+  { path: "userAgent" },
+  { path: "deviceModel" },
+  { path: "browser" },
+  { path: "os" },
+  { path: "country" },
+  { path: "city" },
+  { path: "region" },
+  { path: "messages.text" },
+  { path: "bookingState.name" },
+  { path: "bookingState.phone" },
+  { path: "bookingState.location" },
+  { path: "bookingState.notes" },
+]);
 
 // Compound index for admin queries
 ChatSessionSchema.index({ createdAt: -1 });

@@ -36,7 +36,7 @@ export interface SessionPayload {
 }
 
 export async function signJWT(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
+  return new SignJWT({ userId: payload.userId, role: payload.role })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
@@ -55,10 +55,9 @@ export async function verifyJWT(token: string): Promise<SessionPayload | null> {
     }
     return {
       userId: payload.userId,
-      email: typeof payload.email === "string" ? payload.email : "",
-      name: typeof payload.name === "string" ? payload.name : "",
+      email: "",
+      name: "",
       role,
-      avatar: typeof payload.avatar === "string" ? payload.avatar : undefined,
     };
   } catch {
     return null;

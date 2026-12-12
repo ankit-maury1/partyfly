@@ -2,9 +2,13 @@ import type { MetadataRoute } from "next";
 import { getServices, getKidsThemes } from "@/lib/data-fetchers";
 import { getServiceUrlSlug } from "@/lib/format";
 import { getPublicKidsThemeSlug } from "@/lib/public-kids-theme-name";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 import type { IService, ITheme } from "@/types";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
+const BASE_URL = resolveSecureBaseUrl(
+  process.env.NEXT_PUBLIC_SITE_URL,
+  "NEXT_PUBLIC_SITE_URL"
+);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [services, themes] = await Promise.all([

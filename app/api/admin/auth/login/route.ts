@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import AdminUser from "@/models/AdminUser";
+import { findAdminUserByEmail } from "@/lib/admin-users";
 import { comparePassword, createSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { DEFAULT_ADMIN_ROLE, normalizeAdminRole } from "@/lib/roles";
@@ -38,9 +38,7 @@ export async function POST(request: NextRequest) {
     await dbConnect();
 
     // Find admin user by email
-    const user = await AdminUser.findOne({
-      email: email.toLowerCase().trim(),
-    });
+    const user = await findAdminUserByEmail(email);
 
     if (!user) {
       return Response.json(

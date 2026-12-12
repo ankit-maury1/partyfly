@@ -1,10 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import AdminUser from "@/models/AdminUser";
+import { findAdminUserByEmail } from "@/lib/admin-users";
 import { createSession } from "@/lib/auth";
 import { getSafeAdminRedirect } from "@/lib/admin-redirect";
 import { DEFAULT_ADMIN_ROLE, normalizeAdminRole } from "@/lib/roles";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 
 const OAUTH_COOKIE_PATH = "/api/admin/auth/google/callback";
 
@@ -26,7 +27,10 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
   const error = searchParams.get("error");
-  const baseUrl = process.env.NEXTAUTH_URL || "https://partyfly.in";
+  const baseUrl = resolveSecureBaseUrl(
+    process.env.NEXTAUTH_URL,
+    "NEXTAUTH_URL"
+  );
 
   const receivedState = searchParams.get("state");
   const expectedState = request.cookies.get("pf_admin_oauth_state")?.value;
@@ -107,9 +111,7 @@ export async function GET(request: NextRequest) {
     await dbConnect();
 
     // Check if user exists in database
-    const user = await AdminUser.findOne({
-      email: profile.email.toLowerCase().trim(),
-    });
+    const user = await findAdminUserByEmail(profile.email);
 
     if (!user) {
       // User NOT in database — show unauthorized page

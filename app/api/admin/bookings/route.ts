@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Booking from "@/models/Booking";
 import { getSession, hasAdminAccess } from "@/lib/auth";
+import { DELETE_ALLOWED_ROLES } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,12 @@ export async function DELETE(req: NextRequest) {
     const session = await getSession();
     if (!hasAdminAccess(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!hasAdminAccess(session, DELETE_ALLOWED_ROLES)) {
+      return NextResponse.json(
+        { error: "Forbidden. Reviewer account cannot delete any data." },
+        { status: 403 }
+      );
     }
 
     const { searchParams } = new URL(req.url);

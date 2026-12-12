@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { MongoClient } from 'mongodb';
+import { ensureMongoTls } from '../lib/mongodb-uri';
 
 function loadEnvFile(filePath: string): Record<string, string> {
     const env: Record<string, string> = {};
@@ -42,8 +43,8 @@ async function replicate() {
     console.log(`📌 Source DB URI: ${sourceUri.replace(/:([^@]+)@/, ':****@')}`);
     console.log(`📌 Target DB URI: ${targetUri.replace(/:([^@]+)@/, ':****@')}`);
 
-    const sourceClient = new MongoClient(sourceUri);
-    const targetClient = new MongoClient(targetUri);
+    const sourceClient = new MongoClient(ensureMongoTls(sourceUri));
+    const targetClient = new MongoClient(ensureMongoTls(targetUri));
 
     try {
         await sourceClient.connect();

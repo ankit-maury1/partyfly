@@ -10,6 +10,7 @@ import Footer from "@/components/ui/footer";
 import WhatsAppFAB from "@/components/ui/whatsapp-icon";
 import BottomNav from "@/components/ui/bottom-nav";
 import { getSiteConfig } from "@/lib/data-fetchers";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 import { getPhoneDisplay } from "@/config/site-config";
 import AnimatedBackground from "@/components/ui/animated-background";
 // import Tracker from "@/components/public/tracker";
@@ -22,7 +23,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
+const BASE_URL = resolveSecureBaseUrl(
+  process.env.NEXT_PUBLIC_SITE_URL,
+  "NEXT_PUBLIC_SITE_URL"
+);
 
 // ── Dynamic SEO from admin site-config ──────────────────────
 export async function generateMetadata(): Promise<Metadata> {

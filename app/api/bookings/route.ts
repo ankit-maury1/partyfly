@@ -15,6 +15,7 @@ import { getSiteConfig } from "@/lib/data-fetchers";
 import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 import { sendAdminBookingPushNotification } from "@/lib/firebase-admin";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 import crypto from "node:crypto";
 
 export async function POST(req: NextRequest) {
@@ -146,7 +147,10 @@ export async function POST(req: NextRequest) {
     let siteConfig: any = null;
     try { siteConfig = await getSiteConfig(); } catch { }
 
-    const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in/";
+    const adminUrl = resolveSecureBaseUrl(
+      process.env.NEXT_APP_URL,
+      "NEXT_APP_URL"
+    );
     const serviceUrlSlug = getServiceUrlSlug(service);
     const resolvedServiceUrl = serviceUrl || `${adminUrl}/services/${serviceUrlSlug}`;
 

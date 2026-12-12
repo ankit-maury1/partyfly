@@ -1,4 +1,5 @@
 import { destroySession } from "@/lib/auth";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 
 export async function POST() {
   await destroySession();
@@ -7,6 +8,9 @@ export async function POST() {
 
 export async function GET() {
   await destroySession();
-  const baseUrl = process.env.NEXTAUTH_URL || "https://partyfly.in";
+  const baseUrl = resolveSecureBaseUrl(
+    process.env.NEXTAUTH_URL,
+    "NEXTAUTH_URL"
+  );
   return Response.redirect(`${baseUrl}/admin/login`);
 }

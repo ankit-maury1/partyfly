@@ -1,47 +1,77 @@
-const genericNames: Record<string, string> = {
-  "baby shark": "Ocean Friends",
-  "boss baby": "Little Boss",
-  "boss baby girl": "Little Boss",
-  barbie: "Fashion Doll",
-  bluey: "Blue Cartoon Pup",
-  batman: "Caped Hero",
-  "ben 10": "Alien Adventure",
-  cocomelon: "Nursery Rhymes",
-  frozen: "Winter Wonderland",
-  "gabby's doll house": "Dollhouse Adventures",
-  "harry porter": "Wizard School",
-  "harry potte  r": "Wizard School",
-  kuromi: "Gothic Cartoon Friend",
-  labubu: "Fuzzy Fantasy Friend",
-  lego: "Building Blocks",
+const originalThemeNames: Record<string, string> = {
+  "baby shark": "Baby Shark",
+  "boss baby": "Boss Baby",
+  "boss baby girl": "Boss Baby Girl",
+  barbie: "Barbie",
+  bluey: "Bluey",
+  batman: "Batman",
+  "ben 10": "Ben 10",
+  cocomelon: "Cocomelon",
+  frozen: "Frozen",
+  "gabby s doll house": "Gabby's Doll House",
+  "harry porter": "Harry Porter",
+  "harry potte r": "Harry Potter",
+  kuromi: "Kuromi",
+  labubu: "Labubu",
+  lego: "Lego",
   "little boss": "Little Boss",
-  "mini mouse": "Cartoon Mouse",
-  "mickey mouse": "Cartoon Mouse",
-  mickey: "Cartoon Mouse",
-  minion: "Yellow Helpers",
-  "minnie mouse": "Cartoon Mouse",
-  minnie: "Cartoon Mouse",
-  micky: "Cartoon Mouse",
-  "micky mouse": "Cartoon Mouse",
-  "spider man": "Web-Slinging Hero",
-  marvel: "Comic Book Heroes",
-  avengers: "Superhero Team",
-  avenger: "Superhero Team",
-  "peppa pig": "Pig Family",
-  "pepa pig": "Pig Family",
-  pokemon: "Creature Trainers",
-  "paw patrol": "Rescue Pups",
-  pooh: "Bear Friends",
-  shinchan: "Playful Cartoon Kid",
-  spiderman: "Web-Slinging Hero",
-  "tom & jerry": "Cat and Mouse",
-  "tom jerry": "Cat and Mouse",
-  "tom and jerry": "Cat and Mouse",
-  "taylor swift": "Pop Music Star",
-  "bts euphoria jungkook": "K-Pop Music",
-  "k-pop demon": "K-Pop Fantasy",
-  "experiment with einstein": "Science Explorers",
+  "mini mouse": "Mini Mouse",
+  "mickey mouse": "Mickey Mouse",
+  mickey: "Mickey",
+  minion: "Minion",
+  "minnie mouse": "Minnie Mouse",
+  minnie: "Minnie",
+  micky: "Micky",
+  "micky mouse": "Micky Mouse",
+  "spider man": "Spider-Man",
+  marvel: "Marvel",
+  avengers: "Avengers",
+  avenger: "Avenger",
+  "peppa pig": "Peppa Pig",
+  "pepa pig": "Pepa Pig",
+  pokemon: "Pokemon",
+  "paw patrol": "Paw Patrol",
+  pooh: "Pooh",
+  shinchan: "Shinchan",
+  spiderman: "Spiderman",
+  "tom jerry": "Tom & Jerry",
+  "tom and jerry": "Tom and Jerry",
+  "taylor swift": "Taylor Swift",
+  "bts euphoria jungkook": "BTS Euphoria Jungkook",
+  "k pop demon": "K-Pop Demon",
+  "experiment with einstein": "Experiment With Einstein",
 };
+
+const legacyGenericNames = new Set([
+  "ocean friends",
+  "little boss",
+  "fashion doll",
+  "blue cartoon pup",
+  "caped hero",
+  "alien adventure",
+  "nursery rhymes",
+  "winter wonderland",
+  "dollhouse adventures",
+  "wizard school",
+  "gothic cartoon friend",
+  "fuzzy fantasy friend",
+  "building blocks",
+  "cartoon mouse",
+  "yellow helpers",
+  "web slinging hero",
+  "comic book heroes",
+  "superhero team",
+  "pig family",
+  "creature trainers",
+  "rescue pups",
+  "bear friends",
+  "playful cartoon kid",
+  "cat and mouse",
+  "pop music star",
+  "k pop music",
+  "k pop fantasy",
+  "science explorers",
+]);
 
 function normalizeThemeKey(value: string): string {
   return value
@@ -53,25 +83,23 @@ function normalizeThemeKey(value: string): string {
 }
 
 export function getPublicKidsThemeName(name: string, slug?: string): string {
-  const bySlug = slug ? genericNames[normalizeThemeKey(slug)] : undefined;
-  return bySlug || genericNames[normalizeThemeKey(name)] || name;
+  // If the stored name is still a legacy generic alias, restore the original name from the slug.
+  if (slug && legacyGenericNames.has(normalizeThemeKey(name))) {
+    const originalBySlug = originalThemeNames[normalizeThemeKey(slug)];
+    if (originalBySlug) {
+      return originalBySlug;
+    }
+  }
+  return name;
 }
 
 export function getPublicKidsThemeSlug(name: string, slug?: string): string {
-  const publicName = getPublicKidsThemeName(name, slug);
-  const hasPublicAlias =
-    Boolean(slug && genericNames[normalizeThemeKey(slug)]) ||
-    Boolean(genericNames[normalizeThemeKey(name)]);
-  if (hasPublicAlias) {
-    return publicName
+  return (
+    slug ||
+    name
       .normalize("NFKD")
       .replace(/[^a-zA-Z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
-      .toLowerCase();
-  }
-  return slug || name
-    .normalize("NFKD")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase();
+      .toLowerCase()
+  );
 }

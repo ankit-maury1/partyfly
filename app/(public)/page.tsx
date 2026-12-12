@@ -1,4 +1,5 @@
 import { getWhatsAppUrlSimple } from "@/config/site-config";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 
 import { getHomepageData } from "@/lib/data-fetchers";
 import HeroCarousel from "@/components/ui/hero-carousel";
@@ -36,7 +37,10 @@ export default async function Home() {
 
 
 
-  const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
+  const BASE_URL = resolveSecureBaseUrl(
+    process.env.NEXT_PUBLIC_SITE_URL,
+    "NEXT_PUBLIC_SITE_URL"
+  );
 
   const homeSchema = {
     "@context": "https://schema.org",

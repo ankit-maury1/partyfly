@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Booking from "@/models/Booking";
 import { getSession, hasAdminAccess } from "@/lib/auth";
+import { DELETE_ALLOWED_ROLES } from "@/lib/roles";
 import {
   sendCustomerBookingConfirmedEmail,
   sendCustomerBookingCancelledEmail,
 } from "@/lib/email";
 import { getServiceUrlSlug } from "@/lib/format";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 import { getSiteConfig } from "@/lib/data-fetchers";
 import { formatPhoneDisplay, formatWhatsAppNumber } from "@/lib/phone";
 
@@ -65,7 +67,10 @@ export async function PATCH(
     let siteConfig: any = null;
     try { siteConfig = await getSiteConfig(); } catch { }
 
-    const adminUrl = process.env.NEXT_APP_URL || "https://partyfly.in";
+    const adminUrl = resolveSecureBaseUrl(
+      process.env.NEXT_APP_URL,
+      "NEXT_APP_URL"
+    );
     const serviceSlug = getServiceUrlSlug(
       updated.serviceSnapshot || { slug: updated.serviceName, shortId: "" }
     );
@@ -129,6 +134,12 @@ export async function DELETE(
     const session = await getSession();
     if (!hasAdminAccess(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!hasAdminAccess(session, DELETE_ALLOWED_ROLES)) {
+      return NextResponse.json(
+        { error: "Forbidden. Reviewer account cannot delete any data." },
+        { status: 403 }
+      );
     }
 
     const { id } = await params;

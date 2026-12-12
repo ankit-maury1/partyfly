@@ -7,9 +7,13 @@ import ImageCarousel from "@/components/ui/image-carousel";
 import BookingCTA from "@/components/BookingCTA";
 import ServiceGallery from "@/components/ui/service-gallery";
 import { formatDisplaySlug, getServiceUrlSlug } from "@/lib/format";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 import type { Metadata } from "next";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
+const BASE_URL = resolveSecureBaseUrl(
+    process.env.NEXT_PUBLIC_SITE_URL,
+    "NEXT_PUBLIC_SITE_URL"
+);
 
 function formatPrice(price: number): string {
     return new Intl.NumberFormat("en-IN", {

@@ -6,8 +6,12 @@ import {
   getPublicKidsThemeName,
   getPublicKidsThemeSlug,
 } from "@/lib/public-kids-theme-name";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://partyfly.in";
+const BASE_URL = resolveSecureBaseUrl(
+  process.env.NEXT_PUBLIC_SITE_URL,
+  "NEXT_PUBLIC_SITE_URL"
+);
 
 export async function generateStaticParams() {
   try {

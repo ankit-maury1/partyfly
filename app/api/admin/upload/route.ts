@@ -1,12 +1,16 @@
 import { NextRequest } from "next/server";
 import { getSession, hasAdminAccess } from "@/lib/auth";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { addLogoWatermark } from "@/lib/watermark-image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
 const IMGBB_TIMEOUT_MS = 30_000;
+let cachedWatermarkLogo: Buffer | undefined;
 
 function uploadError(
   stage: string,
@@ -106,9 +110,33 @@ export async function POST(request: NextRequest) {
         error,
       );
     }
-    // Processing and temporary storage are intentionally omitted. The route
-    // sends the in-memory upload directly to ImgBB, which is also compatible
-    // with Vercel's read-only server filesystem.
+
+    let logoBuffer: Buffer;
+    try {
+      cachedWatermarkLogo ??= await readFile(join(process.cwd(), "public", "logo.png"));
+      logoBuffer = cachedWatermarkLogo;
+    } catch (error) {
+      return uploadError(
+        "image-processing",
+        "WATERMARK_LOGO_UNAVAILABLE",
+        500,
+        "Could not load the image watermark",
+        error,
+      );
+    }
+
+    try {
+      buffer = await addLogoWatermark(buffer, logoBuffer);
+    } catch (error) {
+      return uploadError(
+        "image-processing",
+        "IMAGE_PROCESSING_FAILED",
+        400,
+        "Could not process this image. Please choose a supported image file.",
+        error,
+      );
+    }
+
     const base64 = buffer.toString("base64");
 
     const apiKey = process.env.IMGBB_API_KEY?.trim();

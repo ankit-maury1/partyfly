@@ -17,6 +17,7 @@ import AdminUser from "@/models/AdminUser";
 import { ADMIN_ROLES } from "@/lib/roles";
 import { sendChatLeadAdminNotification } from "@/lib/email";
 import { buildChatLeadWhatsAppUrl } from "@/lib/whatsapp";
+import { resolveSecureBaseUrl } from "@/lib/secure-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -989,8 +990,10 @@ Return only the JSON object required by the response schema.`;
                 : null;
 
             if (leadClaim) {
-              const adminUrl =
-                process.env.NEXT_APP_URL || "https://partyfly.in";
+              const adminUrl = resolveSecureBaseUrl(
+                process.env.NEXT_APP_URL,
+                "NEXT_APP_URL"
+              );
               const whatsappUrl = buildChatLeadWhatsAppUrl({
                 config: siteConfig,
                 customerName: updatedBookingState.name!,

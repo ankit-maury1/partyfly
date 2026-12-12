@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession, hasAdminAccess } from "@/lib/auth";
+import { DELETE_ALLOWED_ROLES } from "@/lib/roles";
 import dbConnect from "@/lib/mongodb";
 import mongoose from "mongoose";
 import Category from "@/models/Category";
@@ -468,6 +469,12 @@ export async function DELETE(request: Request) {
     return errorResponse("DELETE", error, "Failed to verify authentication");
   }
   if (!hasAdminAccess(session)) return unauthorizedResponse("DELETE");
+  if (!hasAdminAccess(session, DELETE_ALLOWED_ROLES)) {
+    return NextResponse.json(
+      { error: "Forbidden. Reviewer account cannot delete any data." },
+      { status: 403 }
+    );
+  }
 
   try {
     await dbConnect();

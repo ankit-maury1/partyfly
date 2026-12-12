@@ -1,4 +1,8 @@
 import mongoose from "mongoose";
+import {
+  addLeanPiiDecryption,
+  encryptedStringField,
+} from "@/lib/pii-encryption";
 
 // Sub-document: snapshot of the service at time of booking
 export interface IServiceSnapshot {
@@ -51,28 +55,24 @@ const ServiceSnapshotSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const BookingSchema = new mongoose.Schema(
+const BookingSchema = new mongoose.Schema<IBooking>(
   {
     bookingReference: {
       type: String,
       required: false,
     },
-    customerName: {
-      type: String,
+    customerName: encryptedStringField("Booking.customerName", {
       required: [true, "Customer name is required"],
-    },
-    customerPhone: {
-      type: String,
+    }),
+    customerPhone: encryptedStringField("Booking.customerPhone", {
       required: [true, "Customer phone is required"],
-    },
-    customerEmail: {
-      type: String,
+    }),
+    customerEmail: encryptedStringField("Booking.customerEmail", {
       required: [true, "Customer email is required"],
-    },
-    customerAddress: {
-      type: String,
+    }),
+    customerAddress: encryptedStringField("Booking.customerAddress", {
       default: "",
-    },
+    }),
     bookingDate: {
       type: Date,
       required: [true, "Booking date is required"],
@@ -81,9 +81,7 @@ const BookingSchema = new mongoose.Schema(
       type: String,
       required: [true, "Booking time is required"],
     },
-    message: {
-      type: String,
-    },
+    message: encryptedStringField("Booking.message"),
     serviceId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Service",
@@ -119,8 +117,20 @@ const BookingSchema = new mongoose.Schema(
       default: "",
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { getters: true },
+    toObject: { getters: true },
+  }
 );
+
+addLeanPiiDecryption(BookingSchema, [
+  { path: "customerName" },
+  { path: "customerPhone" },
+  { path: "customerEmail" },
+  { path: "customerAddress" },
+  { path: "message" },
+]);
 
 BookingSchema.index({ bookingReference: 1 }, { unique: true, sparse: true });
 

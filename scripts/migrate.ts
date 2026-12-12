@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 import fs from 'fs';
+import { ensureMongoTls } from '../lib/mongodb-uri';
 
 const envContent = fs.readFileSync('.env.local', 'utf8');
 const match = envContent.match(/MONGODB_URI=(.*)/);
@@ -23,7 +24,7 @@ const ServiceSchema = new mongoose.Schema({
 
 async function run() {
     try {
-        await mongoose.connect(MONGODB_URI as string);
+        await mongoose.connect(ensureMongoTls(MONGODB_URI as string));
         const Service = mongoose.model('Service', ServiceSchema);
 
         const services = await Service.find({});

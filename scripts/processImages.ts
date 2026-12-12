@@ -22,6 +22,7 @@ import {
   getGeminiApiKey,
   recordGeminiModelRequest,
 } from "../lib/gemini-models";
+import { resolveSecureBaseUrl } from "../lib/secure-url";
 
 // ─── Load Environment Variables ───────────────────────────────────────────────
 
@@ -41,7 +42,10 @@ if (fs.existsSync(envPath)) {
 
 const IMGBB_API_KEY = process.env.IMGBB_API_KEY || "";
 const SCRIPT_SECRET = process.env.SCRIPT_SECRET || "";
-const NEXT_APP_URL = (process.env.NEXT_APP_URL || "https://partyfly.in").replace(/\/$/, "");
+const NEXT_APP_URL = resolveSecureBaseUrl(
+  process.env.NEXT_APP_URL,
+  "NEXT_APP_URL"
+);
 
 const IMAGES_FOLDER = path.resolve(__dirname, "../images-to-process");
 const STATE_FILE = path.resolve(__dirname, "./progress-state.json");
